@@ -72,7 +72,6 @@ export default function HomePage() {
       });
     } catch (error) {
       console.error("Error fetching content:", error);
-      // Fallback to default content if database fails
       setContentData({
         hero: null,
         about: null,

@@ -17,7 +17,7 @@ interface ActivitiesContent {
 }
 
 interface ActivitiesProps {
-  content?: ActivitiesContent | null;
+  content?: ActivitiesContent | ActivityCard[] | null;
 }
 
 export default function Activities({ content }: ActivitiesProps) {
@@ -82,7 +82,27 @@ export default function Activities({ content }: ActivitiesProps) {
     ],
   };
 
-  const activitiesContent = content || defaultContent;
+  // Handle both array and object formats
+  let activitiesContent: ActivitiesContent;
+  
+  if (!content) {
+    // No content provided, use defaults
+    activitiesContent = defaultContent;
+  } else if (Array.isArray(content)) {
+    // Content is an array of activities from Supabase
+    activitiesContent = {
+      section_title: "Our Core Activities",
+      section_description: "Empowering communities and ecosystems through science, innovation, and sustainable action.",
+      activities: content.length > 0 ? content : defaultContent.activities,
+    };
+  } else {
+    // Content is already in the expected format
+    activitiesContent = {
+      section_title: content.section_title || defaultContent.section_title,
+      section_description: content.section_description || defaultContent.section_description,
+      activities: content.activities || defaultContent.activities,
+    };
+  }
 
   return (
     <section
