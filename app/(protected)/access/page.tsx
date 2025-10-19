@@ -104,7 +104,9 @@ export default function AccessPage() {
               inputMode="numeric"
               maxLength={1}
               value={digit}
-              ref={(el) => (inputsRef.current[idx] = el!)}
+              ref={(el) => {
+                inputsRef.current[idx] = el!;
+              }}
               onChange={(e) => handleChange(e.target.value, idx)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               onPaste={handlePaste}
