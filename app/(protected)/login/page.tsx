@@ -1,11 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 
-export default function LoginPage() {
+export default function LoginPageWrapper() {
+  const router = useRouter();
+  const [hasAccess, setHasAccess] = useState(false);
+
+  useEffect(() => {
+    // Check sessionStorage instead of localStorage (more secure)
+    const access = sessionStorage.getItem("accessGranted");
+    if (!access) {
+      router.replace("/access?redirect=login");
+    } else {
+      setHasAccess(true);
+    }
+  }, [router]);
+
+  if (!hasAccess) {
+    return null; // or a loading spinner
+  }
+
+  return <LoginForm />;
+}
+
+function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +51,8 @@ export default function LoginPage() {
       }
 
       if (data.user) {
+        // Clear access flag after successful login
+        sessionStorage.removeItem("accessGranted");
         router.push("/dashboard");
       }
     } catch (err) {
@@ -203,7 +226,7 @@ export default function LoginPage() {
         {/* Sign Up Link */}
         <div className="text-center">
           <Link
-            href="/access"
+            href="/access?redirect=signup"
             className="inline-flex items-center gap-2 text-[#1e6508] hover:text-[#2a8f0c] font-semibold transition-colors group"
           >
             Create an account

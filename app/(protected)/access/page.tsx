@@ -1,14 +1,44 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { supabase } from "@/utils/supabase/client";
 
 export default function AccessPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [pin, setPin] = useState(["", "", "", ""]);
   const [error, setError] = useState("");
   const [isShaking, setIsShaking] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
   const inputsRef = useRef<HTMLInputElement[]>([]);
+  const redirectTo = searchParams.get("redirect") || "signup";
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      // Check if user is already authenticated
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (session) {
+        // User is already logged in, redirect to dashboard
+        router.replace("/dashboard");
+        return;
+      }
+
+      // Clear any existing access flags (both localStorage and sessionStorage)
+      localStorage.removeItem("accessGranted");
+      sessionStorage.removeItem("accessGranted");
+      
+      setIsChecking(false);
+      
+      // Auto-focus first input
+      setTimeout(() => {
+        inputsRef.current[0]?.focus();
+      }, 100);
+    };
+
+    checkAuth();
+  }, [router]);
 
   const handleChange = (value: string, index: number) => {
     if (!/^\d?$/.test(value)) return;
@@ -58,8 +88,15 @@ export default function AccessPage() {
     }
 
     if (entered === process.env.NEXT_PUBLIC_SIGNUP_PASSCODE) {
-      localStorage.setItem("accessGranted", "true");
-      router.push("/signup");
+      // Use sessionStorage instead of localStorage (more secure, clears on browser close)
+      sessionStorage.setItem("accessGranted", "true");
+      
+      // Redirect to the intended destination
+      if (redirectTo === "login") {
+        router.push("/login");
+      } else {
+        router.push("/signup");
+      }
     } else {
       setError("Invalid passcode");
       setIsShaking(true);
@@ -68,6 +105,15 @@ export default function AccessPage() {
       inputsRef.current[0]?.focus();
     }
   };
+
+  // Show loading state while checking auth
+  if (isChecking) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#1e6508] via-[#2a8f0c] to-[#fbd502] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-white border-t-transparent"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1e6508] via-[#2a8f0c] to-[#fbd502] flex items-center justify-center p-4">
@@ -96,47 +142,48 @@ export default function AccessPage() {
         </div>
 
         {/* PIN Inputs */}
-        <div className="flex gap-3 justify-center mb-6">
-          {pin.map((digit, idx) => (
-            <input
-              key={idx}
-              type="password"
-              inputMode="numeric"
-              maxLength={1}
-              value={digit}
-              ref={(el) => {
-                inputsRef.current[idx] = el!;
-              }}
-              onChange={(e) => handleChange(e.target.value, idx)}
-              onKeyDown={(e) => handleKeyDown(e, idx)}
-              onPaste={handlePaste}
-              className={`w-14 h-14 text-center text-2xl font-bold border-2 rounded-xl transition-all duration-200 
-                ${digit ? 'border-[#1e6508] bg-green-50' : 'border-gray-300'} 
-                ${error ? 'border-red-500 bg-red-50' : ''}
-                focus:border-[#1e6508] focus:ring-4 focus:ring-green-100 focus:outline-none
-                hover:border-[#2a8f0c]`}
-            />
-          ))}
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg mb-6 animate-[fadeIn_0.3s_ease-out]">
-            <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-            </svg>
-            {error}
+        <form onSubmit={handleSubmit}>
+          <div className="flex gap-3 justify-center mb-6">
+            {pin.map((digit, idx) => (
+              <input
+                key={idx}
+                type="password"
+                inputMode="numeric"
+                maxLength={1}
+                value={digit}
+                ref={(el) => {
+                  inputsRef.current[idx] = el!;
+                }}
+                onChange={(e) => handleChange(e.target.value, idx)}
+                onKeyDown={(e) => handleKeyDown(e, idx)}
+                onPaste={handlePaste}
+                className={`w-14 h-14 text-center text-2xl font-bold border-2 rounded-xl transition-all duration-200 
+                  ${digit ? 'border-[#1e6508] bg-green-50' : 'border-gray-300'} 
+                  ${error ? 'border-red-500 bg-red-50' : ''}
+                  focus:border-[#1e6508] focus:ring-4 focus:ring-green-100 focus:outline-none
+                  hover:border-[#2a8f0c]`}
+              />
+            ))}
           </div>
-        )}
 
-        {/* Submit Button */}
-        <button
-          onClick={handleSubmit}
-          type="button"
-          className="w-full py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-        >
-          Verify & Continue
-        </button>
+          {/* Error Message */}
+          {error && (
+            <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg mb-6 animate-[fadeIn_0.3s_ease-out]">
+              <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              {error}
+            </div>
+          )}
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            className="w-full py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+          >
+            Verify & Continue
+          </button>
+        </form>
 
         {/* Footer */}
         <div className="mt-6 text-center">
