@@ -25,14 +25,12 @@ export default function About({ content }: AboutProps) {
       "Established in 1976, the Crops and Resources Research and Development Center (CRRDC) began as a small research program dedicated to supporting agricultural innovation. Over the decades, it has transformed into a multidisciplinary center championing sustainable farming, technology integration, and community empowerment.",
     second_paragraph:
       "From the early Research and Development Center (R&DC) in 1978 to its evolution into the Research, Extension, and Training (RET) office in 1987, CRRDC has remained at the forefront of agricultural research, extension, and capacity-building. Its renaming in 2023 solidified its vision of becoming a hub for scientific excellence and environmental resilience.",
-
     stat1_number: "45+",
     stat1_label: "Years of Excellence",
     stat2_number: "45+",
     stat2_label: "Dedicated Staff",
     stat3_number: "150+",
     stat3_label: "Projects Completed",
-
     logo_image_url: "/images/logo.gif",
   };
 
