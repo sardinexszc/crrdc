@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 
-export default function AccessPage() {
+function AccessPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pin, setPin] = useState(["", "", "", ""]);
@@ -16,22 +16,18 @@ export default function AccessPage() {
 
   useEffect(() => {
     const checkAuth = async () => {
-      // Check if user is already authenticated
       const { data: { session } } = await supabase.auth.getSession();
       
       if (session) {
-        // User is already logged in, redirect to dashboard
         router.replace("/dashboard");
         return;
       }
 
-      // Clear any existing access flags (both localStorage and sessionStorage)
       localStorage.removeItem("accessGranted");
       sessionStorage.removeItem("accessGranted");
       
       setIsChecking(false);
       
-      // Auto-focus first input
       setTimeout(() => {
         inputsRef.current[0]?.focus();
       }, 100);
@@ -88,10 +84,8 @@ export default function AccessPage() {
     }
 
     if (entered === process.env.NEXT_PUBLIC_SIGNUP_PASSCODE) {
-      // Use sessionStorage instead of localStorage (more secure, clears on browser close)
       sessionStorage.setItem("accessGranted", "true");
       
-      // Redirect to the intended destination
       if (redirectTo === "login") {
         router.push("/login");
       } else {
@@ -106,7 +100,6 @@ export default function AccessPage() {
     }
   };
 
-  // Show loading state while checking auth
   if (isChecking) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#1e6508] via-[#2a8f0c] to-[#fbd502] flex items-center justify-center">
@@ -119,7 +112,6 @@ export default function AccessPage() {
     <div className="min-h-screen bg-gradient-to-br from-[#1e6508] via-[#2a8f0c] to-[#fbd502] flex items-center justify-center p-4">
       <div className={`w-full max-w-sm bg-white rounded-2xl shadow-xl p-8 transition-all duration-300 ${isShaking ? 'animate-[shake_0.5s_ease-in-out]' : ''}`}>
         
-        {/* Logo */}
         <div className="flex justify-center mb-6">
           <div className="relative">
             <div className="absolute inset-0 bg-gradient-to-br from-[#1e6508] to-[#fbd502] rounded-full blur-xl opacity-30 animate-pulse"></div>
@@ -131,7 +123,6 @@ export default function AccessPage() {
           </div>
         </div>
 
-        {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
             Access Required
@@ -141,7 +132,6 @@ export default function AccessPage() {
           </p>
         </div>
 
-        {/* PIN Inputs */}
         <form onSubmit={handleSubmit}>
           <div className="flex gap-3 justify-center mb-6">
             {pin.map((digit, idx) => (
@@ -166,7 +156,6 @@ export default function AccessPage() {
             ))}
           </div>
 
-          {/* Error Message */}
           {error && (
             <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg mb-6 animate-[fadeIn_0.3s_ease-out]">
               <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -176,7 +165,6 @@ export default function AccessPage() {
             </div>
           )}
 
-          {/* Submit Button */}
           <button
             type="submit"
             className="w-full py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
@@ -185,7 +173,6 @@ export default function AccessPage() {
           </button>
         </form>
 
-        {/* Footer */}
         <div className="mt-6 text-center">
           <p className="text-xs text-gray-500">
             Don't have access? Contact administrator
@@ -193,5 +180,17 @@ export default function AccessPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AccessPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gradient-to-br from-[#1e6508] via-[#2a8f0c] to-[#fbd502] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-white border-t-transparent"></div>
+      </div>
+    }>
+      <AccessPageContent />
+    </Suspense>
   );
 }
