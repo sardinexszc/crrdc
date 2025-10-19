@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { Bell, Search, LogOut, User, Settings, X, Check, AlertCircle } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 
+// In-memory cache for user data
+let userCache: { data: any; timestamp: number } | null = null;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
 export default function Header() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
@@ -37,6 +41,13 @@ export default function Header() {
   }, [showDropdown, showNotifications]);
 
   const getUser = async () => {
+    // Check if we have valid cached data
+    const now = Date.now();
+    if (userCache && (now - userCache.timestamp) < CACHE_DURATION) {
+      setUser(userCache.data);
+      return;
+    }
+
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       // Fetch user details from users table
@@ -46,7 +57,15 @@ export default function Header() {
         .eq("id", user.id)
         .single();
 
-      setUser(userData || { full_name: user.email, email: user.email });
+      const userInfo = userData || { full_name: user.email, email: user.email };
+      
+      // Cache the user data
+      userCache = {
+        data: userInfo,
+        timestamp: now
+      };
+      
+      setUser(userInfo);
     }
   };
 
@@ -141,6 +160,8 @@ export default function Header() {
   };
 
   const handleLogout = async () => {
+    // Clear the user cache
+    userCache = null;
     await supabase.auth.signOut();
     router.push("/login");
   };
