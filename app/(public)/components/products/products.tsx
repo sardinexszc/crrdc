@@ -41,9 +41,29 @@ export default function Products({ selectedCategory }: ProductsProps) {
     const [searchTerm, setSearchTerm] = useState("");
     const [sortBy, setSortBy] = useState("name");
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(20);
+    const [itemsPerPage, setItemsPerPage] = useState(20);
     const [localSelectedCategory, setLocalSelectedCategory] = useState(selectedCategory);
     const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
+
+    // Handle responsive items per page
+    useEffect(() => {
+        const updateItemsPerPage = () => {
+            if (window.innerWidth < 768) {
+                setItemsPerPage(10); // Mobile
+            } else {
+                setItemsPerPage(20); // Desktop
+            }
+        };
+
+        // Set initial value
+        updateItemsPerPage();
+
+        // Add event listener
+        window.addEventListener('resize', updateItemsPerPage);
+
+        // Cleanup
+        return () => window.removeEventListener('resize', updateItemsPerPage);
+    }, []);
 
     useEffect(() => {
         fetchProducts();
@@ -55,7 +75,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, localSelectedCategory, sortBy]);
+    }, [searchTerm, localSelectedCategory, sortBy, itemsPerPage]);
 
     const fetchProducts = async () => {
         try {
