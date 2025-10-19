@@ -26,6 +26,13 @@ export default function About({ content }: AboutProps) {
     years_excellence: "45+",
     dedicated_staff: "45+",
     projects_completed: "150+",
+    stat1_number: "45+",
+    stat1_label: "Years of Excellence",
+    stat2_number: "45+",
+    stat2_label: "Dedicated Staff",
+    stat3_number: "150+",
+    stat3_label: "Projects Completed",
+
     logo_url: "/images/logo.gif"
   };
 
