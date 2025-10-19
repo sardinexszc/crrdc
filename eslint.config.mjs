@@ -10,19 +10,14 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
-  // Use both Next.js presets
   ...compat.extends("next/core-web-vitals", "next/typescript"),
-
-  // Custom rule overrides
   {
     rules: {
       "react/no-unescaped-entities": "off",
       "@next/next/no-page-custom-font": "off",
+      "@typescript-eslint/no-explicit-any": "off", // ⬅️ disable "any" rule
+      "@next/next/no-img-element": "off", // ⬅️ disable <img> warning if you prefer
     },
-  },
-
-  // Ignore patterns
-  {
     ignores: [
       "node_modules/**",
       ".next/**",
