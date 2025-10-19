@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Package, ShoppingCart, Users, FileText, Settings, Menu, X } from "lucide-react";
+import { Home, Package, ShoppingCart, Users, FileText, Menu, X } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
 
 const navigation = [
@@ -11,7 +11,6 @@ const navigation = [
   { name: "Orders", href: "/orders", icon: ShoppingCart },
   { name: "Faculties & Staff", href: "/faculties-staff", icon: Users },
   { name: "Content", href: "/content-management", icon: FileText },
-  { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -26,18 +25,20 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg"
-      >
-        {isMobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-      </button>
+      {/* Mobile Menu Button - Open */}
+      {!isMobileOpen && (
+        <button
+          onClick={() => setIsMobileOpen(true)}
+          className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg hover:bg-gray-50 transition-all duration-200"
+        >
+          <Menu className="w-6 h-6 text-gray-700" />
+        </button>
+      )}
 
       {/* Mobile Overlay */}
       {isMobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
+          className="lg:hidden fixed inset-0 bg-black/30 backdrop-blur-sm z-40 animate-fade-in"
           onClick={closeMobileSidebar}
         />
       )}
@@ -45,7 +46,7 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={`${isCollapsed ? "w-20" : "w-64"
-          } fixed lg:sticky top-0 left-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-40 shadow-lg ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          } fixed lg:sticky top-0 left-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-50 shadow-lg ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
           }`}
       >
         {/* Logo */}
@@ -65,11 +66,21 @@ export default function Sidebar() {
               </div>
             </Link>
           )}
+          
+          {/* Desktop Toggle Button */}
           <button
             onClick={toggleSidebar}
             className="hidden lg:block p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 hover:scale-105"
           >
             <Menu className="w-5 h-5 text-gray-600" />
+          </button>
+
+          {/* Mobile Close Button */}
+          <button
+            onClick={closeMobileSidebar}
+            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg bg-white rounded-lg shadow-lg ransition-all duration-200 hover:scale-105"
+          >
+            <X className="w-5 h-5 text-gray-600" />
           </button>
         </div>
 

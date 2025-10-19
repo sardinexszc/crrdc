@@ -202,7 +202,7 @@ export default function Header() {
                   className="fixed inset-0 z-10"
                   onClick={() => setShowNotifications(false)}
                 />
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-20 animate-fade-in backdrop-blur-sm max-h-96 overflow-hidden">
+                <div className="fixed md:absolute left-4 right-4 md:left-auto md:right-0 top-20 md:top-auto md:mt-2 w-auto md:w-80 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-20 animate-fade-in backdrop-blur-sm max-h-[calc(100vh-6rem)] md:max-h-96 overflow-hidden">
                   <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
                     {unreadCount > 0 && (
@@ -215,7 +215,7 @@ export default function Header() {
                     )}
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto">
+                  <div className="max-h-[calc(100vh-12rem)] md:max-h-80 overflow-y-auto">
                     {notifications.length > 0 ? (
                       notifications.map((notification) => (
                         <div
