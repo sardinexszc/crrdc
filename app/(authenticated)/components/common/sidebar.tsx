@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Home, Package, ShoppingCart, Users, FileText, Settings, Menu, X } from "lucide-react";
+import { useSidebar } from "../../contexts/SidebarContext";
+
+const navigation = [
+  { name: "Dashboard", href: "/dashboard", icon: Home },
+  { name: "Products", href: "/products-management", icon: Package },
+  { name: "Orders", href: "/orders", icon: ShoppingCart },
+  { name: "Faculties & Staff", href: "/faculties-staff", icon: Users },
+  { name: "Content", href: "/content-management", icon: FileText },
+  { name: "Settings", href: "/settings", icon: Settings },
+];
+
+export default function Sidebar() {
+  const pathname = usePathname();
+  const {
+    isCollapsed,
+    isMobileOpen,
+    setIsMobileOpen,
+    toggleSidebar,
+    closeMobileSidebar
+  } = useSidebar();
+
+  return (
+    <>
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsMobileOpen(!isMobileOpen)}
+        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg"
+      >
+        {isMobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+      </button>
+
+      {/* Mobile Overlay */}
+      {isMobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
+          onClick={closeMobileSidebar}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`${isCollapsed ? "w-20" : "w-64"
+          } fixed lg:sticky top-0 left-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-40 shadow-lg ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          }`}
+      >
+        {/* Logo */}
+        <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
+          {!isCollapsed && (
+            <Link href="/dashboard" className="flex items-center gap-3 group">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-200 overflow-hidden">
+                <img
+                  src="/images/crrdc.png"
+                  alt="CRRDC Logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="animate-fade-in">
+                <p className="font-bold text-gray-900 text-sm">CRRDC</p>
+                <p className="text-xs text-gray-500">Admin Portal</p>
+              </div>
+            </Link>
+          )}
+          <button
+            onClick={toggleSidebar}
+            className="hidden lg:block p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 hover:scale-105"
+          >
+            <Menu className="w-5 h-5 text-gray-600" />
+          </button>
+        </div>
+
+        {/* Navigation */}
+        <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
+          {navigation.map((item, index) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                onClick={closeMobileSidebar}
+                className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 hover:scale-[1.02] ${isActive
+                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white shadow-md hover:shadow-lg"
+                  : "text-gray-700 hover:bg-gray-100 hover:text-[#1e6508]"
+                  } ${isCollapsed ? "justify-center" : ""} animate-fade-in`}
+                style={{ animationDelay: `${index * 50}ms` }}
+              >
+                <Icon className={`w-5 h-5 flex-shrink-0 transition-transform duration-200 ${isActive ? "scale-110" : "group-hover:scale-110"
+                  }`} />
+                {!isCollapsed && (
+                  <span className="font-medium transition-all duration-200">
+                    {item.name}
+                  </span>
+                )}
+                {isActive && !isCollapsed && (
+                  <div className="ml-auto w-2 h-2 bg-white rounded-full animate-pulse-slow" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+    </>
+  );
+}
