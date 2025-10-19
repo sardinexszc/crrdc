@@ -122,7 +122,8 @@ export default function Products({ selectedCategory }: ProductsProps) {
     };
 
     const filterProducts = () => {
-        let filtered = products;
+        // Always create a new array to avoid mutation issues
+        let filtered = [...products];
 
         // Filter by category
         if (localSelectedCategory !== "all") {
@@ -138,8 +139,8 @@ export default function Products({ selectedCategory }: ProductsProps) {
             );
         }
 
-        // Sort products
-        filtered.sort((a, b) => {
+        // Sort products - creating a new sorted array
+        const sorted = [...filtered].sort((a, b) => {
             switch (sortBy) {
                 case "name":
                     return a.name.localeCompare(b.name);
@@ -154,7 +155,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
             }
         });
 
-        setFilteredProducts(filtered);
+        setFilteredProducts(sorted);
     };
 
     const getPaginatedProducts = () => {
