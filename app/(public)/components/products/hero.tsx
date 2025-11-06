@@ -18,6 +18,11 @@ export default function ProductsHero() {
           Discover our range of high-quality agricultural products and solutions for sustainable farming.
         </p>
 
+        <p className="text-base sm:text-lg md:text-xl text-gray-100 mb-6 max-w-2xl mx-auto leading-relaxed">
+          Add to cart, checkout, and manage your orders with ease through our user-friendly platform.
+          Payment is through our office to get your official receipt and pick-up the products
+        </p>
+
       </div>
 
       <div className="absolute inset-0 pointer-events-none">
