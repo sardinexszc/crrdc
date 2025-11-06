@@ -36,7 +36,7 @@ export default function ProductsPage() {
   const [productToDelete, setProductToDelete] = useState<string | null>(null);
   const { toasts, showToast, removeToast } = useToast();
 
-  const categories = ["all", "seeds", "fertilizer", "pesticide", "equipment", "produce"];
+  const categories = ["all", "seeds", "rice", "unhulled rice", "token", "produce"];
 
   const [formData, setFormData] = useState({
     name: "",

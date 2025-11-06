@@ -22,9 +22,9 @@ interface ProductsProps {
 
 const categories = [
     { id: "seeds", name: "Seeds", icon: Sprout, color: "from-green-500 to-emerald-600" },
-    { id: "fertilizer", name: "Fertilizer", icon: Droplets, color: "from-blue-500 to-cyan-600" },
-    { id: "pesticide", name: "Pesticides", icon: Shield, color: "from-red-500 to-rose-600" },
-    { id: "equipment", name: "Equipment", icon: Wrench, color: "from-orange-500 to-amber-600" },
+    { id: "rice", name: "Rice", icon: Droplets, color: "from-blue-500 to-cyan-600" },
+    { id: "unhulled rice", name: "Unhulled Rice", icon: Shield, color: "from-red-500 to-rose-600" },
+    { id: "token", name: "Token", icon: Wrench, color: "from-orange-500 to-amber-600" },
     { id: "produce", name: "Produce", icon: Apple, color: "from-purple-500 to-violet-600" },
 ];
 
@@ -165,9 +165,9 @@ export default function Products({ selectedCategory }: ProductsProps) {
     const getCategoryColor = (category: string) => {
         const colors = {
             seeds: "bg-green-100 text-green-700",
-            fertilizer: "bg-blue-100 text-blue-700",
-            pesticide: "bg-red-100 text-red-700",
-            equipment: "bg-orange-100 text-orange-700",
+            rice: "bg-blue-100 text-blue-700",
+            unhulled rice: "bg-red-100 text-red-700",
+            token: "bg-orange-100 text-orange-700",
             produce: "bg-purple-100 text-purple-700",
         };
         return colors[category as keyof typeof colors] || "bg-gray-100 text-gray-700";
