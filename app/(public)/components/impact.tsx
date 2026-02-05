@@ -69,6 +69,7 @@ export default function Impact({ content }: ImpactProps) {
     },
   };
 
+  
   const impactContent = content || defaultContent;
   return (
     <section
