@@ -104,14 +104,7 @@ export default function Activities({ content }: ActivitiesProps) {
     };
   }
 
-  return (
-    <section
-      id="activities"
-      className="py-28 bg-gradient-to-b from-white via-[#f9faf9] to-[#eef4ee] relative overflow-hidden"
-    >
-      <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')] opacity-10"></div>
-
-      <div className="container mx-auto px-6 relative z-10">
+  return null;
         <div className="text-center mb-20">
           <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-[#1e6508] tracking-tight">
             {activitiesContent.section_title}
@@ -160,8 +153,4 @@ export default function Activities({ content }: ActivitiesProps) {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-    </section>
-  );
 }
