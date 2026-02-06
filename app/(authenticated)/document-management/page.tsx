@@ -129,12 +129,23 @@ export default function DocumentManagementPage() {
       }
 
       const hash = generateHash(formData);
-      const { data: currentUser } = await supabase.auth.getUser();
+      const { data: authData } = await supabase.auth.getUser();
+      
+      if (!authData.user?.id) {
+        showToast("User authentication error. Please log in again.", "error");
+        return;
+      }
+
       const { data: userData } = await supabase
         .from("users")
         .select("full_name, email")
-        .eq("id", currentUser.user?.id)
+        .eq("id", authData.user.id)
         .single();
+      
+      if (!userData) {
+        showToast("User profile not found. Please update your profile.", "error");
+        return;
+      }
 
       const documentData = {
         document_name: formData.document_name,
@@ -144,9 +155,9 @@ export default function DocumentManagementPage() {
         file_link: formData.file_link || null,
         submitted_by: formData.submitted_by || null,
         uploader_info: {
-          admin_id: currentUser.user?.id,
-          admin_name: userData?.full_name || "Unknown",
-          admin_email: userData?.email || "unknown@example.com",
+          admin_id: authData.user.id,
+          admin_name: userData.full_name,
+          admin_email: userData.email,
         },
         notes: formData.notes || null,
         hash,
@@ -472,33 +483,33 @@ export default function DocumentManagementPage() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b">
-              <h2 className="text-xl font-bold">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100">
+              <h2 className="text-2xl font-bold text-gray-900">
                 {editingId ? "Edit Document" : "New Document"}
               </h2>
+              <p className="text-sm text-gray-600 mt-1">Fields marked with * are required</p>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-6 space-y-5">
               <div>
-                <label className="block text-sm font-medium mb-1">Document Name *</label>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Document Name *</label>
                 <input
                   type="text"
                   value={formData.document_name}
                   onChange={(e) =>
                     setFormData({ ...formData, document_name: e.target.value })
                   }
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter document name"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Category *</label>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Category *</label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                   >
                     <option value="">Select Category</option>
                     {documentCategories.map((cat) => (
@@ -510,11 +521,11 @@ export default function DocumentManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Document Type *</label>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Type *</label>
                   <select
                     value={formData.document_type}
                     onChange={(e) => setFormData({ ...formData, document_type: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                   >
                     <option value="">Select Type</option>
                     {formData.category === "Employee Leave" && (
@@ -541,13 +552,13 @@ export default function DocumentManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Status</label>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Status</label>
                   <select
                     value={formData.status}
                     onChange={(e) =>
                       setFormData({ ...formData, status: e.target.value as "pending" | "approved" | "archived" })
                     }
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                   >
                     {documentStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -558,53 +569,53 @@ export default function DocumentManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Submitted By</label>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Submitted By</label>
                   <input
                     type="text"
                     value={formData.submitted_by}
                     onChange={(e) => setFormData({ ...formData, submitted_by: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Employee name or ID"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Google Drive Link</label>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Google Drive Link</label>
                 <input
                   type="url"
                   value={formData.file_link}
                   onChange={(e) => setFormData({ ...formData, file_link: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
                   placeholder="https://drive.google.com/..."
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Notes</label>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Notes</label>
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
                   placeholder="Additional notes"
                   rows={3}
                 />
               </div>
             </div>
 
-            <div className="p-6 border-t flex gap-2">
+            <div className="p-6 border-t border-gray-200 bg-gray-50 flex gap-2">
               <button
                 onClick={() => {
                   setIsModalOpen(false);
                   resetForm();
                 }}
-                className="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50"
+                className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg hover:bg-gray-100 text-gray-900 font-semibold transition"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSave}
-                className="flex-1 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium"
+                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition shadow-md"
               >
                 {editingId ? "Update" : "Create"}
               </button>
