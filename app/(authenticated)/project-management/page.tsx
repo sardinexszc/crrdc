@@ -1019,7 +1019,6 @@ export default function ProjectManagementPage() {
                   <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{titleCase(viewingProject.ip_category)}</div>
                 </div>
               </div>
-              </div>
 
               {/* Dates */}
               <div className="grid grid-cols-2 gap-4">
