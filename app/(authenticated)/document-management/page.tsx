@@ -29,6 +29,11 @@ interface Document {
 }
 
 export default function DocumentManagementPage() {
+  const titleCase = (s: string) =>
+    s
+      .split(" ")
+      .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
+      .join(" ");
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -307,7 +312,7 @@ export default function DocumentManagementPage() {
               <option value="">All Status</option>
               {documentStatuses.map((status) => (
                 <option key={status} value={status}>
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                  {titleCase(status)}
                 </option>
               ))}
             </select>
@@ -662,7 +667,7 @@ export default function DocumentManagementPage() {
                   >
                     {documentStatuses.map((status) => (
                       <option key={status} value={status}>
-                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                        {titleCase(status)}
                       </option>
                     ))}
                   </select>

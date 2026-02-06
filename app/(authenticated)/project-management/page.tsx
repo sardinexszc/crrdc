@@ -38,6 +38,11 @@ interface Project {
 }
 
 export default function ProjectManagementPage() {
+  const titleCase = (s: string) =>
+    s
+      .split(" ")
+      .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
+      .join(" ");
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -284,7 +289,7 @@ export default function ProjectManagementPage() {
               <option value="">All Status</option>
               {projectStatuses.map((status) => (
                 <option key={status} value={status}>
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                  {titleCase(status)}
                 </option>
               ))}
             </select>
@@ -300,7 +305,7 @@ export default function ProjectManagementPage() {
               <option value="">All Agencies</option>
               {agencyStatuses.map((status) => (
                 <option key={status} value={status}>
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                  {titleCase(status)}
                 </option>
               ))}
             </select>
@@ -637,7 +642,7 @@ export default function ProjectManagementPage() {
                   >
                     {projectStatuses.map((status) => (
                       <option key={status} value={status}>
-                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                        {titleCase(status)}
                       </option>
                     ))}
                   </select>
@@ -720,7 +725,7 @@ export default function ProjectManagementPage() {
                   >
                     {agencyStatuses.map((status) => (
                       <option key={status} value={status}>
-                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                        {titleCase(status)}
                       </option>
                     ))}
                   </select>
@@ -747,9 +752,9 @@ export default function ProjectManagementPage() {
                   onChange={(e) => setFormData({ ...formData, terminal_report_status: e.target.value as any })}
                   className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                 >
-                  {terminalReportStatuses.map((status) => (
+                    {terminalReportStatuses.map((status) => (
                     <option key={status} value={status}>
-                      {status.charAt(0).toUpperCase() + status.slice(1)}
+                      {titleCase(status)}
                     </option>
                   ))}
                 </select>
@@ -801,7 +806,7 @@ export default function ProjectManagementPage() {
                   >
                     {ipStatuses.map((status) => (
                       <option key={status} value={status}>
-                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                        {titleCase(status)}
                       </option>
                     ))}
                   </select>
@@ -815,7 +820,7 @@ export default function ProjectManagementPage() {
                   >
                     {ipCategories.map((category) => (
                       <option key={category} value={category}>
-                        {category}
+                        {titleCase(category)}
                       </option>
                     ))}
                   </select>
