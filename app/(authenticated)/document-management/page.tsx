@@ -613,7 +613,7 @@ export default function DocumentManagementPage() {
         </div>
       )}
 
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
+      <ToastContainer toasts={toasts} onClose={removeToast} />
     </div>
   );
 }
