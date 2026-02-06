@@ -188,9 +188,10 @@ export default function DocumentManagementPage() {
       setIsModalOpen(false);
       resetForm();
       await fetchDocuments();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving document:", error);
-      showToast("Error saving document", "error");
+      const errorMessage = error?.message || error?.error_description || JSON.stringify(error) || "Unknown error occurred";
+      showToast(`Error saving document: ${errorMessage}`, "error");
     }
   };
 
