@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Edit2, Trash2, Plus, Search, Filter, Copy } from "lucide-react";
+import { Edit2, Trash2, Plus, Search, Filter, Copy, X, Eye } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -38,6 +38,7 @@ export default function DocumentManagementPage() {
   const [filterCategory, setFilterCategory] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [viewingDocument, setViewingDocument] = useState<Document | null>(null);
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -372,7 +373,7 @@ export default function DocumentManagementPage() {
                   </thead>
                   <tbody>
                     {paginatedDocuments.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-gray-50">
+                    <tr key={doc.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setViewingDocument(doc)}>
                       <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{doc.document_name}</td>
                       <td className="border border-gray-300 px-4 py-2 text-gray-800">{doc.document_type}</td>
                       <td className="border border-gray-300 px-4 py-2 text-gray-800">{doc.category}</td>
@@ -474,7 +475,8 @@ export default function DocumentManagementPage() {
                 {paginatedDocuments.map((doc) => (
                 <div
                   key={doc.id}
-                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200"
+                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200 cursor-pointer hover:bg-gray-50"
+                  onClick={() => setViewingDocument(doc)}
                 >
                   <div className="mb-4">
                     <h3 className="font-bold text-lg text-gray-900 mb-2">{doc.document_name}</h3>
@@ -717,6 +719,107 @@ export default function DocumentManagementPage() {
               >
                 {editingId ? "Update" : "Create"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Detail View Modal */}
+      {viewingDocument && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Document Details</h2>
+                <p className="text-sm text-gray-600 mt-1">View document information</p>
+              </div>
+              <button
+                onClick={() => setViewingDocument(null)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Name</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_name}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Category</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.category}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Type</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_type}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Status</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      viewingDocument.status === "approved"
+                        ? "bg-green-100 text-green-800"
+                        : viewingDocument.status === "pending"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-gray-100 text-gray-800"
+                    }`}>
+                      {viewingDocument.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Uploaded By</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.uploader_info.admin_name}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Email</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.uploader_info.admin_email}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Created Date</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingDocument.created_at).toLocaleDateString()}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Last Updated</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingDocument.updated_at).toLocaleDateString()}</div>
+                </div>
+              </div>
+
+              {viewingDocument.file_link && (
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">File Link</label>
+                  <a href={viewingDocument.file_link} target="_blank" rel="noopener noreferrer" className="px-4 py-3 bg-blue-100 rounded-lg text-blue-600 font-medium hover:underline">
+                    {viewingDocument.file_link}
+                  </a>
+                </div>
+              )}
+
+              {viewingDocument.notes && (
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Notes</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium whitespace-pre-wrap">{viewingDocument.notes}</div>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-6 border-t border-gray-200">
+                <button
+                  onClick={() => setViewingDocument(null)}
+                  className="flex-1 px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

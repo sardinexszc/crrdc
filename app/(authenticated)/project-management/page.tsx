@@ -47,6 +47,7 @@ export default function ProjectManagementPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterAgencyStatus, setFilterAgencyStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [viewingProject, setViewingProject] = useState<Project | null>(null);
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -368,7 +369,7 @@ export default function ProjectManagementPage() {
                   </thead>
                   <tbody>
                     {paginatedProjects.map((project) => (
-                      <tr key={project.id} className="hover:bg-gray-50">
+                      <tr key={project.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setViewingProject(project)}>
                         <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{project.project_title}</td>
                         <td className="border border-gray-300 px-4 py-2 text-gray-800">{project.project_leader}</td>
                         <td className="border border-gray-300 px-4 py-2">
@@ -469,7 +470,8 @@ export default function ProjectManagementPage() {
                 {paginatedProjects.map((project) => (
                   <div
                     key={project.id}
-                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200"
+                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200 cursor-pointer hover:bg-gray-50"
+                    onClick={() => setViewingProject(project)}
                   >
                     <div className="mb-4">
                       <h3 className="font-bold text-lg text-gray-900 mb-2">{project.project_title}</h3>
@@ -836,6 +838,181 @@ export default function ProjectManagementPage() {
                   className="flex-1 px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-bold"
                 >
                   {editingId ? "Update Project" : "Create Project"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Project Detail View Modal */}
+      {viewingProject && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-lg max-w-3xl w-full max-h-[95vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100 flex justify-between items-center sticky top-0">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Project Details</h2>
+                <p className="text-sm text-gray-600 mt-1">View complete project information</p>
+              </div>
+              <button
+                onClick={() => setViewingProject(null)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Basic Info */}
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Title</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.project_title}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Summary</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium whitespace-pre-wrap">{viewingProject.project_summary}</div>
+                </div>
+              </div>
+
+              {/* Leader and Status */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Leader</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.project_leader}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Status</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      viewingProject.project_status === "completed"
+                        ? "bg-green-100 text-green-800"
+                        : viewingProject.project_status === "submitted"
+                        ? "bg-blue-100 text-blue-800"
+                        : viewingProject.project_status === "proposal in writing"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : viewingProject.project_status === "deferred"
+                        ? "bg-orange-100 text-orange-800"
+                        : "bg-red-100 text-red-800"
+                    }`}>
+                      {viewingProject.project_status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Project Staff */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Project Staff</label>
+                <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                  {viewingProject.project_staff.length > 0 ? (
+                    <ul className="space-y-1">
+                      {viewingProject.project_staff.map((staff, index) => (
+                        <li key={index} className="text-gray-900 font-medium">
+                          • {staff.name} {staff.role && `(${staff.role})`}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="text-gray-900 font-medium">No staff assigned</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Funding Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Funding Agency</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.funding_agency_name}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Agency Status</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      viewingProject.agency_status === "internally"
+                        ? "bg-purple-100 text-purple-800"
+                        : "bg-indigo-100 text-indigo-800"
+                    }`}>
+                      {viewingProject.agency_status === "internally" ? "Internal" : "External"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Funding Amount */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Funding Amount</label>
+                <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">₱{viewingProject.funding_amount.toLocaleString()}</div>
+              </div>
+
+              {/* Terminal Report */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Terminal Report Status</label>
+                <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.terminal_report_status}</div>
+              </div>
+
+              {/* Publication */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Published</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      viewingProject.publication.is_published
+                        ? "bg-green-100 text-green-800"
+                        : "bg-gray-100 text-gray-800"
+                    }`}>
+                      {viewingProject.publication.is_published ? "Yes" : "No"}
+                    </span>
+                  </div>
+                </div>
+                {viewingProject.publication.is_published && viewingProject.publication.doi && (
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-900 mb-2">DOI</label>
+                    <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.publication.doi}</div>
+                  </div>
+                )}
+              </div>
+
+              {/* IP Information */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">IP Status</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      viewingProject.ip_status === "granted"
+                        ? "bg-green-100 text-green-800"
+                        : viewingProject.ip_status === "on review"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-gray-100 text-gray-800"
+                    }`}>
+                      {viewingProject.ip_status}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">IP Category</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.ip_category}</div>
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Created Date</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingProject.created_at).toLocaleDateString()}</div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Last Updated</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingProject.updated_at).toLocaleDateString()}</div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-6 border-t border-gray-200">
+                <button
+                  onClick={() => setViewingProject(null)}
+                  className="flex-1 px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100"
+                >
+                  Close
                 </button>
               </div>
             </div>
