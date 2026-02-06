@@ -43,7 +43,7 @@ export default function DocumentManagementPage() {
     document_name: "",
     document_type: "",
     category: "",
-    status: "pending" as const,
+    status: "pending" as "pending" | "approved" | "archived",
     file_link: "",
     submitted_by: "",
     notes: "",
@@ -545,7 +545,7 @@ export default function DocumentManagementPage() {
                   <select
                     value={formData.status}
                     onChange={(e) =>
-                      setFormData({ ...formData, status: e.target.value as any })
+                      setFormData({ ...formData, status: e.target.value as "pending" | "approved" | "archived" })
                     }
                     className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
