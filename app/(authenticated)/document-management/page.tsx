@@ -361,9 +361,9 @@ export default function DocumentManagementPage() {
                 <tbody>
                   {filteredDocuments.map((doc) => (
                     <tr key={doc.id} className="hover:bg-gray-50">
-                      <td className="border border-gray-300 px-4 py-2">{doc.document_name}</td>
-                      <td className="border border-gray-300 px-4 py-2">{doc.document_type}</td>
-                      <td className="border border-gray-300 px-4 py-2">{doc.category}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{doc.document_name}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{doc.document_type}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{doc.category}</td>
                       <td className="border border-gray-300 px-4 py-2">
                         <span
                           className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -379,11 +379,11 @@ export default function DocumentManagementPage() {
                       </td>
                       <td className="border border-gray-300 px-4 py-2">
                         <div className="text-sm">
-                          <p className="font-medium">{doc.uploader_info.admin_name}</p>
-                          <p className="text-gray-500">{doc.uploader_info.admin_email}</p>
+                          <p className="font-medium text-gray-900">{doc.uploader_info.admin_name}</p>
+                          <p className="text-gray-700">{doc.uploader_info.admin_email}</p>
                         </div>
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 text-sm">
+                      <td className="border border-gray-300 px-4 py-2 text-sm text-gray-800">
                         {new Date(doc.created_at).toLocaleDateString()}
                       </td>
                       <td className="border border-gray-300 px-4 py-2">
@@ -422,19 +422,19 @@ export default function DocumentManagementPage() {
               {filteredDocuments.map((doc) => (
                 <div
                   key={doc.id}
-                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition"
+                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200"
                 >
                   <div className="mb-4">
-                    <h3 className="font-bold text-lg mb-2">{doc.document_name}</h3>
-                    <div className="flex gap-2 mb-2">
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                    <h3 className="font-bold text-lg text-gray-900 mb-2">{doc.document_name}</h3>
+                    <div className="flex gap-2 mb-2 flex-wrap">
+                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded font-medium">
                         {doc.document_type}
                       </span>
-                      <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">
+                      <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded font-medium">
                         {doc.category}
                       </span>
                       <span
-                        className={`text-xs px-2 py-1 rounded ${
+                        className={`text-xs px-2 py-1 rounded font-medium ${
                           doc.status === "approved"
                             ? "bg-green-100 text-green-800"
                             : doc.status === "pending"
@@ -445,24 +445,24 @@ export default function DocumentManagementPage() {
                         {doc.status}
                       </span>
                     </div>
-                    {doc.notes && <p className="text-sm text-gray-600 mb-2">{doc.notes}</p>}
+                    {doc.notes && <p className="text-sm text-gray-700 mb-2 font-medium">{doc.notes}</p>}
                   </div>
 
-                  <div className="text-xs text-gray-500 mb-4">
-                    <p>Uploaded: {new Date(doc.created_at).toLocaleDateString()}</p>
-                    <p>By: {doc.uploader_info.admin_name}</p>
+                  <div className="text-xs text-gray-700 mb-4 font-medium">
+                    <p className="text-gray-800">Uploaded: {new Date(doc.created_at).toLocaleDateString()}</p>
+                    <p className="text-gray-800">By: {doc.uploader_info.admin_name}</p>
                   </div>
 
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleEdit(doc)}
-                      className="flex-1 text-blue-500 hover:text-blue-700 font-medium py-1"
+                      className="flex-1 text-blue-600 hover:text-blue-800 font-bold py-1 hover:bg-blue-50 rounded transition"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(doc.id)}
-                      className="flex-1 text-red-500 hover:text-red-700 font-medium py-1"
+                      className="flex-1 text-red-600 hover:text-red-800 font-bold py-1 hover:bg-red-50 rounded transition"
                     >
                       Delete
                     </button>
@@ -471,7 +471,7 @@ export default function DocumentManagementPage() {
                         href={doc.file_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 text-green-500 hover:text-green-700 font-medium py-1"
+                        className="flex-1 text-green-600 hover:text-green-800 font-bold py-1 hover:bg-green-50 rounded transition"
                       >
                         Link
                       </a>
