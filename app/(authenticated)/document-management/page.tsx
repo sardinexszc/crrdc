@@ -128,6 +128,7 @@ export default function DocumentManagementPage() {
         );
       }
 
+      const hash = generateHash(formData);
       const { data: authData } = await supabase.auth.getUser();
       
       if (!authData.user?.id) {
