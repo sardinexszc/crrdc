@@ -1,3 +1,23 @@
+/**
+ * PROJECT MANAGEMENT PAGE
+ * 
+ * ⚠️  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `projects` table.
+ * 
+ * Setup Instructions:
+ * 1. Go to Supabase Dashboard → SQL Editor
+ * 2. Use the template in: RLS_TEMPLATE.md (Pattern: Admin Tables)
+ * 3. Replace <table_name> with 'projects' in the template SQL
+ * 
+ * Required Policies for projects table:
+ * - SELECT: auth.role() = 'authenticated'
+ * - INSERT: auth.role() = 'authenticated'
+ * - UPDATE: auth.role() = 'authenticated'
+ * - DELETE: auth.role() = 'authenticated'
+ * 
+ * If RLS is not configured, you'll see 403 Forbidden errors in the browser console.
+ * See RLS_TEMPLATE.md for debugging tips.
+ */
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -391,7 +411,7 @@ export default function ProjectManagementPage() {
                                 : "bg-red-100 text-red-800"
                             }`}
                           >
-                            {project.project_status}
+                            {titleCase(project.project_status)}
                           </span>
                         </td>
                         <td className="border border-gray-300 px-4 py-2 text-gray-800">{project.funding_agency_name}</td>
@@ -406,7 +426,7 @@ export default function ProjectManagementPage() {
                                 : "bg-gray-100 text-gray-800"
                             }`}
                           >
-                            {project.ip_status}
+                            {titleCase(project.ip_status)}
                           </span>
                         </td>
                         <td className="border border-gray-300 px-4 py-2">
@@ -493,7 +513,7 @@ export default function ProjectManagementPage() {
                             ? "bg-orange-100 text-orange-800"
                             : "bg-red-100 text-red-800"
                         }`}>
-                          {project.project_status}
+                          {titleCase(project.project_status)}
                         </span>
                         <span className={`text-xs px-2 py-1 rounded font-medium ${
                           project.agency_status === "internally"
@@ -509,7 +529,7 @@ export default function ProjectManagementPage() {
                       <p><span className="text-gray-900">Leader:</span> {project.project_leader}</p>
                       <p><span className="text-gray-900">Agency:</span> {project.funding_agency_name}</p>
                       <p><span className="text-gray-900">Funding:</span> ₱{project.funding_amount.toLocaleString()}</p>
-                      <p><span className="text-gray-900">IP Category:</span> {project.ip_category}</p>
+                      <p><span className="text-gray-900">IP Category:</span> {titleCase(project.ip_category)}</p>
                     </div>
 
                     <div className="flex gap-2">
@@ -899,8 +919,8 @@ export default function ProjectManagementPage() {
                         : viewingProject.project_status === "deferred"
                         ? "bg-orange-100 text-orange-800"
                         : "bg-red-100 text-red-800"
-                    }`}>
-                      {viewingProject.project_status}
+                      }`}> 
+                      {titleCase(viewingProject.project_status)}
                     </span>
                   </div>
                 </div>
@@ -953,7 +973,7 @@ export default function ProjectManagementPage() {
               {/* Terminal Report */}
               <div>
                 <label className="block text-sm font-semibold text-gray-900 mb-2">Terminal Report Status</label>
-                <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.terminal_report_status}</div>
+                <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{titleCase(viewingProject.terminal_report_status)}</div>
               </div>
 
               {/* Publication */}
@@ -990,14 +1010,15 @@ export default function ProjectManagementPage() {
                         ? "bg-yellow-100 text-yellow-800"
                         : "bg-gray-100 text-gray-800"
                     }`}>
-                      {viewingProject.ip_status}
+                      {titleCase(viewingProject.ip_status)}
                     </span>
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">IP Category</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.ip_category}</div>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{titleCase(viewingProject.ip_category)}</div>
                 </div>
+              </div>
               </div>
 
               {/* Dates */}

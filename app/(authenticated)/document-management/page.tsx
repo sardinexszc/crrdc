@@ -1,3 +1,23 @@
+/**
+ * DOCUMENT MANAGEMENT PAGE
+ * 
+ * ⚠️  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `documents` table.
+ * 
+ * Setup Instructions:
+ * 1. Go to Supabase Dashboard → SQL Editor
+ * 2. Run the SQL from: DOCUMENT_RLS_POLICIES.sql
+ * 3. Or use the template in: RLS_TEMPLATE.md (Pattern: Admin Tables)
+ * 
+ * Required Policies for documents table:
+ * - SELECT: auth.role() = 'authenticated'
+ * - INSERT: auth.role() = 'authenticated'
+ * - UPDATE: auth.role() = 'authenticated'
+ * - DELETE: auth.role() = 'authenticated'
+ * 
+ * If RLS is not configured, you'll see 403 Forbidden errors in the browser console.
+ * See RLS_TEMPLATE.md for debugging tips.
+ */
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -380,8 +400,8 @@ export default function DocumentManagementPage() {
                     {paginatedDocuments.map((doc) => (
                     <tr key={doc.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setViewingDocument(doc)}>
                       <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{doc.document_name}</td>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{doc.document_type}</td>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{doc.category}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.document_type)}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.category)}</td>
                       <td className="border border-gray-300 px-4 py-2">
                         <span
                           className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -392,7 +412,7 @@ export default function DocumentManagementPage() {
                               : "bg-gray-100 text-gray-800"
                           }`}
                         >
-                          {doc.status}
+                          {titleCase(doc.status)}
                         </span>
                       </td>
                       <td className="border border-gray-300 px-4 py-2">
@@ -487,10 +507,10 @@ export default function DocumentManagementPage() {
                     <h3 className="font-bold text-lg text-gray-900 mb-2">{doc.document_name}</h3>
                     <div className="flex gap-2 mb-2 flex-wrap">
                       <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded font-medium">
-                        {doc.document_type}
+                        {titleCase(doc.document_type)}
                       </span>
                       <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded font-medium">
-                        {doc.category}
+                        {titleCase(doc.category)}
                       </span>
                       <span
                         className={`text-xs px-2 py-1 rounded font-medium ${
@@ -501,7 +521,7 @@ export default function DocumentManagementPage() {
                             : "bg-gray-100 text-gray-800"
                         }`}
                       >
-                        {doc.status}
+                        {titleCase(doc.status)}
                       </span>
                     </div>
                     {doc.notes && <p className="text-sm text-gray-700 mb-2 font-medium">{doc.notes}</p>}
