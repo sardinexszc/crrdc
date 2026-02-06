@@ -146,13 +146,12 @@ export default function DocumentManagementPage() {
         
         userData = userResult;
       } catch (userError) {
-        console.warn("User profile not found, creating with defaults");
+        console.warn("User profile not found, will use auth email as fallback");
       }
-      
-      if (!userData) {
-        showToast("Could not find user profile. Please ensure your profile is complete.", "error");
-        return;
-      }
+
+      // Use profile data or fallback to auth data
+      const adminName = userData?.full_name || authData.user?.email?.split("@")[0] || "Admin";
+      const adminEmail = userData?.email || authData.user?.email || "unknown@example.com";
 
       const documentData = {
         document_name: formData.document_name,
@@ -163,8 +162,8 @@ export default function DocumentManagementPage() {
         submitted_by: formData.submitted_by || null,
         uploader_info: {
           admin_id: authData.user.id,
-          admin_name: userData.full_name,
-          admin_email: userData.email,
+          admin_name: adminName,
+          admin_email: adminEmail,
         },
         notes: formData.notes || null,
         hash,
