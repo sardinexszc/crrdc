@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import 'jspdf/dist/jspdf.umd.min.js';
 
 export interface ExportOptions {
@@ -20,11 +21,29 @@ export const exportToExcel = (data: any[], options: ExportOptions) => {
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     
-    // Auto-size columns
-    const columnWidths = Object.keys(data[0]).map((key) => ({
-      wch: Math.max(key.length, 15),
-    }));
-    worksheet['!cols'] = columnWidths;
+    // Auto-size columns based on content with wrapping support
+    const columns = Object.keys(data[0]);
+    const maxColumnWidths = columns.map((key) => {
+      const headerLength = String(key).length;
+      const cellLength = data.reduce((max, row) => {
+        const value = row[key];
+        const str = value === null || value === undefined ? '' : String(value);
+        return Math.max(max, str.length);
+      }, 0);
+      const raw = Math.max(headerLength, cellLength, 10);
+      // Cap width to keep sheets readable, allow wrap for long text
+      return Math.min(raw, 40);
+    });
+
+    worksheet['!cols'] = maxColumnWidths.map((wch) => ({ wch }));
+
+    // Enable wrap text for all cells (best effort)
+    Object.keys(worksheet).forEach((cellKey) => {
+      if (cellKey.startsWith('!')) return;
+      const cell = worksheet[cellKey] as XLSX.CellObject & { s?: any };
+      cell.s = cell.s || {};
+      cell.s.alignment = { wrapText: true, vertical: 'top' };
+    });
     
     XLSX.utils.book_append_sheet(workbook, worksheet, options.sheetName || 'Data');
     XLSX.writeFile(workbook, `${options.fileName}.xlsx`);
@@ -50,84 +69,37 @@ export const exportToPDF = (data: any[], options: ExportOptions) => {
       format: 'a4',
     });
 
+    const sanitizeValue = (value: any) => {
+      if (value === null || value === undefined) return '';
+      if (Array.isArray(value)) return value.join(', ');
+      if (typeof value === 'object') return JSON.stringify(value);
+      return String(value).replace(/\s+/g, ' ').trim();
+    };
+
     const columns = Object.keys(data[0]);
-    const rows = data.map((item) => columns.map((col) => {
-      const value = item[col];
-      // Handle arrays and objects
-      if (Array.isArray(value)) {
-        return value.join(', ');
-      }
-      if (typeof value === 'object' && value !== null) {
-        return JSON.stringify(value);
-      }
-      return String(value || '');
-    }));
+    const rows = data.map((item) => columns.map((col) => sanitizeValue(item[col])));
 
     // Add title
     doc.setFontSize(14);
     doc.text(options.fileName, 14, 10);
 
-    // Add table using autoTable plugin fallback
-    let yPosition = 20;
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const columnWidth = (doc.internal.pageSize.getWidth() - 28) / columns.length;
-
-    // Header row
-    doc.setFontSize(10);
-    doc.setTextColor(255, 255, 255);
-    doc.setFillColor(66, 133, 244);
-    
-    columns.forEach((col, index) => {
-      doc.text(
-        col.substring(0, 20),
-        14 + index * columnWidth,
-        yPosition,
-        { maxWidth: columnWidth - 2 }
-      );
-    });
-
-    // Data rows
-    yPosition += 7;
-    doc.setTextColor(0, 0, 0);
-    let rowIndex = 0;
-
-    rows.forEach((row) => {
-      if (yPosition > pageHeight - 10) {
-        doc.addPage();
-        yPosition = 10;
-        
-        // Repeat header on new page
-        doc.setTextColor(255, 255, 255);
-        doc.setFillColor(66, 133, 244);
-        columns.forEach((col, index) => {
-          doc.text(
-            col.substring(0, 20),
-            14 + index * columnWidth,
-            yPosition,
-            { maxWidth: columnWidth - 2 }
-          );
-        });
-        yPosition += 7;
-        doc.setTextColor(0, 0, 0);
-      }
-
-      // Alternate row background
-      if (rowIndex % 2 === 0) {
-        doc.setFillColor(240, 240, 240);
-        doc.rect(12, yPosition - 5, doc.internal.pageSize.getWidth() - 24, 6, 'F');
-      }
-
-      row.forEach((cell, index) => {
-        doc.text(
-          String(cell).substring(0, 20),
-          14 + index * columnWidth,
-          yPosition,
-          { maxWidth: columnWidth - 2 }
-        );
-      });
-
-      yPosition += 7;
-      rowIndex++;
+    autoTable(doc, {
+      head: [columns],
+      body: rows,
+      startY: 16,
+      theme: 'striped',
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+        overflow: 'linebreak',
+        cellWidth: 'wrap',
+      },
+      headStyles: {
+        fillColor: [66, 133, 244],
+        textColor: 255,
+        fontStyle: 'bold',
+      },
+      margin: { left: 10, right: 10 },
     });
 
     doc.save(`${options.fileName}.pdf`);
