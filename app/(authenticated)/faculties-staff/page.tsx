@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Search, Mail, Phone, MapPin, Filter, ChevronDown, Users, Download, GraduationCap } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Mail, Phone, MapPin, Download, GraduationCap } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -51,20 +51,15 @@ export default function FacultiesStaffPage() {
     const [showModal, setShowModal] = useState(false);
     const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
-    const [selectedPosition, setSelectedPosition] = useState("all");
-    const [selectedDepartment, setSelectedDepartment] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(6);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
     const [memberToDelete, setMemberToDelete] = useState<string | null>(null);
-    const [showPositionDropdown, setShowPositionDropdown] = useState(false);
-    const [showDepartmentDropdown, setShowDepartmentDropdown] = useState(false);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [duplicateCount, setDuplicateCount] = useState(0);
     const { toasts, showToast, removeToast } = useToast();
 
-    const positions = ["all", "director", "manager", "researcher", "technician", "assistant", "coordinator"];
-    const departments = ["all", "Research", "Administration", "Technical", "Support"];
+    const departmentOptions = ["Research", "Administration", "Technical", "Support"];
 
     const [formData, setFormData] = useState({
         full_name: "",
@@ -88,23 +83,9 @@ export default function FacultiesStaffPage() {
         fetchTeamMembers();
     }, []);
 
-    // Close dropdowns when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as Element;
-            if (!target.closest('.dropdown-container')) {
-                setShowPositionDropdown(false);
-                setShowDepartmentDropdown(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
     useEffect(() => {
         filterMembers();
-    }, [searchTerm, selectedPosition, selectedDepartment, teamMembers]);
+    }, [searchTerm, teamMembers]);
 
     // Check and count duplicates (by email)
     useEffect(() => {
@@ -112,10 +93,10 @@ export default function FacultiesStaffPage() {
         setDuplicateCount(duplicates.length);
     }, [teamMembers]);
 
-    // Reset to first page when filters change
+    // Reset to first page when search changes
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedPosition, selectedDepartment]);
+    }, [searchTerm]);
 
     const fetchTeamMembers = async () => {
         try {
@@ -135,14 +116,6 @@ export default function FacultiesStaffPage() {
 
     const filterMembers = () => {
         let filtered = teamMembers;
-
-        if (selectedPosition !== "all") {
-            filtered = filtered.filter((m) => m.position.toLowerCase().includes(selectedPosition.toLowerCase()));
-        }
-
-        if (selectedDepartment !== "all") {
-            filtered = filtered.filter((m) => m.department === selectedDepartment);
-        }
 
         if (searchTerm) {
             filtered = filtered.filter(
@@ -481,77 +454,8 @@ export default function FacultiesStaffPage() {
                             </div>
                         </div>
 
-                        {/* Filter Dropdowns */}
-                        <div className="flex gap-4">
-                            {/* Position Filter Dropdown */}
-                            <div className="relative dropdown-container">
-                                <button
-                                    onClick={() => setShowPositionDropdown(!showPositionDropdown)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all"
-                                >
-                                    <Users className="w-4 h-4" />
-                                    <span>{selectedPosition === 'all' ? 'All Positions' : selectedPosition.charAt(0).toUpperCase() + selectedPosition.slice(1)}</span>
-                                    <ChevronDown className={`w-4 h-4 transition-transform ${showPositionDropdown ? 'rotate-180' : ''}`} />
-                                </button>
-
-                                {showPositionDropdown && (
-                                    <div className="absolute top-full left-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[200px]">
-                                        {positions.map((pos) => (
-                                            <button
-                                                key={pos}
-                                                onClick={() => {
-                                                    setSelectedPosition(pos);
-                                                    setShowPositionDropdown(false);
-                                                }}
-                                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 transition-all first:rounded-t-lg last:rounded-b-lg ${selectedPosition === pos ? 'bg-[#1e6508] text-white hover:bg-[#154a06]' : 'text-gray-700'
-                                                    }`}
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span>{pos === 'all' ? 'All Positions' : pos.charAt(0).toUpperCase() + pos.slice(1)}</span>
-                                                    <span className="text-xs opacity-75">
-                                                        ({teamMembers.filter(m => pos === 'all' || m.position.toLowerCase().includes(pos.toLowerCase())).length})
-                                                    </span>
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Department Filter Dropdown */}
-                            <div className="relative dropdown-container">
-                                <button
-                                    onClick={() => setShowDepartmentDropdown(!showDepartmentDropdown)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all"
-                                >
-                                    <Filter className="w-4 h-4" />
-                                    <span>{selectedDepartment === 'all' ? 'All Departments' : selectedDepartment}</span>
-                                    <ChevronDown className={`w-4 h-4 transition-transform ${showDepartmentDropdown ? 'rotate-180' : ''}`} />
-                                </button>
-
-                                {showDepartmentDropdown && (
-                                    <div className="absolute top-full left-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[200px]">
-                                        {departments.map((dept) => (
-                                            <button
-                                                key={dept}
-                                                onClick={() => {
-                                                    setSelectedDepartment(dept);
-                                                    setShowDepartmentDropdown(false);
-                                                }}
-                                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 transition-all first:rounded-t-lg last:rounded-b-lg ${selectedDepartment === dept ? 'bg-blue-600 text-white hover:bg-blue-700' : 'text-gray-700'
-                                                    }`}
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span>{dept}</span>
-                                                    <span className="text-xs opacity-75">
-                                                        ({teamMembers.filter(m => dept === 'all' || m.department === dept).length})
-                                                    </span>
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                        <div className="text-sm text-gray-500">
+                            Search by name, position, department, email, phone, or office location.
                         </div>
                     </div>
 
@@ -779,7 +683,7 @@ export default function FacultiesStaffPage() {
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     >
                                         <option value="">Select department</option>
-                                        {departments.filter(d => d !== 'all').map((dept) => (
+                                        {departmentOptions.map((dept) => (
                                             <option key={dept} value={dept}>
                                                 {dept.charAt(0).toUpperCase() + dept.slice(1)}
                                             </option>
