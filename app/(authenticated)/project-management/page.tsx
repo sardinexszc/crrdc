@@ -21,13 +21,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Edit2, Trash2, Plus, Search, Filter, Copy, X } from "lucide-react";
+import { Edit2, Trash2, Plus, Search, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
+import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 
 interface ProjectStaff {
   name: string;
@@ -73,6 +74,8 @@ export default function ProjectManagementPage() {
   const [filterAgencyStatus, setFilterAgencyStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingProject, setViewingProject] = useState<Project | null>(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [duplicateCount, setDuplicateCount] = useState(0);
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -259,6 +262,76 @@ export default function ProjectManagementPage() {
     return matchesSearch && matchesStatus && matchesAgency;
   });
 
+  // Check and count duplicates
+  useEffect(() => {
+    const { duplicates } = findDuplicates(
+      projects,
+      ["project_title", "project_leader"]
+    );
+    setDuplicateCount(duplicates.length);
+  }, [projects]);
+
+  // Prepare export data with proper formatting
+  const prepareExportData = (dataToExport: Project[]) => {
+    return dataToExport.map((project) => ({
+      "Project Title": project.project_title,
+      "Leader": project.project_leader,
+      "Status": titleCase(project.project_status),
+      "Funding Agency": project.funding_agency_name,
+      "Agency Type": titleCase(project.agency_status),
+      "Funding Amount": `₱${project.funding_amount.toLocaleString()}`,
+      "IP Status": titleCase(project.ip_status),
+      "IP Category": titleCase(project.ip_category),
+      "Terminal Report": titleCase(project.terminal_report_status),
+      "Staff Count": project.project_staff.length,
+      "Published": project.publication.is_published ? "Yes" : "No",
+      "DOI": project.publication.doi || "N/A",
+    }));
+  };
+
+  // Handle export
+  const handleExport = (format: "excel" | "pdf") => {
+    const dataToExport = filteredProjects.length > 0 ? filteredProjects : projects;
+    const hasFilters = searchTerm || filterStatus || filterAgencyStatus;
+    const exportCount = dataToExport.length;
+
+    if (exportCount === 0) {
+      showToast("No projects to export", "error");
+      return;
+    }
+
+    const exportData = prepareExportData(dataToExport);
+    const timestamp = new Date().toISOString().split("T")[0];
+    const fileName = hasFilters
+      ? `projects_filtered_${timestamp}`
+      : `projects_all_${timestamp}`;
+
+    try {
+      if (format === "excel") {
+        exportToExcel(exportData, {
+          fileName,
+          sheetName: "Projects",
+        });
+        showToast(
+          `Exported ${exportCount} project${exportCount !== 1 ? "s" : ""} to Excel`,
+          "success"
+        );
+      } else if (format === "pdf") {
+        exportToPDF(exportData, {
+          fileName: `Projects Export - ${timestamp}`,
+        });
+        showToast(
+          `Exported ${exportCount} project${exportCount !== 1 ? "s" : ""} to PDF`,
+          "success"
+        );
+      }
+      setShowExportMenu(false);
+    } catch (error) {
+      console.error("Export error:", error);
+      showToast("Error exporting projects", "error");
+    }
+  };
+
   // Pagination logic
   const itemsPerPage = 50;
   const totalPages = Math.ceil(filteredProjects.length / itemsPerPage);
@@ -283,7 +356,7 @@ export default function ProjectManagementPage() {
           </div>
 
           {/* Controls */}
-          <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-600" />
               <input
@@ -330,19 +403,52 @@ export default function ProjectManagementPage() {
               ))}
             </select>
 
-            <div className="flex gap-2">
+            <div className="relative">
               <button
-                onClick={() => {
-                  resetForm();
-                  setIsModalOpen(true);
-                }}
-                className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+                onClick={() => setShowExportMenu(!showExportMenu)}
+                className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
               >
-                <Plus className="h-4 w-4" />
-                New Project
+                <Download className="h-4 w-4" />
+                Export
               </button>
+              {showExportMenu && (
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
+                  <button
+                    onClick={() => handleExport("excel")}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-200 font-medium text-gray-900"
+                  >
+                    📊 Export as Excel
+                  </button>
+                  <button
+                    onClick={() => handleExport("pdf")}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-100 font-medium text-gray-900"
+                  >
+                    📄 Export as PDF
+                  </button>
+                </div>
+              )}
             </div>
+
+            <button
+              onClick={() => {
+                resetForm();
+                setIsModalOpen(true);
+              }}
+              className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              New Project
+            </button>
           </div>
+
+          {/* Data Quality Info */}
+          {duplicateCount > 0 && (
+            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
+              <p className="text-sm font-medium text-yellow-800">
+                ⚠️ Data Quality: {duplicateCount} potential duplicate project{duplicateCount !== 1 ? "s" : ""} detected.
+              </p>
+            </div>
+          )}
 
           {/* View Toggle */}
           <div className="mb-4 flex gap-2">

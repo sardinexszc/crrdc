@@ -19,11 +19,13 @@
     "emailjs": "^4.0.3",
     "font-awesome": "^4.7.0",
     "iframe": "^1.0.0",
+    "jspdf": "^4.1.0",
     "lucide-react": "^0.546.0",
     "next": "15.5.9",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "shadcn-ui": "^0.9.5"
+    "shadcn-ui": "^0.9.5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

@@ -21,13 +21,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Edit2, Trash2, Plus, Search, Filter, Copy, X, Eye } from "lucide-react";
+import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
+import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 
 interface Document {
   id: string;
@@ -64,6 +65,8 @@ export default function DocumentManagementPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingDocument, setViewingDocument] = useState<Document | null>(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [duplicateCount, setDuplicateCount] = useState(0);
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -274,6 +277,72 @@ export default function DocumentManagementPage() {
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
+  // Check and count duplicates
+  useEffect(() => {
+    const { duplicates } = findDuplicates(
+      documents,
+      ["document_name", "document_type", "category"]
+    );
+    setDuplicateCount(duplicates.length);
+  }, [documents]);
+
+  // Prepare export data with proper formatting
+  const prepareExportData = (dataToExport: Document[]) => {
+    return dataToExport.map((doc) => ({
+      "Document Name": doc.document_name,
+      "Type": titleCase(doc.document_type),
+      "Category": titleCase(doc.category),
+      "Status": titleCase(doc.status),
+      "Uploaded By": doc.uploader_info.admin_name,
+      "Email": doc.uploader_info.admin_email,
+      "Date Created": new Date(doc.created_at).toLocaleDateString(),
+      "File Link": doc.file_link || "N/A",
+      "Notes": doc.notes || "N/A",
+    }));
+  };
+
+  // Handle export
+  const handleExport = (format: "excel" | "pdf") => {
+    const dataToExport = filteredDocuments.length > 0 ? filteredDocuments : documents;
+    const hasFilters = searchTerm || filterCategory || filterStatus;
+    const exportCount = dataToExport.length;
+
+    if (exportCount === 0) {
+      showToast("No documents to export", "error");
+      return;
+    }
+
+    const exportData = prepareExportData(dataToExport);
+    const timestamp = new Date().toISOString().split("T")[0];
+    const fileName = hasFilters
+      ? `documents_filtered_${timestamp}`
+      : `documents_all_${timestamp}`;
+
+    try {
+      if (format === "excel") {
+        exportToExcel(exportData, {
+          fileName,
+          sheetName: "Documents",
+        });
+        showToast(
+          `Exported ${exportCount} document${exportCount !== 1 ? "s" : ""} to Excel`,
+          "success"
+        );
+      } else if (format === "pdf") {
+        exportToPDF(exportData, {
+          fileName: `Documents Export - ${timestamp}`,
+        });
+        showToast(
+          `Exported ${exportCount} document${exportCount !== 1 ? "s" : ""} to PDF`,
+          "success"
+        );
+      }
+      setShowExportMenu(false);
+    } catch (error) {
+      console.error("Export error:", error);
+      showToast("Error exporting documents", "error");
+    }
+  };
 
   // Pagination logic
   const itemsPerPage = 50;
@@ -299,21 +368,27 @@ export default function DocumentManagementPage() {
           </div>
 
           {/* Controls */}
-          <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-600" />
               <input
                 type="text"
                 placeholder="Search documents..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  resetPage();
+                }}
                 className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-500"
               />
             </div>
 
             <select
               value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
+              onChange={(e) => {
+                setFilterCategory(e.target.value);
+                resetPage();
+              }}
               className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
             >
               <option value="">All Categories</option>
@@ -326,7 +401,10 @@ export default function DocumentManagementPage() {
 
             <select
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
+              onChange={(e) => {
+                setFilterStatus(e.target.value);
+                resetPage();
+              }}
               className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
             >
               <option value="">All Status</option>
@@ -337,16 +415,49 @@ export default function DocumentManagementPage() {
               ))}
             </select>
 
-            <div className="flex gap-2">
+            <div className="relative">
               <button
-                onClick={() => setIsModalOpen(true)}
-                className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+                onClick={() => setShowExportMenu(!showExportMenu)}
+                className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
               >
-                <Plus className="h-4 w-4" />
-                New Document
+                <Download className="h-4 w-4" />
+                Export
               </button>
+              {showExportMenu && (
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
+                  <button
+                    onClick={() => handleExport("excel")}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-200 font-medium text-gray-900"
+                  >
+                    📊 Export as Excel
+                  </button>
+                  <button
+                    onClick={() => handleExport("pdf")}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-100 font-medium text-gray-900"
+                  >
+                    📄 Export as PDF
+                  </button>
+                </div>
+              )}
             </div>
+
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              New Document
+            </button>
           </div>
+
+          {/* Data Quality Info */}
+          {duplicateCount > 0 && (
+            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
+              <p className="text-sm font-medium text-yellow-800">
+                ⚠️ Data Quality: {duplicateCount} potential duplicate document{duplicateCount !== 1 ? "s" : ""} detected.
+              </p>
+            </div>
+          )}
 
           {/* View Toggle */}
           <div className="mb-4 flex gap-2">
