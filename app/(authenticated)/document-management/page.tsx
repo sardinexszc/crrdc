@@ -777,31 +777,32 @@ export default function DocumentManagementPage() {
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Document Type *</label>
-                  <select
+                  <input
+                    type="text"
+                    list="document-type-options"
                     value={formData.document_type}
                     onChange={(e) => setFormData({ ...formData, document_type: e.target.value })}
+                    placeholder="Select or type a document type"
                     className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
-                  >
-                    <option value="">Select Type</option>
+                  />
+                  <datalist id="document-type-options">
                     {formData.category === "Employee Leave" && (
                       <>
                         {leaveTypes.map((type) => (
-                          <option key={type} value={type}>
-                            {type}
-                          </option>
+                          <option key={type} value={type} />
                         ))}
                       </>
                     )}
                     {formData.category !== "Employee Leave" && (
                       <>
-                        <option value="Report">Report</option>
-                        <option value="Certificate">Certificate</option>
-                        <option value="Invoice">Invoice</option>
-                        <option value="Policy">Policy</option>
-                        <option value="Other">Other</option>
+                        <option value="Report" />
+                        <option value="Certificate" />
+                        <option value="Invoice" />
+                        <option value="Policy" />
+                        <option value="Other" />
                       </>
                     )}
-                  </select>
+                  </datalist>
                 </div>
               </div>
 
