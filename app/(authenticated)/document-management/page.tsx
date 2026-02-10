@@ -32,6 +32,7 @@ import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 
 interface Document {
   id: string;
+  document_id: string; // unique document identifier (e.g., "DOC-001")
   document_name: string;
   document_type: string;
   category: string;
@@ -70,6 +71,7 @@ export default function DocumentManagementPage() {
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
+    document_id: "",
     document_name: "",
     document_type: "",
     category: "",
@@ -144,12 +146,12 @@ export default function DocumentManagementPage() {
 
   const handleSave = async () => {
     try {
-      if (!formData.document_name || !formData.document_type || !formData.category) {
-        showToast("Please fill in all required fields", "error");
+      if (!formData.document_id || !formData.document_name || !formData.document_type || !formData.category) {
+        showToast("Please fill in all required fields (including Document ID)", "error");
         return;
       }
 
-      // Check for duplicates
+      // Check for duplicates by document_id
       const duplicates = await checkDuplicate(formData, editingId || undefined);
       if (duplicates) {
         showToast(
@@ -184,6 +186,7 @@ export default function DocumentManagementPage() {
       const adminEmail = userData?.email || authData.user?.email || "unknown@example.com";
 
       const documentData = {
+        document_id: formData.document_id,
         document_name: formData.document_name,
         document_type: formData.document_type,
         category: formData.category,
@@ -227,6 +230,7 @@ export default function DocumentManagementPage() {
 
   const handleEdit = (doc: Document) => {
     setFormData({
+      document_id: doc.document_id,
       document_name: doc.document_name,
       document_type: doc.document_type,
       category: doc.category,
@@ -256,6 +260,7 @@ export default function DocumentManagementPage() {
 
   const resetForm = () => {
     setFormData({
+      document_id: "",
       document_name: "",
       document_type: "",
       category: "",
@@ -277,11 +282,11 @@ export default function DocumentManagementPage() {
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
-  // Check and count duplicates
+  // Check and count duplicates by document_id
   useEffect(() => {
     const { duplicates } = findDuplicates(
       documents,
-      ["document_name", "document_type", "category"]
+      ["document_id"]
     );
     setDuplicateCount(duplicates.length);
   }, [documents]);
@@ -289,6 +294,7 @@ export default function DocumentManagementPage() {
   // Prepare export data with proper formatting
   const prepareExportData = (dataToExport: Document[]) => {
     return dataToExport.map((doc) => ({
+      "Document ID": doc.document_id,
       "Document Name": doc.document_name,
       "Type": titleCase(doc.document_type),
       "Category": titleCase(doc.category),
@@ -727,6 +733,19 @@ export default function DocumentManagementPage() {
             </div>
 
             <div className="p-6 space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Document ID * <span className="text-xs text-gray-600">(Unique identifier, e.g., DOC-001)</span></label>
+                <input
+                  type="text"
+                  value={formData.document_id}
+                  onChange={(e) =>
+                    setFormData({ ...formData, document_id: e.target.value })
+                  }
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                  placeholder="e.g., DOC-001, DOC-002"
+                />
+              </div>
+
               <div>
                 <label className="block text-sm font-semibold text-gray-900 mb-2">Document Name *</label>
                 <input

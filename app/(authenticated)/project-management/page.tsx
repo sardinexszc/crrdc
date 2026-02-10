@@ -262,11 +262,11 @@ export default function ProjectManagementPage() {
     return matchesSearch && matchesStatus && matchesAgency;
   });
 
-  // Check and count duplicates
+  // Check and count duplicates by project title only
   useEffect(() => {
     const { duplicates } = findDuplicates(
       projects,
-      ["project_title", "project_leader"]
+      ["project_title"]
     );
     setDuplicateCount(duplicates.length);
   }, [projects]);
