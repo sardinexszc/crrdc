@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, BarChart3, TrendingUp } from "lucide-react";
+import { FileText, FolderOpen, Users } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -37,6 +37,12 @@ interface ProjectStats {
   industrialDesignCount: number;
 }
 
+interface FacultyStats {
+  totalEmployees: number;
+  activeEmployees: number;
+  onStudyLeave: number;
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [documentStats, setDocumentStats] = useState<DocumentStats>({
@@ -66,6 +72,12 @@ export default function DashboardPage() {
     trademarkCount: 0,
     copyrightCount: 0,
     industrialDesignCount: 0,
+  });
+
+  const [facultyStats, setFacultyStats] = useState<FacultyStats>({
+    totalEmployees: 0,
+    activeEmployees: 0,
+    onStudyLeave: 0,
   });
 
   const [loading, setLoading] = useState(true);
@@ -150,6 +162,23 @@ export default function DashboardPage() {
           industrialDesignCount: industrialCount,
         });
       }
+
+      // Fetch faculty/staff
+      const { data: teamMembers } = await supabase
+        .from("team_members")
+        .select("status, is_on_study_leave");
+
+      if (teamMembers) {
+        const totalEmployees = teamMembers.length;
+        const activeEmployees = teamMembers.filter(m => m.status === "active").length;
+        const onStudyLeave = teamMembers.filter(m => m.is_on_study_leave === true).length;
+
+        setFacultyStats({
+          totalEmployees,
+          activeEmployees,
+          onStudyLeave,
+        });
+      }
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
     } finally {
@@ -222,6 +251,20 @@ export default function DashboardPage() {
                   <p className="text-3xl font-bold text-gray-600">{documentStats.archivedDocuments}</p>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Faculty & Staff Statistics */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+              <Users className="w-6 h-6 text-green-600" />
+              Faculty & Staff Statistics
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <StatCard title="Total Employees" value={facultyStats.totalEmployees} icon={Users} />
+              <StatCard title="Active Employees" value={facultyStats.activeEmployees} icon={Users} />
+              <StatCard title="On Study Leave" value={facultyStats.onStudyLeave} icon={Users} />
             </div>
           </div>
 
