@@ -9,11 +9,6 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "Web Content", href: "/content-management", icon: FileText },
   { name: "Projects", href: "/project-management", icon: Briefcase },
-  { name: "Academic and Non-academic Staff", href: "/faculties-staff", icon: Users },
-  { name: "Seeds and Products", href: "/products-management", icon: Package },
-  { name: "Services Offered", href: "/services-management", icon: Wrench },
-  { name: "Documents", href: "/document-management", icon: Folder },
-  // { name: "Orders", href: "/orders", icon: ShoppingCart },
 ];
 
 export default function Sidebar() {
