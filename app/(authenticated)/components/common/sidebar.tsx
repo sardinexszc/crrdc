@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Package, ShoppingCart, Users, FileText, Menu, X, Folder, Briefcase } from "lucide-react";
+import { Home, Package, ShoppingCart, Users, FileText, Menu, X, Folder, Briefcase, Wrench } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
 
 const navigation = [
@@ -11,6 +11,7 @@ const navigation = [
   { name: "Projects", href: "/project-management", icon: Briefcase },
   { name: "Academic and Non-academic Staff", href: "/faculties-staff", icon: Users },
   { name: "Seeds and Products", href: "/products-management", icon: Package },
+  { name: "Services Offered", href: "/services-management", icon: Wrench },
   { name: "Documents", href: "/document-management", icon: Folder },
   // { name: "Orders", href: "/orders", icon: ShoppingCart },
 ];
