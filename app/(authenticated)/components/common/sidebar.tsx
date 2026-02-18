@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Package, ShoppingCart, Users, FileText, Menu, X, Folder, Briefcase, Wrench } from "lucide-react";
+import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "Web Content", href: "/content-management", icon: FileText },
+  { name: "Documents", href: "/document-management", icon: ClipboardList },
   { name: "Projects", href: "/project-management", icon: Briefcase },
+  { name: "Faculty & Staff", href: "/faculties-staff", icon: Users },
+  { name: "Services", href: "/services-management", icon: Wrench },
+  { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -76,7 +80,7 @@ export default function Sidebar() {
           {/* Mobile Close Button */}
           <button
             onClick={closeMobileSidebar}
-            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg bg-white rounded-lg shadow-lg ransition-all duration-200 hover:scale-105"
+            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg bg-white rounded-lg shadow-lg transition-all duration-200 hover:scale-105"
           >
             <X className="w-5 h-5 text-gray-600" />
           </button>
