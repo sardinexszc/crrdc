@@ -7,12 +7,12 @@ import { useSidebar } from "../../contexts/SidebarContext";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
-  { name: "Products", href: "/products-management", icon: Package },
-  { name: "Orders", href: "/orders", icon: ShoppingCart },
-  { name: "Faculties & Staff", href: "/faculties-staff", icon: Users },
-  { name: "Content", href: "/content-management", icon: FileText },
-  { name: "Documents", href: "/document-management", icon: Folder },
+  { name: "Web Content", href: "/content-management", icon: FileText },
   { name: "Projects", href: "/project-management", icon: Briefcase },
+  { name: "Academic and Non-academic Staff", href: "/faculties-staff", icon: Users },
+  { name: "Seeds and Products", href: "/products-management", icon: Package },
+  { name: "Documents", href: "/document-management", icon: Folder },
+  // { name: "Orders", href: "/orders", icon: ShoppingCart },
 ];
 
 export default function Sidebar() {
