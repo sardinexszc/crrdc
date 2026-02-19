@@ -104,5 +104,6 @@ export default function Activities({ content }: ActivitiesProps) {
     };
   }
 
+  void activitiesContent;
   return null;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, Filter, ShoppingCart, Star, Package, Droplets, Shield, Wrench, Apple, Sprout } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 
@@ -71,7 +71,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
 
     useEffect(() => {
         filterProducts();
-    }, [searchTerm, localSelectedCategory, products, sortBy]);
+    }, [filterProducts]);
 
     useEffect(() => {
         setCurrentPage(1);
@@ -111,7 +111,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
         }
     };
 
-    const filterProducts = () => {
+    const filterProducts = useCallback(() => {
         let filtered = [...products];
 
         if (localSelectedCategory !== "all") {
@@ -142,7 +142,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
         });
 
         setFilteredProducts(sorted);
-    };
+    }, [localSelectedCategory, products, searchTerm, sortBy]);
 
     const getPaginatedProducts = () => {
         const startIndex = (currentPage - 1) * itemsPerPage;

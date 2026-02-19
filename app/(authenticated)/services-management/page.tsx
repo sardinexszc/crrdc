@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Search, ExternalLink } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -55,7 +55,7 @@ export default function ServicesPage() {
 
   useEffect(() => {
     filterServices();
-  }, [searchTerm, selectedCategory, services]);
+  }, [filterServices]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -77,7 +77,7 @@ export default function ServicesPage() {
     }
   };
 
-  const filterServices = () => {
+  const filterServices = useCallback(() => {
     let filtered = services;
 
     if (selectedCategory !== "all") {
@@ -93,7 +93,7 @@ export default function ServicesPage() {
     }
 
     setFilteredServices(filtered);
-  };
+  }, [searchTerm, selectedCategory, services]);
 
   const getPaginatedServices = () => {
     const startIndex = (currentPage - 1) * itemsPerPage;

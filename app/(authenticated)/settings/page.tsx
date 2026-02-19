@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { User, Lock, Bell, Settings, Database, Save, Download, Upload, Clock, AlertTriangle, CheckCircle, FileText, Monitor, Globe, Shield, Palette, Trash2, RefreshCw } from "lucide-react";
+import { User, Lock, Bell, Settings, Database, Save, Download, Upload, Clock, AlertTriangle, CheckCircle, FileText, Monitor, Globe, Shield, Trash2, RefreshCw } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -13,7 +13,6 @@ type Section = "profile" | "security" | "notifications" | "system" | "backup";
 
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
-  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
 
@@ -172,7 +171,6 @@ export default function SettingsPage() {
           .single();
 
         if (userData) {
-          setUser(userData);
           setProfileData({
             full_name: userData.full_name || "",
             email: userData.email || "",
@@ -356,19 +354,19 @@ export default function SettingsPage() {
       }
 
       // Restore data to database
-      const { data: users, error: usersError } = await supabase
+      const { error: usersError } = await supabase
         .from('users')
         .upsert(backupData.data.users, { onConflict: 'id' });
 
-      const { data: products, error: productsError } = await supabase
+      const { error: productsError } = await supabase
         .from('products')
         .upsert(backupData.data.products, { onConflict: 'id' });
 
-      const { data: orders, error: ordersError } = await supabase
+      const { error: ordersError } = await supabase
         .from('orders')
         .upsert(backupData.data.orders, { onConflict: 'id' });
 
-      const { data: teamMembers, error: teamMembersError } = await supabase
+      const { error: teamMembersError } = await supabase
         .from('team_members')
         .upsert(backupData.data.team_members, { onConflict: 'id' });
 
