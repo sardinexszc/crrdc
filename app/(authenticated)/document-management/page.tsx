@@ -136,7 +136,8 @@ export default function DocumentManagementPage() {
       .eq("hash", newHash);
 
     if (!error && existingDocs && existingDocs.length > 0) {
-      const duplicates = existingDocs.filter(doc => doc.id !== excludeId);
+      const docsList = existingDocs as Array<{ id: string; document_name?: string | null; hash?: string | null }>;
+      const duplicates = docsList.filter(doc => doc.id !== excludeId);
       if (duplicates.length > 0) {
         return duplicates;
       }

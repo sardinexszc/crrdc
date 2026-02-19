@@ -38,6 +38,24 @@ export default function ProductsPage() {
 
   const categories = ["all", "seeds", "rice", "unhulled_rice", "token", "produce"];
 
+  const filterProducts = useCallback(() => {
+    let filtered = products;
+
+    if (selectedCategory !== "all") {
+      filtered = filtered.filter((p) => p.category === selectedCategory);
+    }
+
+    if (searchTerm) {
+      filtered = filtered.filter(
+        (p) =>
+          p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          p.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    setFilteredProducts(filtered);
+  }, [products, searchTerm, selectedCategory]);
+
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -75,24 +93,6 @@ export default function ProductsPage() {
       setLoading(false);
     }
   };
-
-  const filterProducts = useCallback(() => {
-    let filtered = products;
-
-    if (selectedCategory !== "all") {
-      filtered = filtered.filter((p) => p.category === selectedCategory);
-    }
-
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (p) =>
-          p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          p.description?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    setFilteredProducts(filtered);
-  }, [products, searchTerm, selectedCategory]);
 
   // Get paginated products
   const getPaginatedProducts = () => {

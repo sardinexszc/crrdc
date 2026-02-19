@@ -45,6 +45,39 @@ export default function Products({ selectedCategory }: ProductsProps) {
     const [localSelectedCategory, setLocalSelectedCategory] = useState(selectedCategory);
     const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
 
+    const filterProducts = useCallback(() => {
+        let filtered = [...products];
+
+        if (localSelectedCategory !== "all") {
+            filtered = filtered.filter((p) => p.category === localSelectedCategory);
+        }
+
+        if (searchTerm) {
+            filtered = filtered.filter(
+                (p) =>
+                    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    p.description?.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        const sorted = [...filtered].sort((a, b) => {
+            switch (sortBy) {
+                case "name":
+                    return a.name.localeCompare(b.name);
+                case "price-low":
+                    return a.price - b.price;
+                case "price-high":
+                    return b.price - a.price;
+                case "newest":
+                    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                default:
+                    return 0;
+            }
+        });
+
+        setFilteredProducts(sorted);
+    }, [localSelectedCategory, products, searchTerm, sortBy]);
+
     // Handle responsive items per page
     useEffect(() => {
         const updateItemsPerPage = () => {
@@ -110,39 +143,6 @@ export default function Products({ selectedCategory }: ProductsProps) {
             setLoading(false);
         }
     };
-
-    const filterProducts = useCallback(() => {
-        let filtered = [...products];
-
-        if (localSelectedCategory !== "all") {
-            filtered = filtered.filter((p) => p.category === localSelectedCategory);
-        }
-
-        if (searchTerm) {
-            filtered = filtered.filter(
-                (p) =>
-                    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    p.description?.toLowerCase().includes(searchTerm.toLowerCase())
-            );
-        }
-
-        const sorted = [...filtered].sort((a, b) => {
-            switch (sortBy) {
-                case "name":
-                    return a.name.localeCompare(b.name);
-                case "price-low":
-                    return a.price - b.price;
-                case "price-high":
-                    return b.price - a.price;
-                case "newest":
-                    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-                default:
-                    return 0;
-            }
-        });
-
-        setFilteredProducts(sorted);
-    }, [localSelectedCategory, products, searchTerm, sortBy]);
 
     const getPaginatedProducts = () => {
         const startIndex = (currentPage - 1) * itemsPerPage;

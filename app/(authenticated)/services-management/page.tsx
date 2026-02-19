@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Search, ExternalLink } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
@@ -39,6 +41,24 @@ export default function ServicesPage() {
 
   const categories = ["all", "research", "consulting", "training", "analysis", "other"];
 
+  const filterServices = useCallback(() => {
+    let filtered = services;
+
+    if (selectedCategory !== "all") {
+      filtered = filtered.filter((s) => s.category === selectedCategory);
+    }
+
+    if (searchTerm) {
+      filtered = filtered.filter(
+        (s) =>
+          s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          s.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    setFilteredServices(filtered);
+  }, [searchTerm, selectedCategory, services]);
+
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -76,24 +96,6 @@ export default function ServicesPage() {
       setLoading(false);
     }
   };
-
-  const filterServices = useCallback(() => {
-    let filtered = services;
-
-    if (selectedCategory !== "all") {
-      filtered = filtered.filter((s) => s.category === selectedCategory);
-    }
-
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (s) =>
-          s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.description?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    setFilteredServices(filtered);
-  }, [searchTerm, selectedCategory, services]);
 
   const getPaginatedServices = () => {
     const startIndex = (currentPage - 1) * itemsPerPage;

@@ -241,7 +241,15 @@ export default function ContentManagementPage() {
 
           if (activitiesList && activitiesList.length > 0) {
             setActivitiesData({
-              activities: activitiesList.map(activity => ({
+              activities: activitiesList.map((activity: {
+                id?: number;
+                category_tag?: string | null;
+                card_title?: string | null;
+                description?: string | null;
+                image_url?: string | null;
+                learn_more_link?: string | null;
+                display_order?: number | null;
+              }) => ({
                 id: activity.id,
                 category_tag: activity.category_tag || "",
                 card_title: activity.card_title || "",

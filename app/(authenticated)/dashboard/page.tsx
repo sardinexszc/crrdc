@@ -97,16 +97,21 @@ export default function DashboardPage() {
         .select("category, status, document_type");
 
       if (documents) {
-        const isoCount = documents.filter(d => d.category === "ISO Documents").length;
-        const procurementDocuments = documents.filter(d => d.category === "Procurement");
+        const documentsList = documents as Array<{
+          category?: string | null;
+          status?: string | null;
+          document_type?: string | null;
+        }>;
+        const isoCount = documentsList.filter(d => d.category === "ISO Documents").length;
+        const procurementDocuments = documentsList.filter(d => d.category === "Procurement");
         const procurementInCount = procurementDocuments.filter(d => d.document_type?.includes("in")).length || 0;
         const procurementOutCount = procurementDocuments.filter(d => d.document_type?.includes("out")).length || procurementDocuments.length;
-        const pendingCount = documents.filter(d => d.status === "pending").length;
-        const approvedCount = documents.filter(d => d.status === "approved").length;
-        const archivedCount = documents.filter(d => d.status === "archived").length;
+        const pendingCount = documentsList.filter(d => d.status === "pending").length;
+        const approvedCount = documentsList.filter(d => d.status === "approved").length;
+        const archivedCount = documentsList.filter(d => d.status === "archived").length;
 
         setDocumentStats({
-          totalDocuments: documents.length,
+          totalDocuments: documentsList.length,
           isoDocuments: isoCount,
           procurementIn: procurementInCount,
           procurementOut: procurementOutCount,
@@ -122,24 +127,30 @@ export default function DashboardPage() {
         .select("project_status, agency_status, ip_status, ip_category");
 
       if (projects) {
-        const completedCount = projects.filter(p => p.project_status === "completed").length;
-        const inWritingCount = projects.filter(p => p.project_status === "proposal in writing").length;
-        const submittedCount = projects.filter(p => p.project_status === "submitted").length;
-        const deferredCount = projects.filter(p => p.project_status === "deferred").length;
-        const cancelledCount = projects.filter(p => p.project_status === "canceled").length;
-        const internalCount = projects.filter(p => p.agency_status === "internally").length;
-        const externalCount = projects.filter(p => p.agency_status === "externally").length;
-        const ipSubmittedCount = projects.filter(p => p.ip_status === "submitted application").length;
-        const ipOnReviewCount = projects.filter(p => p.ip_status === "on review").length;
-        const ipGrantedCount = projects.filter(p => p.ip_status === "granted").length;
-        const patentsCount = projects.filter(p => p.ip_category === "patent").length;
-        const umCount = projects.filter(p => p.ip_category === "UM").length;
-        const trademarkCount = projects.filter(p => p.ip_category === "trademark").length;
-        const copyrightCount = projects.filter(p => p.ip_category === "copyright").length;
-        const industrialCount = projects.filter(p => p.ip_category === "Industrial Design").length;
+        const projectsList = projects as Array<{
+          project_status?: string | null;
+          agency_status?: string | null;
+          ip_status?: string | null;
+          ip_category?: string | null;
+        }>;
+        const completedCount = projectsList.filter(p => p.project_status === "completed").length;
+        const inWritingCount = projectsList.filter(p => p.project_status === "proposal in writing").length;
+        const submittedCount = projectsList.filter(p => p.project_status === "submitted").length;
+        const deferredCount = projectsList.filter(p => p.project_status === "deferred").length;
+        const cancelledCount = projectsList.filter(p => p.project_status === "canceled").length;
+        const internalCount = projectsList.filter(p => p.agency_status === "internally").length;
+        const externalCount = projectsList.filter(p => p.agency_status === "externally").length;
+        const ipSubmittedCount = projectsList.filter(p => p.ip_status === "submitted application").length;
+        const ipOnReviewCount = projectsList.filter(p => p.ip_status === "on review").length;
+        const ipGrantedCount = projectsList.filter(p => p.ip_status === "granted").length;
+        const patentsCount = projectsList.filter(p => p.ip_category === "patent").length;
+        const umCount = projectsList.filter(p => p.ip_category === "UM").length;
+        const trademarkCount = projectsList.filter(p => p.ip_category === "trademark").length;
+        const copyrightCount = projectsList.filter(p => p.ip_category === "copyright").length;
+        const industrialCount = projectsList.filter(p => p.ip_category === "Industrial Design").length;
 
         setProjectStats({
-          totalProjects: projects.length,
+          totalProjects: projectsList.length,
           completedProjects: completedCount,
           inWritingProjects: inWritingCount,
           submittedProjects: submittedCount,

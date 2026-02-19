@@ -31,6 +31,25 @@ export default function OrdersPage() {
 
   const statuses = ["all", "pending", "processing", "shipped", "completed", "cancelled"];
 
+  const filterOrders = useCallback(() => {
+    let filtered = orders;
+
+    if (selectedStatus !== "all") {
+      filtered = filtered.filter((o) => o.status === selectedStatus);
+    }
+
+    if (searchTerm) {
+      filtered = filtered.filter(
+        (o) =>
+          o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          o.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          o.customer_email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    setFilteredOrders(filtered);
+  }, [orders, searchTerm, selectedStatus]);
+
   useEffect(() => {
     fetchOrders();
   }, []);
@@ -59,25 +78,6 @@ export default function OrdersPage() {
       setLoading(false);
     }
   };
-
-  const filterOrders = useCallback(() => {
-    let filtered = orders;
-
-    if (selectedStatus !== "all") {
-      filtered = filtered.filter((o) => o.status === selectedStatus);
-    }
-
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (o) =>
-          o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          o.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          o.customer_email.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    setFilteredOrders(filtered);
-  }, [orders, searchTerm, selectedStatus]);
 
   // Get paginated orders
   const getPaginatedOrders = () => {
