@@ -164,21 +164,27 @@ export default function DashboardPage() {
       }
 
       // Fetch faculty/staff
-      const { data: teamMembers } = await supabase
-        .from("team_members")
-        .select("status, is_on_study_leave");
+      const { data: academicEmployees } = await supabase
+        .from("academic_employees")
+        .select("is_active");
 
-      if (teamMembers) {
-        const totalEmployees = teamMembers.length;
-        const activeEmployees = teamMembers.filter(m => m.status === "active").length;
-        const onStudyLeave = teamMembers.filter(m => m.is_on_study_leave === true).length;
+      const { data: nonAcademicEmployees } = await supabase
+        .from("non_academic_employees")
+        .select("is_active");
 
-        setFacultyStats({
-          totalEmployees,
-          activeEmployees,
-          onStudyLeave,
-        });
-      }
+      const academicList = academicEmployees || [];
+      const nonAcademicList = nonAcademicEmployees || [];
+      const combined = [...academicList, ...nonAcademicList];
+
+      const totalEmployees = combined.length;
+      const activeEmployees = combined.filter(m => m.is_active === true).length;
+      const onStudyLeave = combined.filter(m => m.is_active === false).length;
+
+      setFacultyStats({
+        totalEmployees,
+        activeEmployees,
+        onStudyLeave,
+      });
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
     } finally {

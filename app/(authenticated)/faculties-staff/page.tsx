@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Search, Mail, Phone, MapPin, Download, GraduationCap } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -24,128 +24,169 @@ import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 
-interface TeamMember {
+interface BaseEmployee {
     id: string;
     full_name: string;
-    position: string;
-    department: string;
-    email: string;
+    clsu_email: string;
+    clsu2_email: string;
     phone: string;
-    office_location: string;
-    bio: string;
     avatar_url: string;
-    status: "active" | "inactive";
-    is_on_study_leave: boolean;
+    division: string;
+    is_active: boolean;
+    pds_url: string;
+    cv_url: string;
+    study_leave_doc_url: string;
     idp_program: string;
-    idp_institution: string;
+    idp_school: string;
     idp_start_date: string;
     idp_end_date: string;
-    idp_notes: string;
+    idp_remarks: string;
     created_at: string;
 }
 
+interface AcademicEmployee extends BaseEmployee {
+    faculty_workload_url: string;
+}
+
+interface NonAcademicEmployee extends BaseEmployee {}
+
 export default function FacultiesStaffPage() {
-    const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
-    const [filteredMembers, setFilteredMembers] = useState<TeamMember[]>([]);
+    const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
+    const [nonAcademicEmployees, setNonAcademicEmployees] = useState<NonAcademicEmployee[]>([]);
+    const [filteredAcademic, setFilteredAcademic] = useState<AcademicEmployee[]>([]);
+    const [filteredNonAcademic, setFilteredNonAcademic] = useState<NonAcademicEmployee[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
-    const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
+    const [editingMember, setEditingMember] = useState<AcademicEmployee | NonAcademicEmployee | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const [activeTab, setActiveTab] = useState<"academic" | "non-academic">("academic");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(6);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
     const [memberToDelete, setMemberToDelete] = useState<string | null>(null);
+    const [memberTypeToDelete, setMemberTypeToDelete] = useState<"academic" | "non-academic" | null>(null);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [duplicateCount, setDuplicateCount] = useState(0);
     const { toasts, showToast, removeToast } = useToast();
 
-    const departmentOptions = ["Research", "Administration", "Technical", "Support"];
+    const divisionOptions = [
+        "Crop Management Division",
+        "Farm Resources and Post-Harvest Division",
+        "Information and Communication Division",
+        "Plant Breeding and Genetic Resources Division",
+    ];
 
     const [formData, setFormData] = useState({
         full_name: "",
-        position: "",
-        department: "",
-        email: "",
+        clsu_email: "",
+        clsu2_email: "",
         phone: "",
-        office_location: "",
-        bio: "",
         avatar_url: "",
-        status: "active" as "active" | "inactive",
-        is_on_study_leave: false,
+        division: "",
+        is_active: true,
+        pds_url: "",
+        cv_url: "",
+        study_leave_doc_url: "",
         idp_program: "",
-        idp_institution: "",
+        idp_school: "",
         idp_start_date: "",
         idp_end_date: "",
-        idp_notes: "",
+        idp_remarks: "",
+        faculty_workload_url: "",
     });
 
     useEffect(() => {
-        fetchTeamMembers();
+        fetchAcademicEmployees();
+        fetchNonAcademicEmployees();
     }, []);
 
     useEffect(() => {
-        filterMembers();
-    }, [searchTerm, teamMembers]);
+        filterEmployees();
+    }, [searchTerm, academicEmployees, nonAcademicEmployees]);
 
-    // Check and count duplicates (by email)
+    // Check and count duplicates (by CLSU email)
     useEffect(() => {
-        const { duplicates } = findDuplicates(teamMembers, ["email"]);
-        setDuplicateCount(duplicates.length);
-    }, [teamMembers]);
+        const { duplicates: academicDupes } = findDuplicates(academicEmployees, ["clsu_email"]);
+        const { duplicates: nonAcademicDupes } = findDuplicates(nonAcademicEmployees, ["clsu_email"]);
+        setDuplicateCount(academicDupes.length + nonAcademicDupes.length);
+    }, [academicEmployees, nonAcademicEmployees]);
 
     // Reset to first page when search changes
     useEffect(() => {
         setCurrentPage(1);
     }, [searchTerm]);
 
-    const fetchTeamMembers = async () => {
+    const fetchAcademicEmployees = async () => {
         try {
             const { data, error } = await supabase
-                .from("team_members")
+                .from("academic_employees")
                 .select("*")
                 .order("created_at", { ascending: false });
 
             if (error) throw error;
-            setTeamMembers(data || []);
+            setAcademicEmployees(data || []);
         } catch (error) {
-            console.error("Error fetching team members:", error);
+            console.error("Error fetching academic employees:", error);
         } finally {
             setLoading(false);
         }
     };
 
-    const filterMembers = () => {
-        let filtered = teamMembers;
+    const fetchNonAcademicEmployees = async () => {
+        try {
+            const { data, error } = await supabase
+                .from("non_academic_employees")
+                .select("*")
+                .order("created_at", { ascending: false });
 
-        if (searchTerm) {
-            filtered = filtered.filter(
-                (m) =>
-                    m.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    m.position.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    m.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    m.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    m.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    m.office_location.toLowerCase().includes(searchTerm.toLowerCase())
+            if (error) throw error;
+            setNonAcademicEmployees(data || []);
+        } catch (error) {
+            console.error("Error fetching non-academic employees:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filterEmployees = () => {
+        const normalize = (value: string) => value.toLowerCase();
+        const matchesSearch = (m: BaseEmployee) => {
+            const term = searchTerm.toLowerCase();
+            return (
+                normalize(m.full_name).includes(term) ||
+                normalize(m.division).includes(term) ||
+                normalize(m.clsu_email).includes(term) ||
+                normalize(m.clsu2_email).includes(term) ||
+                normalize(m.phone).includes(term)
             );
+        };
+
+        if (!searchTerm) {
+            setFilteredAcademic(academicEmployees);
+            setFilteredNonAcademic(nonAcademicEmployees);
+            return;
         }
 
-        setFilteredMembers(filtered);
+        setFilteredAcademic(academicEmployees.filter((m) => matchesSearch(m)));
+        setFilteredNonAcademic(nonAcademicEmployees.filter((m) => matchesSearch(m)));
     };
+
+    const activeList = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
 
     // Get paginated members
     const getPaginatedMembers = () => {
         const startIndex = (currentPage - 1) * itemsPerPage;
         const endIndex = startIndex + itemsPerPage;
-        return filteredMembers.slice(startIndex, endIndex);
+        return activeList.slice(startIndex, endIndex);
     };
 
-    const totalPages = Math.ceil(filteredMembers.length / itemsPerPage);
+    const totalPages = Math.ceil(activeList.length / itemsPerPage);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         // Validate required fields
-        if (!formData.full_name.trim() || !formData.position.trim() || !formData.department.trim() || !formData.email.trim()) {
+        if (!formData.full_name.trim() || !formData.clsu_email.trim() || !formData.clsu2_email.trim() || !formData.division.trim()) {
             showToast("Please fill in all required fields", "error");
             return;
         }
@@ -159,8 +200,9 @@ export default function FacultiesStaffPage() {
             console.log("User authenticated:", user.email);
 
             // Test database connection
+            const tableName = activeTab === "academic" ? "academic_employees" : "non_academic_employees";
             const { error: testError } = await supabase
-                .from("team_members")
+                .from(tableName)
                 .select("id")
                 .limit(1);
 
@@ -173,26 +215,29 @@ export default function FacultiesStaffPage() {
             if (editingMember) {
                 const updateData = {
                     full_name: formData.full_name.trim(),
-                    position: formData.position.trim(),
-                    department: formData.department.trim(),
-                    email: formData.email.trim(),
+                    clsu_email: formData.clsu_email.trim(),
+                    clsu2_email: formData.clsu2_email.trim(),
                     phone: formData.phone.trim(),
-                    office_location: formData.office_location.trim(),
-                    bio: formData.bio.trim(),
                     avatar_url: formData.avatar_url.trim(),
-                    status: formData.status,
-                    is_on_study_leave: formData.is_on_study_leave,
+                    division: formData.division.trim(),
+                    is_active: formData.is_active,
+                    pds_url: formData.pds_url.trim(),
+                    cv_url: formData.cv_url.trim(),
+                    study_leave_doc_url: formData.study_leave_doc_url.trim(),
                     idp_program: formData.idp_program.trim(),
-                    idp_institution: formData.idp_institution.trim(),
+                    idp_school: formData.idp_school.trim(),
                     idp_start_date: formData.idp_start_date || null,
                     idp_end_date: formData.idp_end_date || null,
-                    idp_notes: formData.idp_notes.trim(),
+                    idp_remarks: formData.idp_remarks.trim(),
+                    ...(activeTab === "academic"
+                        ? { faculty_workload_url: formData.faculty_workload_url.trim() }
+                        : {}),
                 };
 
-                console.log("Updating team member with data:", updateData);
+                console.log("Updating employee with data:", updateData);
 
                 const { error } = await supabase
-                    .from("team_members")
+                    .from(tableName)
                     .update(updateData)
                     .eq("id", editingMember.id);
 
@@ -200,34 +245,38 @@ export default function FacultiesStaffPage() {
             } else {
                 const insertData = {
                     full_name: formData.full_name.trim(),
-                    position: formData.position.trim(),
-                    department: formData.department.trim(),
-                    email: formData.email.trim(),
+                    clsu_email: formData.clsu_email.trim(),
+                    clsu2_email: formData.clsu2_email.trim(),
                     phone: formData.phone.trim(),
-                    office_location: formData.office_location.trim(),
-                    bio: formData.bio.trim(),
                     avatar_url: formData.avatar_url.trim(),
-                    status: formData.status,
-                    is_on_study_leave: formData.is_on_study_leave,
+                    division: formData.division.trim(),
+                    is_active: formData.is_active,
+                    pds_url: formData.pds_url.trim(),
+                    cv_url: formData.cv_url.trim(),
+                    study_leave_doc_url: formData.study_leave_doc_url.trim(),
                     idp_program: formData.idp_program.trim(),
-                    idp_institution: formData.idp_institution.trim(),
+                    idp_school: formData.idp_school.trim(),
                     idp_start_date: formData.idp_start_date || null,
                     idp_end_date: formData.idp_end_date || null,
-                    idp_notes: formData.idp_notes.trim(),
+                    idp_remarks: formData.idp_remarks.trim(),
+                    ...(activeTab === "academic"
+                        ? { faculty_workload_url: formData.faculty_workload_url.trim() }
+                        : {}),
                 };
 
-                console.log("Inserting team member with data:", insertData);
+                console.log("Inserting employee with data:", insertData);
 
-                const { error } = await supabase.from("team_members").insert(insertData);
+                const { error } = await supabase.from(tableName).insert(insertData);
 
                 if (error) throw error;
             }
 
-            fetchTeamMembers();
+            await fetchAcademicEmployees();
+            await fetchNonAcademicEmployees();
             closeModal();
-            showToast("Team member saved successfully!", "success");
+            showToast("Employee saved successfully!", "success");
         } catch (error: any) {
-            console.error("Error saving team member:", error);
+            console.error("Error saving employee:", error);
             console.error("Error type:", typeof error);
             console.error("Error keys:", Object.keys(error || {}));
             console.error("Full error object:", JSON.stringify(error, null, 2));
@@ -245,121 +294,131 @@ export default function FacultiesStaffPage() {
                 errorMessage = error;
             }
 
-            showToast(`Error saving team member: ${errorMessage}`, "error");
+            showToast(`Error saving employee: ${errorMessage}`, "error");
         }
     };
 
-    const handleDelete = async (id: string) => {
+    const handleDelete = async (id: string, type: "academic" | "non-academic") => {
         setMemberToDelete(id);
+        setMemberTypeToDelete(type);
         setShowConfirmDialog(true);
     };
 
     const confirmDelete = async () => {
-        if (!memberToDelete) return;
+        if (!memberToDelete || !memberTypeToDelete) return;
 
         try {
-            const { error } = await supabase.from("team_members").delete().eq("id", memberToDelete);
+            const tableName = memberTypeToDelete === "academic" ? "academic_employees" : "non_academic_employees";
+            const { error } = await supabase.from(tableName).delete().eq("id", memberToDelete);
 
             if (error) throw error;
-            fetchTeamMembers();
-            showToast("Team member deleted successfully!", "success");
+            await fetchAcademicEmployees();
+            await fetchNonAcademicEmployees();
+            showToast("Employee deleted successfully!", "success");
         } catch (error: any) {
-            console.error("Error deleting team member:", error);
+            console.error("Error deleting employee:", error);
             const errorMessage = error?.message || error?.error_description || "Unknown error occurred";
-            showToast(`Error deleting team member: ${errorMessage}`, "error");
+            showToast(`Error deleting employee: ${errorMessage}`, "error");
         } finally {
             setShowConfirmDialog(false);
             setMemberToDelete(null);
+            setMemberTypeToDelete(null);
         }
     };
 
-    const openModal = (member?: TeamMember) => {
+    const openModal = (member?: AcademicEmployee | NonAcademicEmployee, type: "academic" | "non-academic" = activeTab) => {
+        setActiveTab(type);
         if (member) {
             setEditingMember(member);
             setFormData({
                 full_name: member.full_name || "",
-                position: member.position || "",
-                department: member.department || "",
-                email: member.email || "",
+                clsu_email: member.clsu_email || "",
+                clsu2_email: member.clsu2_email || "",
                 phone: member.phone || "",
-                office_location: member.office_location || "",
-                bio: member.bio || "",
                 avatar_url: member.avatar_url || "",
-                status: member.status || "active",
-                is_on_study_leave: member.is_on_study_leave || false,
+                division: member.division || "",
+                is_active: member.is_active ?? true,
+                pds_url: member.pds_url || "",
+                cv_url: member.cv_url || "",
+                study_leave_doc_url: member.study_leave_doc_url || "",
                 idp_program: member.idp_program || "",
-                idp_institution: member.idp_institution || "",
+                idp_school: member.idp_school || "",
                 idp_start_date: member.idp_start_date || "",
                 idp_end_date: member.idp_end_date || "",
-                idp_notes: member.idp_notes || "",
+                idp_remarks: member.idp_remarks || "",
+                faculty_workload_url: "faculty_workload_url" in member ? member.faculty_workload_url || "" : "",
             });
         } else {
             setEditingMember(null);
             setFormData({
                 full_name: "",
-                position: "",
-                department: "",
-                email: "",
+                clsu_email: "",
+                clsu2_email: "",
                 phone: "",
-                office_location: "",
-                bio: "",
                 avatar_url: "",
-                status: "active",
-                is_on_study_leave: false,
+                division: "",
+                is_active: true,
+                pds_url: "",
+                cv_url: "",
+                study_leave_doc_url: "",
                 idp_program: "",
-                idp_institution: "",
+                idp_school: "",
                 idp_start_date: "",
                 idp_end_date: "",
-                idp_notes: "",
+                idp_remarks: "",
+                faculty_workload_url: "",
             });
         }
         setShowModal(true);
     };
 
-    const prepareExportData = (dataToExport: TeamMember[]) => {
+    const prepareExportData = (dataToExport: (AcademicEmployee | NonAcademicEmployee)[]) => {
         return dataToExport.map((member) => ({
             "Full Name": member.full_name,
-            "Position": member.position,
-            "Department": member.department,
-            "Email": member.email,
+            "CLSU Email": member.clsu_email,
+            "CLSU2 Email": member.clsu2_email,
+            "Division": member.division,
             "Phone": member.phone,
-            "Office Location": member.office_location,
-            "Status": member.status,
-            "On Study Leave": member.is_on_study_leave ? "Yes" : "No",
+            "Active": member.is_active ? "Yes" : "No",
+            "PDS URL": member.pds_url || "N/A",
+            "CV URL": member.cv_url || "N/A",
+            "Study Leave Doc URL": member.study_leave_doc_url || "N/A",
             "IDP Program": member.idp_program || "N/A",
-            "IDP Institution": member.idp_institution || "N/A",
+            "IDP School": member.idp_school || "N/A",
             "IDP Start Date": member.idp_start_date || "N/A",
             "IDP End Date": member.idp_end_date || "N/A",
-            "IDP Notes": member.idp_notes || "N/A",
-            "Bio": member.bio || "N/A",
+            "IDP Remarks": member.idp_remarks || "N/A",
+            "Faculty Workload URL": "faculty_workload_url" in member ? member.faculty_workload_url || "N/A" : "N/A",
         }));
     };
 
     const handleExport = (format: "excel" | "pdf") => {
-        const dataToExport = filteredMembers.length > 0 ? filteredMembers : teamMembers;
+        const dataToExport = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
         const exportCount = dataToExport.length;
 
         if (exportCount === 0) {
-            showToast("No team members to export", "error");
+            showToast("No employees to export", "error");
             return;
         }
 
         const exportData = prepareExportData(dataToExport);
         const timestamp = new Date().toISOString().split("T")[0];
-        const fileName = `team_members_${timestamp}`;
+        const fileName = activeTab === "academic"
+            ? `academic_employees_${timestamp}`
+            : `non_academic_employees_${timestamp}`;
 
         try {
             if (format === "excel") {
-                exportToExcel(exportData, { fileName, sheetName: "Team Members" });
-                showToast(`Exported ${exportCount} team member${exportCount !== 1 ? "s" : ""} to Excel`, "success");
+                exportToExcel(exportData, { fileName, sheetName: activeTab === "academic" ? "Academic Employees" : "Non-Academic Employees" });
+                showToast(`Exported ${exportCount} employee${exportCount !== 1 ? "s" : ""} to Excel`, "success");
             } else {
-                exportToPDF(exportData, { fileName: `Team Members Export - ${timestamp}` });
-                showToast(`Exported ${exportCount} team member${exportCount !== 1 ? "s" : ""} to PDF`, "success");
+                exportToPDF(exportData, { fileName: `${activeTab === "academic" ? "Academic" : "Non-Academic"} Employees Export - ${timestamp}` });
+                showToast(`Exported ${exportCount} employee${exportCount !== 1 ? "s" : ""} to PDF`, "success");
             }
             setShowExportMenu(false);
         } catch (error) {
             console.error("Export error:", error);
-            showToast("Error exporting team members", "error");
+            showToast("Error exporting employees", "error");
         }
     };
 
@@ -373,7 +432,7 @@ export default function FacultiesStaffPage() {
             <div className="flex h-screen items-center justify-center bg-gray-50">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
-                    <p className="text-gray-600 font-medium">Loading team members...</p>
+                    <p className="text-gray-600 font-medium">Loading employees...</p>
                 </div>
             </div>
         );
@@ -393,7 +452,7 @@ export default function FacultiesStaffPage() {
                             <h1 className="text-2xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
                                 Faculties & Staff
                             </h1>
-                            <p className="text-gray-600">Manage your team members and faculty</p>
+                            <p className="text-gray-600">Manage academic and non-academic employees</p>
                         </div>
                         <div className="flex gap-2">
                             <div className="relative">
@@ -431,12 +490,40 @@ export default function FacultiesStaffPage() {
                         </div>
                     </div>
 
+                    {/* Tabs */}
+                    <div className="mb-4 flex gap-2">
+                        <button
+                            onClick={() => {
+                                setActiveTab("academic");
+                                setCurrentPage(1);
+                            }}
+                            className={`px-4 py-2 rounded-lg font-medium ${activeTab === "academic"
+                                ? "bg-[#1e6508] text-white"
+                                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                                }`}
+                        >
+                            Academic Employees
+                        </button>
+                        <button
+                            onClick={() => {
+                                setActiveTab("non-academic");
+                                setCurrentPage(1);
+                            }}
+                            className={`px-4 py-2 rounded-lg font-medium ${activeTab === "non-academic"
+                                ? "bg-[#1e6508] text-white"
+                                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                                }`}
+                        >
+                            Non-Academic Employees
+                        </button>
+                    </div>
+
                     {/* Filters */}
                     <div className="bg-white rounded-xl shadow-sm p-6 mb-6 hover:shadow-md transition-all duration-300 animate-fade-in">
                         {duplicateCount > 0 && (
                             <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
                                 <p className="text-sm font-medium text-yellow-800">
-                                    ⚠️ Data Quality: {duplicateCount} potential duplicate email{duplicateCount !== 1 ? "s" : ""} detected.
+                                    ⚠️ Data Quality: {duplicateCount} potential duplicate CLSU email{duplicateCount !== 1 ? "s" : ""} detected.
                                 </p>
                             </div>
                         )}
@@ -446,7 +533,7 @@ export default function FacultiesStaffPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                                 <input
                                     type="text"
-                                    placeholder="Search team members..."
+                                    placeholder="Search by name, email, phone, or division..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
@@ -455,11 +542,11 @@ export default function FacultiesStaffPage() {
                         </div>
 
                         <div className="text-sm text-gray-500">
-                            Search by name, position, department, email, phone, or office location.
+                            Search by name, CLSU email, CLSU2 email, phone, or division.
                         </div>
                     </div>
 
-                    {/* Team Members Grid */}
+                    {/* Employees Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {getPaginatedMembers().map((member, index) => (
                             <div
@@ -496,15 +583,14 @@ export default function FacultiesStaffPage() {
                                         <h3 className="font-bold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
                                             {member.full_name}
                                         </h3>
-                                        <p className="text-sm text-gray-600">{member.position}</p>
                                         <div className="flex flex-wrap gap-2 mt-1">
                                             <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
-                                                {member.department}
+                                                {member.division}
                                             </span>
-                                            {member.is_on_study_leave && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+                                            {!member.is_active && (
+                                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
                                                     <GraduationCap className="w-3 h-3" />
-                                                    Study Leave
+                                                    On Study Leave
                                                 </span>
                                             )}
                                         </div>
@@ -514,45 +600,84 @@ export default function FacultiesStaffPage() {
                                 <div className="space-y-2 mb-4">
                                     <div className="flex items-center gap-2 text-sm text-gray-600">
                                         <Mail className="w-4 h-4" />
-                                        <span className="truncate">{member.email}</span>
+                                        <span className="truncate">{member.clsu_email}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <Mail className="w-4 h-4" />
+                                        <span className="truncate">{member.clsu2_email}</span>
                                     </div>
                                     <div className="flex items-center gap-2 text-sm text-gray-600">
                                         <Phone className="w-4 h-4" />
                                         <span>{member.phone}</span>
                                     </div>
-                                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                                        <MapPin className="w-4 h-4" />
-                                        <span className="truncate">{member.office_location}</span>
-                                    </div>
                                 </div>
 
-                                {member.bio && (
-                                    <p className="text-sm text-gray-600 mb-4 line-clamp-2">{member.bio}</p>
-                                )}
+                                <div className="flex flex-wrap gap-2 mb-4 text-xs">
+                                    {member.pds_url && (
+                                        <a
+                                            href={member.pds_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                        >
+                                            PDS
+                                        </a>
+                                    )}
+                                    {member.cv_url && (
+                                        <a
+                                            href={member.cv_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                        >
+                                            CV
+                                        </a>
+                                    )}
+                                    {"faculty_workload_url" in member && member.faculty_workload_url && (
+                                        <a
+                                            href={member.faculty_workload_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                        >
+                                            Workload
+                                        </a>
+                                    )}
+                                    {member.study_leave_doc_url && (
+                                        <a
+                                            href={member.study_leave_doc_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                        >
+                                            Study Leave Doc
+                                        </a>
+                                    )}
+                                </div>
 
                                 <div className="flex items-center justify-between">
                                     <span
-                                        className={`px-3 py-1 rounded-full text-xs font-medium ${member.status === "active"
+                                        className={`px-3 py-1 rounded-full text-xs font-medium ${member.is_active
                                             ? "bg-green-100 text-green-700"
                                             : "bg-gray-100 text-gray-700"
                                             }`}
                                     >
-                                        {member.status}
+                                        {member.is_active ? "Active" : "Inactive"}
                                     </span>
-                                    {member.is_on_study_leave && (
+                                    {!member.is_active && (
                                         <span className="px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
                                             IDP: {member.idp_program || "In Progress"}
                                         </span>
                                     )}
                                     <div className="flex items-center gap-2">
                                         <button
-                                            onClick={() => openModal(member)}
+                                            onClick={() => openModal(member, activeTab)}
                                             className="text-blue-600 hover:text-blue-800 transition-colors p-1 hover:bg-blue-50 rounded"
                                         >
                                             <Edit2 className="w-4 h-4" />
                                         </button>
                                         <button
-                                            onClick={() => handleDelete(member.id)}
+                                            onClick={() => handleDelete(member.id, activeTab)}
                                             className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -563,25 +688,25 @@ export default function FacultiesStaffPage() {
                         ))}
                     </div>
 
-                    {filteredMembers.length === 0 && (
+                    {activeList.length === 0 && (
                         <div className="col-span-full text-center py-12 text-gray-500">
                             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <Search className="w-8 h-8 text-gray-400" />
                             </div>
-                            <p className="text-lg font-medium">No team members found</p>
+                            <p className="text-lg font-medium">No employees found</p>
                             <p className="text-sm">Try adjusting your search or filters</p>
                         </div>
                     )}
 
                     {/* Pagination */}
-                    {filteredMembers.length > 0 && (
+                    {activeList.length > 0 && (
                         <div className="col-span-full">
                             <Pagination
                                 currentPage={currentPage}
                                 totalPages={totalPages}
                                 onPageChange={setCurrentPage}
                                 itemsPerPage={itemsPerPage}
-                                totalItems={filteredMembers.length}
+                                totalItems={activeList.length}
                             />
                         </div>
                     )}
@@ -603,7 +728,9 @@ export default function FacultiesStaffPage() {
                     <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-fade-in transform scale-95 group-hover:scale-100 transition-all duration-300">
                         <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
                             <h3 className="text-xl font-bold text-gray-900">
-                                {editingMember ? "Edit Team Member" : "Add New Team Member"}
+                                {editingMember
+                                    ? `Edit ${activeTab === "academic" ? "Academic" : "Non-Academic"} Employee`
+                                    : `Add New ${activeTab === "academic" ? "Academic" : "Non-Academic"} Employee`}
                             </h3>
                             <button
                                 onClick={closeModal}
@@ -630,76 +757,47 @@ export default function FacultiesStaffPage() {
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Position
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={formData.position}
-                                        onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Status
-                                    </label>
-                                    <select
-                                        value={formData.status}
-                                        onChange={(e) => setFormData({ ...formData, status: e.target.value as "active" | "inactive" })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                                    >
-                                        <option value="active">Active</option>
-                                        <option value="inactive">Inactive</option>
-                                    </select>
-                                </div>
-
-                                <div className="flex items-center gap-3 mt-7">
-                                    <input
-                                        id="study_leave"
-                                        type="checkbox"
-                                        checked={formData.is_on_study_leave}
-                                        onChange={(e) => setFormData({ ...formData, is_on_study_leave: e.target.checked })}
-                                        className="h-4 w-4 text-[#1e6508] border-gray-300 rounded"
-                                    />
-                                    <label htmlFor="study_leave" className="text-sm font-medium text-gray-700">
-                                        On Study Leave
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Department
+                                        Division
                                     </label>
                                     <select
                                         required
-                                        value={formData.department}
-                                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                                        value={formData.division}
+                                        onChange={(e) => setFormData({ ...formData, division: e.target.value })}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     >
-                                        <option value="">Select department</option>
-                                        {departmentOptions.map((dept) => (
-                                            <option key={dept} value={dept}>
-                                                {dept.charAt(0).toUpperCase() + dept.slice(1)}
+                                        <option value="">Select division</option>
+                                        {divisionOptions.map((division) => (
+                                            <option key={division} value={division}>
+                                                {division}
                                             </option>
                                         ))}
                                     </select>
                                 </div>
+                            </div>
 
+                            <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Email
+                                        CLSU Email
                                     </label>
                                     <input
                                         type="email"
                                         required
-                                        value={formData.email}
-                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                        value={formData.clsu_email}
+                                        onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        CLSU2 Email
+                                    </label>
+                                    <input
+                                        type="email"
+                                        required
+                                        value={formData.clsu2_email}
+                                        onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
                                 </div>
@@ -720,40 +818,82 @@ export default function FacultiesStaffPage() {
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Office Location
+                                        {activeTab === "academic" ? "Active as Faculty" : "Active Employee"}
+                                    </label>
+                                    <select
+                                        value={formData.is_active ? "active" : "inactive"}
+                                        onChange={(e) => setFormData({ ...formData, is_active: e.target.value === "active" })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    >
+                                        <option value="active">Active</option>
+                                        <option value="inactive">Inactive (Study Leave)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Avatar URL
                                     </label>
                                     <input
-                                        type="text"
-                                        value={formData.office_location}
-                                        onChange={(e) => setFormData({ ...formData, office_location: e.target.value })}
+                                        type="url"
+                                        value={formData.avatar_url}
+                                        onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        PDS URL
+                                    </label>
+                                    <input
+                                        type="url"
+                                        value={formData.pds_url}
+                                        onChange={(e) => setFormData({ ...formData, pds_url: e.target.value })}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Bio
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    value={formData.bio}
-                                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                                />
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Curriculum Vitae URL
+                                    </label>
+                                    <input
+                                        type="url"
+                                        value={formData.cv_url}
+                                        onChange={(e) => setFormData({ ...formData, cv_url: e.target.value })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Study Leave Document URL
+                                    </label>
+                                    <input
+                                        type="url"
+                                        value={formData.study_leave_doc_url}
+                                        onChange={(e) => setFormData({ ...formData, study_leave_doc_url: e.target.value })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    />
+                                </div>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Avatar URL
-                                </label>
-                                <input
-                                    type="url"
-                                    value={formData.avatar_url}
-                                    onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                                />
-                            </div>
+                            {activeTab === "academic" && (
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Faculty Workload PDF URL
+                                    </label>
+                                    <input
+                                        type="url"
+                                        value={formData.faculty_workload_url}
+                                        onChange={(e) => setFormData({ ...formData, faculty_workload_url: e.target.value })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    />
+                                </div>
+                            )}
 
                             <div className="border-t pt-4">
                                 <h4 className="text-sm font-semibold text-gray-900 mb-3">Individual Development Plan (IDP)</h4>
@@ -767,19 +907,17 @@ export default function FacultiesStaffPage() {
                                             value={formData.idp_program}
                                             onChange={(e) => setFormData({ ...formData, idp_program: e.target.value })}
                                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                                            placeholder="e.g., MSc in Data Science"
                                         />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Institution
+                                            School / Institution
                                         </label>
                                         <input
                                             type="text"
-                                            value={formData.idp_institution}
-                                            onChange={(e) => setFormData({ ...formData, idp_institution: e.target.value })}
+                                            value={formData.idp_school}
+                                            onChange={(e) => setFormData({ ...formData, idp_school: e.target.value })}
                                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                                            placeholder="e.g., UP Diliman"
                                         />
                                     </div>
                                 </div>
@@ -811,12 +949,12 @@ export default function FacultiesStaffPage() {
 
                                 <div className="mt-4">
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Notes
+                                        Remarks
                                     </label>
                                     <textarea
                                         rows={3}
-                                        value={formData.idp_notes}
-                                        onChange={(e) => setFormData({ ...formData, idp_notes: e.target.value })}
+                                        value={formData.idp_remarks}
+                                        onChange={(e) => setFormData({ ...formData, idp_remarks: e.target.value })}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
                                 </div>
@@ -848,14 +986,15 @@ export default function FacultiesStaffPage() {
             {/* Confirm Dialog */}
             <ConfirmDialog
                 isOpen={showConfirmDialog}
-                title="Delete Team Member"
-                message="Are you sure you want to delete this team member? This action cannot be undone."
+                title="Delete Employee"
+                message="Are you sure you want to delete this employee? This action cannot be undone."
                 confirmText="Delete"
                 cancelText="Cancel"
                 onConfirm={confirmDelete}
                 onCancel={() => {
                     setShowConfirmDialog(false);
                     setMemberToDelete(null);
+                    setMemberTypeToDelete(null);
                 }}
                 type="danger"
             />
