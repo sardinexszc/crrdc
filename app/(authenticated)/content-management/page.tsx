@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Edit2, Save } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Save } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -114,28 +114,7 @@ export default function ContentManagementPage() {
     map_embed_url: "",
   });
 
-  useEffect(() => {
-    // Test database connection
-    const testConnection = async () => {
-      try {
-        const { data, error } = await supabase.from("hero_section").select("count").limit(1);
-        if (error) {
-          console.error("Database connection test failed:", error);
-          showToast(`Database connection error: ${error.message}`, "error");
-        } else {
-          console.log("Database connection successful");
-        }
-      } catch (err) {
-        console.error("Database connection test error:", err);
-        showToast("Failed to connect to database", "error");
-      }
-    };
-
-    testConnection();
-    fetchSectionData();
-  }, [activeSection]);
-
-  const fetchSectionData = async () => {
+  const fetchSectionData = useCallback(async () => {
     try {
       setLoading(true);
       console.log("Fetching data for section:", activeSection);
@@ -328,7 +307,28 @@ export default function ContentManagementPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeSection]);
+
+  useEffect(() => {
+    // Test database connection
+    const testConnection = async () => {
+      try {
+        const { error } = await supabase.from("hero_section").select("count").limit(1);
+        if (error) {
+          console.error("Database connection test failed:", error);
+          showToast(`Database connection error: ${error.message}`, "error");
+        } else {
+          console.log("Database connection successful");
+        }
+      } catch (err) {
+        console.error("Database connection test error:", err);
+        showToast("Failed to connect to database", "error");
+      }
+    };
+
+    testConnection();
+    fetchSectionData();
+  }, [activeSection, fetchSectionData, showToast]);
 
   const handleSave = async () => {
     setLoading(true);

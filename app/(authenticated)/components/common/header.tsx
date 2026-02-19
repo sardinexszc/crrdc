@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Search, LogOut, User, Settings, X, Check, AlertCircle } from "lucide-react";
+import { Bell, LogOut, User, Settings } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 
 // In-memory cache for user data

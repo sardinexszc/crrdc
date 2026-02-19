@@ -95,27 +95,6 @@ export default function FacultiesStaffPage() {
         faculty_workload_url: "",
     });
 
-    useEffect(() => {
-        fetchAcademicEmployees();
-        fetchNonAcademicEmployees();
-    }, []);
-
-    useEffect(() => {
-        filterEmployees();
-    }, [filterEmployees]);
-
-    // Check and count duplicates (by CLSU email)
-    useEffect(() => {
-        const { duplicates: academicDupes } = findDuplicates(academicEmployees, ["clsu_email"]);
-        const { duplicates: nonAcademicDupes } = findDuplicates(nonAcademicEmployees, ["clsu_email"]);
-        setDuplicateCount(academicDupes.length + nonAcademicDupes.length);
-    }, [academicEmployees, nonAcademicEmployees]);
-
-    // Reset to first page when search changes
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [searchTerm]);
-
     const fetchAcademicEmployees = async () => {
         try {
             const { data, error } = await supabase
@@ -170,6 +149,27 @@ export default function FacultiesStaffPage() {
         setFilteredAcademic(academicEmployees.filter((m) => matchesSearch(m)));
         setFilteredNonAcademic(nonAcademicEmployees.filter((m) => matchesSearch(m)));
     }, [academicEmployees, nonAcademicEmployees, searchTerm]);
+
+    useEffect(() => {
+        fetchAcademicEmployees();
+        fetchNonAcademicEmployees();
+    }, []);
+
+    useEffect(() => {
+        filterEmployees();
+    }, [filterEmployees]);
+
+    // Check and count duplicates (by CLSU email)
+    useEffect(() => {
+        const { duplicates: academicDupes } = findDuplicates(academicEmployees, ["clsu_email"]);
+        const { duplicates: nonAcademicDupes } = findDuplicates(nonAcademicEmployees, ["clsu_email"]);
+        setDuplicateCount(academicDupes.length + nonAcademicDupes.length);
+    }, [academicEmployees, nonAcademicEmployees]);
+
+    // Reset to first page when search changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm]);
 
     const activeList = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
 
@@ -633,9 +633,9 @@ export default function FacultiesStaffPage() {
                                             CV
                                         </a>
                                     )}
-                                    {"faculty_workload_url" in member && member.faculty_workload_url && (
+                                    {activeTab === "academic" && (member as AcademicEmployee).faculty_workload_url && (
                                         <a
-                                            href={member.faculty_workload_url}
+                                            href={(member as AcademicEmployee).faculty_workload_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
