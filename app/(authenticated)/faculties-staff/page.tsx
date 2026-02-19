@@ -12,7 +12,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -48,7 +48,7 @@ interface AcademicEmployee extends BaseEmployee {
     faculty_workload_url: string;
 }
 
-interface NonAcademicEmployee extends BaseEmployee {}
+type NonAcademicEmployee = BaseEmployee;
 
 export default function FacultiesStaffPage() {
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
@@ -102,7 +102,7 @@ export default function FacultiesStaffPage() {
 
     useEffect(() => {
         filterEmployees();
-    }, [searchTerm, academicEmployees, nonAcademicEmployees]);
+    }, [filterEmployees]);
 
     // Check and count duplicates (by CLSU email)
     useEffect(() => {
@@ -148,7 +148,7 @@ export default function FacultiesStaffPage() {
         }
     };
 
-    const filterEmployees = () => {
+    const filterEmployees = useCallback(() => {
         const normalize = (value: string) => value.toLowerCase();
         const matchesSearch = (m: BaseEmployee) => {
             const term = searchTerm.toLowerCase();
@@ -169,7 +169,7 @@ export default function FacultiesStaffPage() {
 
         setFilteredAcademic(academicEmployees.filter((m) => matchesSearch(m)));
         setFilteredNonAcademic(nonAcademicEmployees.filter((m) => matchesSearch(m)));
-    };
+    }, [academicEmployees, nonAcademicEmployees, searchTerm]);
 
     const activeList = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
 

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 import { SidebarProvider } from "./contexts/SidebarContext";
@@ -14,6 +14,27 @@ export default function AuthenticatedLayout({
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        setIsAuthorized(false);
+        router.push("/");
+      } else {
+        setIsAuthorized(true);
+      }
+    } catch (error) {
+      console.error("Auth check error:", error);
+      setIsAuthorized(false);
+      router.push("/");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router]);
 
   useEffect(() => {
     checkAuth();
@@ -33,28 +54,7 @@ export default function AuthenticatedLayout({
     return () => {
       subscription.unsubscribe();
     };
-  }, [router]);
-
-  const checkAuth = async () => {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setIsAuthorized(false);
-        router.push("/");
-      } else {
-        setIsAuthorized(true);
-      }
-    } catch (error) {
-      console.error("Auth check error:", error);
-      setIsAuthorized(false);
-      router.push("/");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [checkAuth, router]);
 
   // Show loading state while checking authentication
   if (isLoading) {

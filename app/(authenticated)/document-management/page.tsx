@@ -20,7 +20,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -92,12 +92,7 @@ export default function DocumentManagementPage() {
 
   const documentStatuses = ["pending", "approved", "archived"];
 
-  // Fetch documents
-  useEffect(() => {
-    fetchDocuments();
-  }, []);
-
-  const fetchDocuments = async () => {
+  const fetchDocuments = useCallback(async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -113,7 +108,12 @@ export default function DocumentManagementPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
+
+  // Fetch documents
+  useEffect(() => {
+    fetchDocuments();
+  }, [fetchDocuments]);
 
   // Generate hash for duplicate detection
   const generateHash = (data: any) => {
@@ -177,7 +177,7 @@ export default function DocumentManagementPage() {
           .single();
         
         userData = userResult;
-      } catch (userError) {
+      } catch {
         console.warn("User profile not found, will use auth email as fallback");
       }
 

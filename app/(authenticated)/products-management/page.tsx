@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Search } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -53,7 +53,7 @@ export default function ProductsPage() {
 
   useEffect(() => {
     filterProducts();
-  }, [searchTerm, selectedCategory, products]);
+  }, [filterProducts]);
 
   // Reset to first page when filters change
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function ProductsPage() {
     }
   };
 
-  const filterProducts = () => {
+  const filterProducts = useCallback(() => {
     let filtered = products;
 
     if (selectedCategory !== "all") {
@@ -92,7 +92,7 @@ export default function ProductsPage() {
     }
 
     setFilteredProducts(filtered);
-  };
+  }, [products, searchTerm, selectedCategory]);
 
   // Get paginated products
   const getPaginatedProducts = () => {

@@ -20,7 +20,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -99,12 +99,7 @@ export default function ProjectManagementPage() {
   const ipStatuses = ["submitted application", "on review", "granted"];
   const ipCategories = ["copyright", "UM", "trademark", "patent", "Industrial Design"];
 
-  // Fetch projects
-  useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -121,7 +116,12 @@ export default function ProjectManagementPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
+
+  // Fetch projects
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
 
   // Handle save (create/update)
   const handleSave = async () => {

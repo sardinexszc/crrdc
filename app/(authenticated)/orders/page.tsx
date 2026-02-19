@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, Eye, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -37,7 +37,7 @@ export default function OrdersPage() {
 
   useEffect(() => {
     filterOrders();
-  }, [searchTerm, selectedStatus, orders]);
+  }, [filterOrders]);
 
   // Reset to first page when filters change
   useEffect(() => {
@@ -60,7 +60,7 @@ export default function OrdersPage() {
     }
   };
 
-  const filterOrders = () => {
+  const filterOrders = useCallback(() => {
     let filtered = orders;
 
     if (selectedStatus !== "all") {
@@ -77,7 +77,7 @@ export default function OrdersPage() {
     }
 
     setFilteredOrders(filtered);
-  };
+  }, [orders, searchTerm, selectedStatus]);
 
   // Get paginated orders
   const getPaginatedOrders = () => {
