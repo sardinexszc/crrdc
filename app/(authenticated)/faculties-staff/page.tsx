@@ -12,8 +12,8 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -42,6 +42,9 @@ interface BaseEmployee {
     idp_end_date: string;
     idp_remarks: string;
     created_at: string;
+    updated_at?: string | null;
+    created_by?: string | null;
+    updated_by?: string | null;
 }
 
 interface AcademicEmployee extends BaseEmployee {
@@ -67,7 +70,16 @@ export default function FacultiesStaffPage() {
     const [memberTypeToDelete, setMemberTypeToDelete] = useState<"academic" | "non-academic" | null>(null);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [duplicateCount, setDuplicateCount] = useState(0);
+    const [divisionFilter, setDivisionFilter] = useState("all");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [viewType, setViewType] = useState<"grid" | "table">("grid");
+    const [sortKey, setSortKey] = useState<"name" | "division" | "status" | "created_at">("created_at");
+    const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+    const [showProfileModal, setShowProfileModal] = useState(false);
+    const [profileMember, setProfileMember] = useState<AcademicEmployee | NonAcademicEmployee | null>(null);
+    const [importing, setImporting] = useState(false);
     const { toasts, showToast, removeToast } = useToast();
+    const importInputRef = useRef<HTMLInputElement | null>(null);
 
     const divisionOptions = [
         "Crop Management Division",
@@ -94,6 +106,135 @@ export default function FacultiesStaffPage() {
         idp_remarks: "",
         faculty_workload_url: "",
     });
+
+    const normalizeText = (value: string) => value.toLowerCase().trim();
+
+    const isValidEmail = (value: string) => {
+        if (!value.trim()) return false;
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    };
+
+    const isValidUrl = (value: string) => {
+        if (!value.trim()) return true;
+        try {
+            const parsed = new URL(value.trim());
+            return parsed.protocol === "http:" || parsed.protocol === "https:";
+        } catch {
+            return false;
+        }
+    };
+
+    const formatDate = (value?: string | null) => {
+        if (!value) return "N/A";
+        const parsed = new Date(value);
+        if (Number.isNaN(parsed.getTime())) return value;
+        return parsed.toLocaleDateString();
+    };
+
+    const parseCsvRows = (content: string) => {
+        const rows: string[][] = [];
+        let current: string[] = [];
+        let buffer = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < content.length; i += 1) {
+            const char = content[i];
+            const next = content[i + 1];
+
+            if (char === '"') {
+                if (inQuotes && next === '"') {
+                    buffer += '"';
+                    i += 1;
+                } else {
+                    inQuotes = !inQuotes;
+                }
+                continue;
+            }
+
+            if (char === "," && !inQuotes) {
+                current.push(buffer);
+                buffer = "";
+                continue;
+            }
+
+            if ((char === "\n" || char === "\r") && !inQuotes) {
+                if (buffer.length > 0 || current.length > 0) {
+                    current.push(buffer);
+                    rows.push(current.map((cell) => cell.trim()));
+                    current = [];
+                    buffer = "";
+                }
+                continue;
+            }
+
+            buffer += char;
+        }
+
+        if (buffer.length > 0 || current.length > 0) {
+            current.push(buffer);
+            rows.push(current.map((cell) => cell.trim()));
+        }
+
+        return rows.filter((row) => row.some((cell) => cell !== ""));
+    };
+
+    const normalizeHeader = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+
+    const mapCsvField = (header: string) => {
+        const key = normalizeHeader(header);
+        const map: Record<string, string> = {
+            full_name: "full_name",
+            name: "full_name",
+            clsu_email: "clsu_email",
+            clsuemail: "clsu_email",
+            clsu2_email: "clsu2_email",
+            clsu2email: "clsu2_email",
+            phone: "phone",
+            avatar_url: "avatar_url",
+            division: "division",
+            is_active: "is_active",
+            active: "is_active",
+            pds_url: "pds_url",
+            cv_url: "cv_url",
+            study_leave_doc_url: "study_leave_doc_url",
+            idp_program: "idp_program",
+            idp_school: "idp_school",
+            idp_start_date: "idp_start_date",
+            idp_end_date: "idp_end_date",
+            idp_remarks: "idp_remarks",
+            faculty_workload_url: "faculty_workload_url",
+        };
+
+        return map[key] || "";
+    };
+
+    const parseCsv = (content: string) => {
+        const rows = parseCsvRows(content);
+        if (rows.length === 0) return [] as Record<string, string>[];
+        const [headerRow, ...dataRows] = rows;
+        const mappedHeaders = headerRow.map(mapCsvField);
+
+        return dataRows.map((row) => {
+            const record: Record<string, string> = {};
+            mappedHeaders.forEach((field, index) => {
+                if (!field) return;
+                record[field] = row[index] || "";
+            });
+            return record;
+        });
+    };
+
+    const toBoolean = (value: string) => {
+        const normalized = normalizeText(value);
+        if (["true", "yes", "1", "active"].includes(normalized)) return true;
+        if (["false", "no", "0", "inactive", "study_leave", "study", "leave"].includes(normalized)) return false;
+        return true;
+    };
+
+    const openProfileModal = (member: AcademicEmployee | NonAcademicEmployee) => {
+        setProfileMember(member);
+        setShowProfileModal(true);
+    };
 
     const fetchAcademicEmployees = async () => {
         try {
@@ -128,27 +269,33 @@ export default function FacultiesStaffPage() {
     };
 
     const filterEmployees = useCallback(() => {
-        const normalize = (value: string) => value.toLowerCase();
         const matchesSearch = (m: BaseEmployee) => {
-            const term = searchTerm.toLowerCase();
+            const term = normalizeText(searchTerm);
             return (
-                normalize(m.full_name).includes(term) ||
-                normalize(m.division).includes(term) ||
-                normalize(m.clsu_email).includes(term) ||
-                normalize(m.clsu2_email).includes(term) ||
-                normalize(m.phone).includes(term)
+                normalizeText(m.full_name).includes(term) ||
+                normalizeText(m.division).includes(term) ||
+                normalizeText(m.clsu_email).includes(term) ||
+                normalizeText(m.clsu2_email).includes(term) ||
+                normalizeText(m.phone).includes(term) ||
+                normalizeText(m.idp_program || "").includes(term) ||
+                normalizeText(m.idp_school || "").includes(term)
             );
         };
 
-        if (!searchTerm) {
-            setFilteredAcademic(academicEmployees);
-            setFilteredNonAcademic(nonAcademicEmployees);
-            return;
-        }
+        const matchesDivision = (m: BaseEmployee) => {
+            if (divisionFilter === "all") return true;
+            return m.division === divisionFilter;
+        };
 
-        setFilteredAcademic(academicEmployees.filter((m) => matchesSearch(m)));
-        setFilteredNonAcademic(nonAcademicEmployees.filter((m) => matchesSearch(m)));
-    }, [academicEmployees, nonAcademicEmployees, searchTerm]);
+        const matchesStatus = (m: BaseEmployee) => {
+            if (statusFilter === "all") return true;
+            if (statusFilter === "active") return m.is_active;
+            return !m.is_active;
+        };
+
+        setFilteredAcademic(academicEmployees.filter((m) => matchesSearch(m) && matchesDivision(m) && matchesStatus(m)));
+        setFilteredNonAcademic(nonAcademicEmployees.filter((m) => matchesSearch(m) && matchesDivision(m) && matchesStatus(m)));
+    }, [academicEmployees, nonAcademicEmployees, searchTerm, divisionFilter, statusFilter]);
 
     useEffect(() => {
         fetchAcademicEmployees();
@@ -159,25 +306,62 @@ export default function FacultiesStaffPage() {
         filterEmployees();
     }, [filterEmployees]);
 
-    // Check and count duplicates (by CLSU email)
+    // Check and count duplicates (CLSU email, CLSU2 email, phone)
     useEffect(() => {
-        const { duplicates: academicDupes } = findDuplicates(academicEmployees, ["clsu_email"]);
-        const { duplicates: nonAcademicDupes } = findDuplicates(nonAcademicEmployees, ["clsu_email"]);
-        setDuplicateCount(academicDupes.length + nonAcademicDupes.length);
+        const fields: Array<keyof BaseEmployee> = ["clsu_email", "clsu2_email", "phone"];
+        const countDuplicates = (items: BaseEmployee[]) => fields.reduce((total, field) => {
+            const withValues = items.filter((item) => String(item[field] || "").trim() !== "");
+            const { duplicates } = findDuplicates(withValues, [field]);
+            return total + duplicates.length;
+        }, 0);
+
+        setDuplicateCount(countDuplicates(academicEmployees) + countDuplicates(nonAcademicEmployees));
     }, [academicEmployees, nonAcademicEmployees]);
 
-    // Reset to first page when search changes
+    // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm]);
+    }, [searchTerm, divisionFilter, statusFilter, activeTab, sortKey, sortDirection]);
 
     const activeList = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
+    const sortedActiveList = [...activeList].sort((a, b) => {
+        const direction = sortDirection === "asc" ? 1 : -1;
+        let aValue: string | number = "";
+        let bValue: string | number = "";
+
+        switch (sortKey) {
+            case "name":
+                aValue = a.full_name.toLowerCase();
+                bValue = b.full_name.toLowerCase();
+                break;
+            case "division":
+                aValue = a.division.toLowerCase();
+                bValue = b.division.toLowerCase();
+                break;
+            case "status":
+                aValue = a.is_active ? 1 : 0;
+                bValue = b.is_active ? 1 : 0;
+                break;
+            case "created_at":
+                aValue = a.created_at || "";
+                bValue = b.created_at || "";
+                break;
+            default:
+                aValue = a.full_name.toLowerCase();
+                bValue = b.full_name.toLowerCase();
+                break;
+        }
+
+        if (aValue < bValue) return -1 * direction;
+        if (aValue > bValue) return 1 * direction;
+        return 0;
+    });
 
     // Get paginated members
     const getPaginatedMembers = () => {
         const startIndex = (currentPage - 1) * itemsPerPage;
         const endIndex = startIndex + itemsPerPage;
-        return activeList.slice(startIndex, endIndex);
+        return sortedActiveList.slice(startIndex, endIndex);
     };
 
     const totalPages = Math.ceil(activeList.length / itemsPerPage);
@@ -188,6 +372,25 @@ export default function FacultiesStaffPage() {
         // Validate required fields
         if (!formData.full_name.trim() || !formData.clsu_email.trim() || !formData.clsu2_email.trim() || !formData.division.trim()) {
             showToast("Please fill in all required fields", "error");
+            return;
+        }
+
+        if (!isValidEmail(formData.clsu_email) || !isValidEmail(formData.clsu2_email)) {
+            showToast("Please enter valid CLSU email addresses", "error");
+            return;
+        }
+
+        const urlFields = [
+            { label: "Avatar URL", value: formData.avatar_url },
+            { label: "PDS URL", value: formData.pds_url },
+            { label: "CV URL", value: formData.cv_url },
+            { label: "Study Leave Document URL", value: formData.study_leave_doc_url },
+            { label: "Faculty Workload URL", value: formData.faculty_workload_url },
+        ];
+
+        const invalidUrl = urlFields.find((field) => !isValidUrl(field.value));
+        if (invalidUrl) {
+            showToast(`Invalid URL detected: ${invalidUrl.label}`, "error");
             return;
         }
 
@@ -212,6 +415,8 @@ export default function FacultiesStaffPage() {
             }
             console.log("Database connection test passed");
 
+            const userIdentifier = user.email || user.id;
+
             if (editingMember) {
                 const updateData = {
                     full_name: formData.full_name.trim(),
@@ -229,6 +434,8 @@ export default function FacultiesStaffPage() {
                     idp_start_date: formData.idp_start_date || null,
                     idp_end_date: formData.idp_end_date || null,
                     idp_remarks: formData.idp_remarks.trim(),
+                    updated_at: new Date().toISOString(),
+                    updated_by: userIdentifier,
                     ...(activeTab === "academic"
                         ? { faculty_workload_url: formData.faculty_workload_url.trim() }
                         : {}),
@@ -259,6 +466,9 @@ export default function FacultiesStaffPage() {
                     idp_start_date: formData.idp_start_date || null,
                     idp_end_date: formData.idp_end_date || null,
                     idp_remarks: formData.idp_remarks.trim(),
+                    created_by: userIdentifier,
+                    updated_by: userIdentifier,
+                    updated_at: new Date().toISOString(),
                     ...(activeTab === "academic"
                         ? { faculty_workload_url: formData.faculty_workload_url.trim() }
                         : {}),
@@ -389,8 +599,151 @@ export default function FacultiesStaffPage() {
             "IDP End Date": member.idp_end_date || "N/A",
             "IDP Remarks": member.idp_remarks || "N/A",
             "Faculty Workload URL": "faculty_workload_url" in member ? member.faculty_workload_url || "N/A" : "N/A",
+            "Created At": member.created_at || "N/A",
+            "Updated At": member.updated_at || "N/A",
+            "Created By": member.created_by || "N/A",
+            "Updated By": member.updated_by || "N/A",
         }));
     };
+
+    const handleImportCsv = async (file: File) => {
+        setImporting(true);
+        try {
+            const content = await file.text();
+            const records = parseCsv(content);
+
+            if (records.length === 0) {
+                showToast("No valid rows found in CSV", "error");
+                return;
+            }
+
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                throw new Error("User not authenticated");
+            }
+
+            const userIdentifier = user.email || user.id;
+            const tableName = activeTab === "academic" ? "academic_employees" : "non_academic_employees";
+
+            const inserts: any[] = [];
+            let skipped = 0;
+
+            records.forEach((record) => {
+                const full_name = record.full_name?.trim() || "";
+                const clsu_email = record.clsu_email?.trim() || "";
+                const clsu2_email = record.clsu2_email?.trim() || "";
+                const division = record.division?.trim() || "";
+
+                if (!full_name || !clsu_email || !clsu2_email || !division) {
+                    skipped += 1;
+                    return;
+                }
+
+                if (!isValidEmail(clsu_email) || !isValidEmail(clsu2_email)) {
+                    skipped += 1;
+                    return;
+                }
+
+                inserts.push({
+                    full_name,
+                    clsu_email,
+                    clsu2_email,
+                    phone: record.phone?.trim() || "",
+                    avatar_url: record.avatar_url?.trim() || "",
+                    division,
+                    is_active: record.is_active ? toBoolean(record.is_active) : true,
+                    pds_url: record.pds_url?.trim() || "",
+                    cv_url: record.cv_url?.trim() || "",
+                    study_leave_doc_url: record.study_leave_doc_url?.trim() || "",
+                    idp_program: record.idp_program?.trim() || "",
+                    idp_school: record.idp_school?.trim() || "",
+                    idp_start_date: record.idp_start_date?.trim() || null,
+                    idp_end_date: record.idp_end_date?.trim() || null,
+                    idp_remarks: record.idp_remarks?.trim() || "",
+                    ...(activeTab === "academic" ? { faculty_workload_url: record.faculty_workload_url?.trim() || "" } : {}),
+                    created_by: userIdentifier,
+                    updated_by: userIdentifier,
+                    updated_at: new Date().toISOString(),
+                });
+            });
+
+            if (inserts.length === 0) {
+                showToast("No valid rows to import", "error");
+                return;
+            }
+
+            const { error } = await supabase.from(tableName).insert(inserts);
+            if (error) throw error;
+
+            await fetchAcademicEmployees();
+            await fetchNonAcademicEmployees();
+
+            const insertedCount = inserts.length;
+            showToast(`Imported ${insertedCount} employee${insertedCount !== 1 ? "s" : ""}${skipped ? `, skipped ${skipped}` : ""}`, "success");
+        } catch (error: any) {
+            console.error("Error importing CSV:", error);
+            showToast(`Import failed: ${error?.message || "Unknown error"}`, "error");
+        } finally {
+            setImporting(false);
+            if (importInputRef.current) {
+                importInputRef.current.value = "";
+            }
+        }
+    };
+
+    const downloadCsvTemplate = () => {
+        const headers = [
+            "full_name",
+            "clsu_email",
+            "clsu2_email",
+            "phone",
+            "division",
+            "is_active",
+            "avatar_url",
+            "pds_url",
+            "cv_url",
+            "study_leave_doc_url",
+            "idp_program",
+            "idp_school",
+            "idp_start_date",
+            "idp_end_date",
+            "idp_remarks",
+            "faculty_workload_url",
+        ];
+        const sample = [
+            "Juan Dela Cruz",
+            "juan@clsu.edu.ph",
+            "juan@clsu2.edu.ph",
+            "09123456789",
+            "Crop Management Division",
+            "active",
+            "https://example.com/avatar.jpg",
+            "https://example.com/pds.pdf",
+            "https://example.com/cv.pdf",
+            "https://example.com/study-leave.pdf",
+            "MS Agronomy",
+            "CLSU",
+            "2025-01-15",
+            "2026-01-15",
+            "On track",
+            "https://example.com/workload.pdf",
+        ];
+
+        const content = `${headers.join(",")}\n${sample.join(",")}`;
+        const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "employee_import_template.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const avatarUrlInvalid = formData.avatar_url && !isValidUrl(formData.avatar_url);
+    const pdsUrlInvalid = formData.pds_url && !isValidUrl(formData.pds_url);
+    const cvUrlInvalid = formData.cv_url && !isValidUrl(formData.cv_url);
+    const studyLeaveUrlInvalid = formData.study_leave_doc_url && !isValidUrl(formData.study_leave_doc_url);
+    const workloadUrlInvalid = formData.faculty_workload_url && !isValidUrl(formData.faculty_workload_url);
 
     const handleExport = (format: "excel" | "pdf") => {
         const dataToExport = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
@@ -455,6 +808,28 @@ export default function FacultiesStaffPage() {
                             <p className="text-gray-600">Manage academic and non-academic employees</p>
                         </div>
                         <div className="flex gap-2">
+                            <div>
+                                <input
+                                    ref={importInputRef}
+                                    type="file"
+                                    accept=".csv"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                            handleImportCsv(file);
+                                        }
+                                    }}
+                                />
+                                <button
+                                    onClick={() => importInputRef.current?.click()}
+                                    disabled={importing}
+                                    className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
+                                >
+                                    <Upload className="w-4 h-4" />
+                                    {importing ? "Importing..." : "Import CSV"}
+                                </button>
+                            </div>
                             <div className="relative">
                                 <button
                                     onClick={() => setShowExportMenu(!showExportMenu)}
@@ -523,7 +898,7 @@ export default function FacultiesStaffPage() {
                         {duplicateCount > 0 && (
                             <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
                                 <p className="text-sm font-medium text-yellow-800">
-                                    ⚠️ Data Quality: {duplicateCount} potential duplicate CLSU email{duplicateCount !== 1 ? "s" : ""} detected.
+                                    ⚠️ Data Quality: {duplicateCount} potential duplicate values found across CLSU email, CLSU2 email, or phone.
                                 </p>
                             </div>
                         )}
@@ -533,7 +908,7 @@ export default function FacultiesStaffPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                                 <input
                                     type="text"
-                                    placeholder="Search by name, email, phone, or division..."
+                                    placeholder="Search by name, email, phone, division, program, or school..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
@@ -541,152 +916,296 @@ export default function FacultiesStaffPage() {
                             </div>
                         </div>
 
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                            <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-1">Division</label>
+                                <select
+                                    value={divisionFilter}
+                                    onChange={(e) => setDivisionFilter(e.target.value)}
+                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                >
+                                    <option value="all">All divisions</option>
+                                    {divisionOptions.map((division) => (
+                                        <option key={division} value={division}>{division}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
+                                <select
+                                    value={statusFilter}
+                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                >
+                                    <option value="all">All statuses</option>
+                                    <option value="active">Active</option>
+                                    <option value="study-leave">On Study Leave</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-1">Sort by</label>
+                                <select
+                                    value={sortKey}
+                                    onChange={(e) => setSortKey(e.target.value as "name" | "division" | "status" | "created_at")}
+                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                >
+                                    <option value="created_at">Date added</option>
+                                    <option value="name">Name</option>
+                                    <option value="division">Division</option>
+                                    <option value="status">Status</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-1">View</label>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewType("grid")}
+                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "grid" ? "bg-[#1e6508] text-white" : "bg-gray-100 text-gray-700"}`}
+                                    >
+                                        Grid
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewType("table")}
+                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "table" ? "bg-[#1e6508] text-white" : "bg-gray-100 text-gray-700"}`}
+                                    >
+                                        Table
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-sm text-gray-500">
+                            <button
+                                type="button"
+                                onClick={() => setSortDirection(sortDirection === "asc" ? "desc" : "asc")}
+                                className="inline-flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50"
+                            >
+                                <ArrowUpDown className="w-4 h-4" />
+                                {sortDirection === "asc" ? "Ascending" : "Descending"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={downloadCsvTemplate}
+                                className="text-[#1e6508] hover:text-[#2a8f0c] font-medium"
+                            >
+                                Download CSV template
+                            </button>
+                        </div>
+
                         <div className="text-sm text-gray-500">
-                            Search by name, CLSU email, CLSU2 email, phone, or division.
+                            Search by name, CLSU email, CLSU2 email, phone, division, program, or school.
                         </div>
                     </div>
 
-                    {/* Employees Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {getPaginatedMembers().map((member, index) => (
-                            <div
-                                key={member.id}
-                                className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-fade-in group"
-                                style={{ animationDelay: `${index * 100}ms` }}
-                            >
-                                <div className="flex items-center gap-4 mb-4">
-                                    <div className="w-16 h-16 rounded-full flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-200 overflow-hidden">
-                                        {member.avatar_url ? (
-                                            <img
-                                                src={member.avatar_url}
-                                                alt={member.full_name}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                    // Fallback to initials if image fails to load
-                                                    e.currentTarget.style.display = 'none';
-                                                    const nextElement = e.currentTarget.nextElementSibling as HTMLElement;
-                                                    if (nextElement) {
-                                                        nextElement.style.display = 'flex';
-                                                    }
-                                                }}
-                                            />
-                                        ) : null}
-                                        <div
-                                            className={`w-full h-full bg-gradient-to-br from-[#1e6508] to-[#fbd502] rounded-full flex items-center justify-center ${member.avatar_url ? 'hidden' : 'flex'}`}
-                                        >
-                                            <span className="text-white font-bold text-xl">
-                                                {member.full_name.charAt(0).toUpperCase()}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="flex-1">
-                                        <h3 className="font-bold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
-                                            {member.full_name}
-                                        </h3>
-                                        <div className="flex flex-wrap gap-2 mt-1">
-                                            <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
-                                                {member.division}
-                                            </span>
-                                            {!member.is_active && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
-                                                    <GraduationCap className="w-3 h-3" />
-                                                    On Study Leave
+                    {/* Employees Grid/Table */}
+                    {viewType === "grid" ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {getPaginatedMembers().map((member, index) => (
+                                <div
+                                    key={member.id}
+                                    className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-fade-in group"
+                                    style={{ animationDelay: `${index * 100}ms` }}
+                                >
+                                    <div className="flex items-center gap-4 mb-4">
+                                        <div className="w-16 h-16 rounded-full flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-200 overflow-hidden">
+                                            {member.avatar_url ? (
+                                                <img
+                                                    src={member.avatar_url}
+                                                    alt={member.full_name}
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => {
+                                                        e.currentTarget.style.display = 'none';
+                                                        const nextElement = e.currentTarget.nextElementSibling as HTMLElement;
+                                                        if (nextElement) {
+                                                            nextElement.style.display = 'flex';
+                                                        }
+                                                    }}
+                                                />
+                                            ) : null}
+                                            <div
+                                                className={`w-full h-full bg-gradient-to-br from-[#1e6508] to-[#fbd502] rounded-full flex items-center justify-center ${member.avatar_url ? 'hidden' : 'flex'}`}
+                                            >
+                                                <span className="text-white font-bold text-xl">
+                                                    {member.full_name.charAt(0).toUpperCase()}
                                                 </span>
-                                            )}
+                                            </div>
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="font-bold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
+                                                {member.full_name}
+                                            </h3>
+                                            <div className="flex flex-wrap gap-2 mt-1">
+                                                <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                                                    {member.division}
+                                                </span>
+                                                {!member.is_active && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
+                                                        <GraduationCap className="w-3 h-3" />
+                                                        On Study Leave
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2 mb-4">
+                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                            <Mail className="w-4 h-4" />
+                                            <span className="truncate">{member.clsu_email}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                            <Mail className="w-4 h-4" />
+                                            <span className="truncate">{member.clsu2_email}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                            <Phone className="w-4 h-4" />
+                                            <span>{member.phone}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2 mb-4 text-xs">
+                                        {member.pds_url && (
+                                            <a
+                                                href={member.pds_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                            >
+                                                PDS
+                                            </a>
+                                        )}
+                                        {member.cv_url && (
+                                            <a
+                                                href={member.cv_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                            >
+                                                CV
+                                            </a>
+                                        )}
+                                        {activeTab === "academic" && (member as AcademicEmployee).faculty_workload_url && (
+                                            <a
+                                                href={(member as AcademicEmployee).faculty_workload_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                            >
+                                                Workload
+                                            </a>
+                                        )}
+                                        {member.study_leave_doc_url && (
+                                            <a
+                                                href={member.study_leave_doc_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                            >
+                                                Study Leave Doc
+                                            </a>
+                                        )}
+                                    </div>
+
+                                    <div className="flex items-center justify-between">
+                                        <span
+                                            className={`px-3 py-1 rounded-full text-xs font-medium ${member.is_active
+                                                ? "bg-green-100 text-green-700"
+                                                : "bg-gray-100 text-gray-700"
+                                                }`}
+                                        >
+                                            {member.is_active ? "Active" : "Inactive"}
+                                        </span>
+                                        {!member.is_active && (
+                                            <span className="px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
+                                                IDP: {member.idp_program || "In Progress"}
+                                            </span>
+                                        )}
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                onClick={() => openProfileModal(member)}
+                                                className="text-gray-600 hover:text-gray-800 transition-colors p-1 hover:bg-gray-100 rounded"
+                                            >
+                                                <Eye className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => openModal(member, activeTab)}
+                                                className="text-blue-600 hover:text-blue-800 transition-colors p-1 hover:bg-blue-50 rounded"
+                                            >
+                                                <Edit2 className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(member.id, activeTab)}
+                                                className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
-
-                                <div className="space-y-2 mb-4">
-                                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                                        <Mail className="w-4 h-4" />
-                                        <span className="truncate">{member.clsu_email}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                                        <Mail className="w-4 h-4" />
-                                        <span className="truncate">{member.clsu2_email}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                                        <Phone className="w-4 h-4" />
-                                        <span>{member.phone}</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-wrap gap-2 mb-4 text-xs">
-                                    {member.pds_url && (
-                                        <a
-                                            href={member.pds_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
-                                        >
-                                            PDS
-                                        </a>
-                                    )}
-                                    {member.cv_url && (
-                                        <a
-                                            href={member.cv_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
-                                        >
-                                            CV
-                                        </a>
-                                    )}
-                                    {activeTab === "academic" && (member as AcademicEmployee).faculty_workload_url && (
-                                        <a
-                                            href={(member as AcademicEmployee).faculty_workload_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
-                                        >
-                                            Workload
-                                        </a>
-                                    )}
-                                    {member.study_leave_doc_url && (
-                                        <a
-                                            href={member.study_leave_doc_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
-                                        >
-                                            Study Leave Doc
-                                        </a>
-                                    )}
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <span
-                                        className={`px-3 py-1 rounded-full text-xs font-medium ${member.is_active
-                                            ? "bg-green-100 text-green-700"
-                                            : "bg-gray-100 text-gray-700"
-                                            }`}
-                                    >
-                                        {member.is_active ? "Active" : "Inactive"}
-                                    </span>
-                                    {!member.is_active && (
-                                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
-                                            IDP: {member.idp_program || "In Progress"}
-                                        </span>
-                                    )}
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => openModal(member, activeTab)}
-                                            className="text-blue-600 hover:text-blue-800 transition-colors p-1 hover:bg-blue-50 rounded"
-                                        >
-                                            <Edit2 className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(member.id, activeTab)}
-                                            className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full text-sm">
+                                    <thead className="bg-gray-50 text-gray-600">
+                                        <tr>
+                                            <th className="text-left px-4 py-3">Name</th>
+                                            <th className="text-left px-4 py-3">Division</th>
+                                            <th className="text-left px-4 py-3">Status</th>
+                                            <th className="text-left px-4 py-3">Email</th>
+                                            <th className="text-left px-4 py-3">Phone</th>
+                                            <th className="text-left px-4 py-3">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {getPaginatedMembers().map((member) => (
+                                            <tr key={member.id} className="border-t">
+                                                <td className="px-4 py-3 font-medium text-gray-900">{member.full_name}</td>
+                                                <td className="px-4 py-3 text-gray-600">{member.division}</td>
+                                                <td className="px-4 py-3">
+                                                    <span
+                                                        className={`px-2 py-1 rounded-full text-xs font-medium ${member.is_active
+                                                            ? "bg-green-100 text-green-700"
+                                                            : "bg-gray-100 text-gray-700"
+                                                            }`}
+                                                    >
+                                                        {member.is_active ? "Active" : "Inactive"}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 text-gray-600">{member.clsu_email}</td>
+                                                <td className="px-4 py-3 text-gray-600">{member.phone}</td>
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center gap-2">
+                                                        <button
+                                                            onClick={() => openProfileModal(member)}
+                                                            className="text-gray-600 hover:text-gray-800 transition-colors p-1 hover:bg-gray-100 rounded"
+                                                        >
+                                                            <Eye className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => openModal(member, activeTab)}
+                                                            className="text-blue-600 hover:text-blue-800 transition-colors p-1 hover:bg-blue-50 rounded"
+                                                        >
+                                                            <Edit2 className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDelete(member.id, activeTab)}
+                                                            className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
-                        ))}
-                    </div>
+                        </div>
+                    )}
 
                     {activeList.length === 0 && (
                         <div className="col-span-full text-center py-12 text-gray-500">
@@ -744,7 +1263,7 @@ export default function FacultiesStaffPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Full Name
+                                        Full Name <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -757,7 +1276,7 @@ export default function FacultiesStaffPage() {
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Division
+                                        Division <span className="text-red-500">*</span>
                                     </label>
                                     <select
                                         required
@@ -778,28 +1297,34 @@ export default function FacultiesStaffPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        CLSU Email
+                                        CLSU Email <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="email"
                                         required
                                         value={formData.clsu_email}
                                         onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${!isValidEmail(formData.clsu_email) && formData.clsu_email ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {!isValidEmail(formData.clsu_email) && formData.clsu_email && (
+                                        <p className="text-xs text-red-500 mt-1">Enter a valid CLSU email.</p>
+                                    )}
                                 </div>
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        CLSU2 Email
+                                        CLSU2 Email <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="email"
                                         required
                                         value={formData.clsu2_email}
                                         onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${!isValidEmail(formData.clsu2_email) && formData.clsu2_email ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {!isValidEmail(formData.clsu2_email) && formData.clsu2_email && (
+                                        <p className="text-xs text-red-500 mt-1">Enter a valid CLSU2 email.</p>
+                                    )}
                                 </div>
                             </div>
 
@@ -840,8 +1365,9 @@ export default function FacultiesStaffPage() {
                                         type="url"
                                         value={formData.avatar_url}
                                         onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${avatarUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {avatarUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -851,8 +1377,9 @@ export default function FacultiesStaffPage() {
                                         type="url"
                                         value={formData.pds_url}
                                         onChange={(e) => setFormData({ ...formData, pds_url: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${pdsUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {pdsUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
                                 </div>
                             </div>
 
@@ -865,8 +1392,9 @@ export default function FacultiesStaffPage() {
                                         type="url"
                                         value={formData.cv_url}
                                         onChange={(e) => setFormData({ ...formData, cv_url: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${cvUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {cvUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -876,8 +1404,9 @@ export default function FacultiesStaffPage() {
                                         type="url"
                                         value={formData.study_leave_doc_url}
                                         onChange={(e) => setFormData({ ...formData, study_leave_doc_url: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${studyLeaveUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {studyLeaveUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
                                 </div>
                             </div>
 
@@ -890,8 +1419,9 @@ export default function FacultiesStaffPage() {
                                         type="url"
                                         value={formData.faculty_workload_url}
                                         onChange={(e) => setFormData({ ...formData, faculty_workload_url: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${workloadUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
                                     />
+                                    {workloadUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
                                 </div>
                             )}
 
@@ -998,6 +1528,142 @@ export default function FacultiesStaffPage() {
                 }}
                 type="danger"
             />
+
+            {/* Profile Modal */}
+            {showProfileModal && profileMember && (
+                <div
+                    className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setShowProfileModal(false);
+                            setProfileMember(null);
+                        }
+                    }}
+                >
+                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                        <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-900">{profileMember.full_name}</h3>
+                                <p className="text-sm text-gray-500">{profileMember.division}</p>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    setShowProfileModal(false);
+                                    setProfileMember(null);
+                                }}
+                                className="text-gray-500 hover:text-gray-700 text-2xl"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-4 text-sm text-gray-700">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-xs text-gray-500">CLSU Email</p>
+                                    <p className="font-medium">{profileMember.clsu_email}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">CLSU2 Email</p>
+                                    <p className="font-medium">{profileMember.clsu2_email}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">Phone</p>
+                                    <p className="font-medium">{profileMember.phone || "N/A"}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">Status</p>
+                                    <p className="font-medium">{profileMember.is_active ? "Active" : "On Study Leave"}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-xs text-gray-500">PDS</p>
+                                    {profileMember.pds_url ? (
+                                        <a
+                                            href={profileMember.pds_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-blue-600 hover:text-blue-800"
+                                        >
+                                            Open PDS
+                                        </a>
+                                    ) : (
+                                        <p>N/A</p>
+                                    )}
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">CV</p>
+                                    {profileMember.cv_url ? (
+                                        <a
+                                            href={profileMember.cv_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-blue-600 hover:text-blue-800"
+                                        >
+                                            Open CV
+                                        </a>
+                                    ) : (
+                                        <p>N/A</p>
+                                    )}
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">Study Leave Document</p>
+                                    {profileMember.study_leave_doc_url ? (
+                                        <a
+                                            href={profileMember.study_leave_doc_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-blue-600 hover:text-blue-800"
+                                        >
+                                            Open Document
+                                        </a>
+                                    ) : (
+                                        <p>N/A</p>
+                                    )}
+                                </div>
+                                {activeTab === "academic" && (profileMember as AcademicEmployee).faculty_workload_url && (
+                                    <div>
+                                        <p className="text-xs text-gray-500">Faculty Workload</p>
+                                        <a
+                                            href={(profileMember as AcademicEmployee).faculty_workload_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-blue-600 hover:text-blue-800"
+                                        >
+                                            Open Workload
+                                        </a>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="border-t pt-4">
+                                <p className="text-xs text-gray-500">IDP Program / School</p>
+                                <p className="font-medium">{profileMember.idp_program || "N/A"} {profileMember.idp_school ? `- ${profileMember.idp_school}` : ""}</p>
+                                <p className="text-xs text-gray-500 mt-2">IDP Dates</p>
+                                <p className="font-medium">{formatDate(profileMember.idp_start_date)} - {formatDate(profileMember.idp_end_date)}</p>
+                                <p className="text-xs text-gray-500 mt-2">Remarks</p>
+                                <p className="font-medium">{profileMember.idp_remarks || "N/A"}</p>
+                            </div>
+
+                            <div className="border-t pt-4 grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-xs text-gray-500">Created At</p>
+                                    <p className="font-medium">{formatDate(profileMember.created_at)}</p>
+                                    <p className="text-xs text-gray-500 mt-2">Created By</p>
+                                    <p className="font-medium">{profileMember.created_by || "N/A"}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500">Last Updated</p>
+                                    <p className="font-medium">{formatDate(profileMember.updated_at)}</p>
+                                    <p className="text-xs text-gray-500 mt-2">Updated By</p>
+                                    <p className="font-medium">{profileMember.updated_by || "N/A"}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
