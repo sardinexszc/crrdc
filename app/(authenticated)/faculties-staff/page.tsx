@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
+import { signIn } from "next-auth/react";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
@@ -24,6 +25,16 @@ import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 
+type DriveFileMeta = {
+    id: string;
+    name: string;
+    mimeType: string;
+    webViewLink?: string | null;
+    webContentLink?: string | null;
+    thumbnailLink?: string | null;
+    createdTime?: string | null;
+};
+
 interface BaseEmployee {
     id: string;
     full_name: string;
@@ -31,11 +42,15 @@ interface BaseEmployee {
     clsu2_email: string;
     phone: string;
     avatar_url: string;
+    avatar_drive_meta?: DriveFileMeta | null;
     division: string;
     is_active: boolean;
     pds_url: string;
+    pds_drive_meta?: DriveFileMeta | null;
     cv_url: string;
+    cv_drive_meta?: DriveFileMeta | null;
     study_leave_doc_url: string;
+    study_leave_drive_meta?: DriveFileMeta | null;
     idp_program: string;
     idp_school: string;
     idp_start_date: string;
@@ -49,6 +64,7 @@ interface BaseEmployee {
 
 interface AcademicEmployee extends BaseEmployee {
     faculty_workload_url: string;
+    faculty_workload_drive_meta?: DriveFileMeta | null;
 }
 
 type NonAcademicEmployee = BaseEmployee;
@@ -78,6 +94,11 @@ export default function FacultiesStaffPage() {
     const [showProfileModal, setShowProfileModal] = useState(false);
     const [profileMember, setProfileMember] = useState<AcademicEmployee | NonAcademicEmployee | null>(null);
     const [importing, setImporting] = useState(false);
+    const [uploadingField, setUploadingField] = useState<"avatar" | "pds" | "cv" | "study_leave" | "workload" | null>(null);
+    const [driveReady, setDriveReady] = useState(false);
+    const [driveConnecting, setDriveConnecting] = useState(false);
+    const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email?: string; ownerEmail?: string; error?: string } | null>(null);
+    const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -94,17 +115,22 @@ export default function FacultiesStaffPage() {
         clsu2_email: "",
         phone: "",
         avatar_url: "",
+        avatar_drive_meta: null as DriveFileMeta | null,
         division: "",
         is_active: true,
         pds_url: "",
+        pds_drive_meta: null as DriveFileMeta | null,
         cv_url: "",
+        cv_drive_meta: null as DriveFileMeta | null,
         study_leave_doc_url: "",
+        study_leave_drive_meta: null as DriveFileMeta | null,
         idp_program: "",
         idp_school: "",
         idp_start_date: "",
         idp_end_date: "",
         idp_remarks: "",
         faculty_workload_url: "",
+        faculty_workload_drive_meta: null as DriveFileMeta | null,
     });
 
     const normalizeText = (value: string) => value.toLowerCase().trim();
@@ -114,13 +140,94 @@ export default function FacultiesStaffPage() {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
     };
 
-    const isValidUrl = (value: string) => {
-        if (!value.trim()) return true;
+    const MAX_DOC_BYTES = 50 * 1024 * 1024;
+    const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+    const getDriveLink = (meta: DriveFileMeta | null, field: "avatar" | "pds" | "cv" | "study_leave" | "workload") => {
+        if (!meta) return "";
+        if (field === "avatar") {
+            return meta.webContentLink || meta.thumbnailLink || meta.webViewLink || "";
+        }
+        return meta.webViewLink || meta.webContentLink || "";
+    };
+
+    const validateUpload = (field: "avatar" | "pds" | "cv" | "study_leave" | "workload", file: File) => {
+        if (field === "avatar") {
+            if (!file.type.startsWith("image/")) {
+                return "Avatar must be an image file.";
+            }
+            if (file.size > MAX_AVATAR_BYTES) {
+                return "Avatar exceeds 5MB limit.";
+            }
+            return "";
+        }
+
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        if (!isPdf) {
+            return "Only PDF files are allowed for documents.";
+        }
+        if (file.size > MAX_DOC_BYTES) {
+            return "File exceeds 50MB limit.";
+        }
+        return "";
+    };
+
+    const handleDriveUpload = async (field: "avatar" | "pds" | "cv" | "study_leave" | "workload", file: File) => {
+        if (!driveStatus?.connected) {
+            showToast("Google Drive is not connected. Connect Drive first.", "error");
+            return;
+        }
+
+        if (!driveReady) {
+            showToast("Drive is still initializing. Please try again in a moment.", "error");
+            return;
+        }
+
+        const validationError = validateUpload(field, file);
+        if (validationError) {
+            showToast(validationError, "error");
+            return;
+        }
+
+        setUploadingField(field);
         try {
-            const parsed = new URL(value.trim());
-            return parsed.protocol === "http:" || parsed.protocol === "https:";
-        } catch {
-            return false;
+            const body = new FormData();
+            body.append("field", field);
+            body.append("file", file);
+
+            const response = await fetch("/api/drive/upload", {
+                method: "POST",
+                body,
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data?.error || "Upload failed.");
+            }
+
+            const meta = data.meta as DriveFileMeta;
+            const link = getDriveLink(meta, field);
+
+            setFormData((prev) => {
+                if (field === "avatar") {
+                    return { ...prev, avatar_url: link, avatar_drive_meta: meta };
+                }
+                if (field === "pds") {
+                    return { ...prev, pds_url: link, pds_drive_meta: meta };
+                }
+                if (field === "cv") {
+                    return { ...prev, cv_url: link, cv_drive_meta: meta };
+                }
+                if (field === "study_leave") {
+                    return { ...prev, study_leave_doc_url: link, study_leave_drive_meta: meta };
+                }
+                return { ...prev, faculty_workload_url: link, faculty_workload_drive_meta: meta };
+            });
+
+            showToast("File uploaded successfully.", "success");
+        } catch (error: any) {
+            showToast(error?.message || "Upload failed.", "error");
+        } finally {
+            setUploadingField(null);
         }
     };
 
@@ -303,6 +410,65 @@ export default function FacultiesStaffPage() {
     }, []);
 
     useEffect(() => {
+        const loadUserEmail = async () => {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                setUserEmail(user?.email || null);
+            } catch (error) {
+                console.error("Error fetching user:", error);
+            }
+        };
+
+        loadUserEmail();
+    }, []);
+
+    useEffect(() => {
+        const loadDriveStatus = async () => {
+            try {
+                const response = await fetch("/api/drive/status");
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data?.error || "Unable to check Drive status.");
+                }
+                setDriveStatus({
+                    connected: Boolean(data.connected),
+                    email: data.email,
+                    ownerEmail: data.ownerEmail,
+                    error: data.error,
+                });
+                setDriveConnecting(false);
+            } catch (error: any) {
+                setDriveStatus({ connected: false, error: error?.message || "Unable to check Drive status." });
+                setDriveConnecting(false);
+            }
+        };
+
+        loadDriveStatus();
+    }, []);
+
+    useEffect(() => {
+        const initDrive = async () => {
+            if (!driveStatus?.connected) {
+                setDriveReady(false);
+                return;
+            }
+            try {
+                const response = await fetch("/api/drive/init", { method: "POST" });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data?.error || "Drive initialization failed.");
+                }
+                setDriveReady(true);
+            } catch (error: any) {
+                console.error("Drive init error:", error);
+                showToast(error?.message || "Unable to initialize Drive storage.", "error");
+            }
+        };
+
+        initDrive();
+    }, [driveStatus?.connected, showToast]);
+
+    useEffect(() => {
         filterEmployees();
     }, [filterEmployees]);
 
@@ -380,20 +546,6 @@ export default function FacultiesStaffPage() {
             return;
         }
 
-        const urlFields = [
-            { label: "Avatar URL", value: formData.avatar_url },
-            { label: "PDS URL", value: formData.pds_url },
-            { label: "CV URL", value: formData.cv_url },
-            { label: "Study Leave Document URL", value: formData.study_leave_doc_url },
-            { label: "Faculty Workload URL", value: formData.faculty_workload_url },
-        ];
-
-        const invalidUrl = urlFields.find((field) => !isValidUrl(field.value));
-        if (invalidUrl) {
-            showToast(`Invalid URL detected: ${invalidUrl.label}`, "error");
-            return;
-        }
-
         try {
             // Check if user is authenticated
             const { data: { user } } = await supabase.auth.getUser();
@@ -424,11 +576,15 @@ export default function FacultiesStaffPage() {
                     clsu2_email: formData.clsu2_email.trim(),
                     phone: formData.phone.trim(),
                     avatar_url: formData.avatar_url.trim(),
+                    avatar_drive_meta: formData.avatar_drive_meta,
                     division: formData.division.trim(),
                     is_active: formData.is_active,
                     pds_url: formData.pds_url.trim(),
+                    pds_drive_meta: formData.pds_drive_meta,
                     cv_url: formData.cv_url.trim(),
+                    cv_drive_meta: formData.cv_drive_meta,
                     study_leave_doc_url: formData.study_leave_doc_url.trim(),
+                    study_leave_drive_meta: formData.study_leave_drive_meta,
                     idp_program: formData.idp_program.trim(),
                     idp_school: formData.idp_school.trim(),
                     idp_start_date: formData.idp_start_date || null,
@@ -437,7 +593,10 @@ export default function FacultiesStaffPage() {
                     updated_at: new Date().toISOString(),
                     updated_by: userIdentifier,
                     ...(activeTab === "academic"
-                        ? { faculty_workload_url: formData.faculty_workload_url.trim() }
+                        ? {
+                            faculty_workload_url: formData.faculty_workload_url.trim(),
+                            faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
+                        }
                         : {}),
                 };
 
@@ -456,11 +615,15 @@ export default function FacultiesStaffPage() {
                     clsu2_email: formData.clsu2_email.trim(),
                     phone: formData.phone.trim(),
                     avatar_url: formData.avatar_url.trim(),
+                    avatar_drive_meta: formData.avatar_drive_meta,
                     division: formData.division.trim(),
                     is_active: formData.is_active,
                     pds_url: formData.pds_url.trim(),
+                    pds_drive_meta: formData.pds_drive_meta,
                     cv_url: formData.cv_url.trim(),
+                    cv_drive_meta: formData.cv_drive_meta,
                     study_leave_doc_url: formData.study_leave_doc_url.trim(),
+                    study_leave_drive_meta: formData.study_leave_drive_meta,
                     idp_program: formData.idp_program.trim(),
                     idp_school: formData.idp_school.trim(),
                     idp_start_date: formData.idp_start_date || null,
@@ -470,7 +633,10 @@ export default function FacultiesStaffPage() {
                     updated_by: userIdentifier,
                     updated_at: new Date().toISOString(),
                     ...(activeTab === "academic"
-                        ? { faculty_workload_url: formData.faculty_workload_url.trim() }
+                        ? {
+                            faculty_workload_url: formData.faculty_workload_url.trim(),
+                            faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
+                        }
                         : {}),
                 };
 
@@ -546,17 +712,22 @@ export default function FacultiesStaffPage() {
                 clsu2_email: member.clsu2_email || "",
                 phone: member.phone || "",
                 avatar_url: member.avatar_url || "",
+                avatar_drive_meta: member.avatar_drive_meta || null,
                 division: member.division || "",
                 is_active: member.is_active ?? true,
                 pds_url: member.pds_url || "",
+                pds_drive_meta: member.pds_drive_meta || null,
                 cv_url: member.cv_url || "",
+                cv_drive_meta: member.cv_drive_meta || null,
                 study_leave_doc_url: member.study_leave_doc_url || "",
+                study_leave_drive_meta: member.study_leave_drive_meta || null,
                 idp_program: member.idp_program || "",
                 idp_school: member.idp_school || "",
                 idp_start_date: member.idp_start_date || "",
                 idp_end_date: member.idp_end_date || "",
                 idp_remarks: member.idp_remarks || "",
                 faculty_workload_url: "faculty_workload_url" in member ? member.faculty_workload_url || "" : "",
+                faculty_workload_drive_meta: "faculty_workload_drive_meta" in member ? member.faculty_workload_drive_meta || null : null,
             });
         } else {
             setEditingMember(null);
@@ -566,17 +737,22 @@ export default function FacultiesStaffPage() {
                 clsu2_email: "",
                 phone: "",
                 avatar_url: "",
+                avatar_drive_meta: null,
                 division: "",
                 is_active: true,
                 pds_url: "",
+                pds_drive_meta: null,
                 cv_url: "",
+                cv_drive_meta: null,
                 study_leave_doc_url: "",
+                study_leave_drive_meta: null,
                 idp_program: "",
                 idp_school: "",
                 idp_start_date: "",
                 idp_end_date: "",
                 idp_remarks: "",
                 faculty_workload_url: "",
+                faculty_workload_drive_meta: null,
             });
         }
         setShowModal(true);
@@ -739,12 +915,6 @@ export default function FacultiesStaffPage() {
         URL.revokeObjectURL(url);
     };
 
-    const avatarUrlInvalid = formData.avatar_url && !isValidUrl(formData.avatar_url);
-    const pdsUrlInvalid = formData.pds_url && !isValidUrl(formData.pds_url);
-    const cvUrlInvalid = formData.cv_url && !isValidUrl(formData.cv_url);
-    const studyLeaveUrlInvalid = formData.study_leave_doc_url && !isValidUrl(formData.study_leave_doc_url);
-    const workloadUrlInvalid = formData.faculty_workload_url && !isValidUrl(formData.faculty_workload_url);
-
     const handleExport = (format: "excel" | "pdf") => {
         const dataToExport = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
         const exportCount = dataToExport.length;
@@ -772,6 +942,26 @@ export default function FacultiesStaffPage() {
         } catch (error) {
             console.error("Export error:", error);
             showToast("Error exporting employees", "error");
+        }
+    };
+
+    const isAdminEmail = Boolean(userEmail && userEmail.toLowerCase().endsWith("@clsu.edu.ph"));
+    const canConnectDrive = isAdminEmail && !driveConnecting;
+
+    const handleConnectDrive = async () => {
+        if (!isAdminEmail) {
+            showToast("Only @clsu.edu.ph accounts can connect Google Drive.", "error");
+            return;
+        }
+
+        setDriveConnecting(true);
+        try {
+            await signIn("google", {
+                callbackUrl: "/faculties-staff?drive=connected",
+            });
+        } catch (error: any) {
+            showToast(error?.message || "Unable to start Google Drive connection.", "error");
+            setDriveConnecting(false);
         }
     };
 
@@ -808,6 +998,20 @@ export default function FacultiesStaffPage() {
                             <p className="text-gray-600">Manage academic and non-academic employees</p>
                         </div>
                         <div className="flex gap-2">
+                            {driveStatus?.connected ? (
+                                <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
+                                    <span className="font-medium">Drive connected</span>
+                                    <span className="text-xs">{driveStatus.email || driveStatus.ownerEmail}</span>
+                                </div>
+                            ) : (
+                                <button
+                                    onClick={handleConnectDrive}
+                                    disabled={!canConnectDrive}
+                                    className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
+                                >
+                                    {driveConnecting ? "Connecting..." : "Connect Google Drive"}
+                                </button>
+                            )}
                             <div>
                                 <input
                                     ref={importInputRef}
@@ -1359,69 +1563,149 @@ export default function FacultiesStaffPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Avatar URL
+                                        Avatar Upload
                                     </label>
                                     <input
-                                        type="url"
-                                        value={formData.avatar_url}
-                                        onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${avatarUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        type="file"
+                                        accept="image/*"
+                                        disabled={uploadingField === "avatar"}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleDriveUpload("avatar", file);
+                                            }
+                                        }}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
-                                    {avatarUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
+                                    <p className="text-xs text-gray-500 mt-1">Images only, up to 5MB.</p>
+                                    {formData.avatar_url && (
+                                        <a
+                                            href={formData.avatar_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs text-blue-600 hover:text-blue-800"
+                                        >
+                                            View current avatar
+                                        </a>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        PDS URL
+                                        PDS Upload (PDF)
                                     </label>
                                     <input
-                                        type="url"
-                                        value={formData.pds_url}
-                                        onChange={(e) => setFormData({ ...formData, pds_url: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${pdsUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                        disabled={uploadingField === "pds"}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleDriveUpload("pds", file);
+                                            }
+                                        }}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
-                                    {pdsUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
+                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    {formData.pds_url && (
+                                        <a
+                                            href={formData.pds_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs text-blue-600 hover:text-blue-800"
+                                        >
+                                            View current PDS
+                                        </a>
+                                    )}
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Curriculum Vitae URL
+                                        Curriculum Vitae Upload (PDF)
                                     </label>
                                     <input
-                                        type="url"
-                                        value={formData.cv_url}
-                                        onChange={(e) => setFormData({ ...formData, cv_url: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${cvUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                        disabled={uploadingField === "cv"}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleDriveUpload("cv", file);
+                                            }
+                                        }}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
-                                    {cvUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
+                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    {formData.cv_url && (
+                                        <a
+                                            href={formData.cv_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs text-blue-600 hover:text-blue-800"
+                                        >
+                                            View current CV
+                                        </a>
+                                    )}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Study Leave Document URL
+                                        Study Leave Document Upload (PDF)
                                     </label>
                                     <input
-                                        type="url"
-                                        value={formData.study_leave_doc_url}
-                                        onChange={(e) => setFormData({ ...formData, study_leave_doc_url: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${studyLeaveUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                        disabled={uploadingField === "study_leave"}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleDriveUpload("study_leave", file);
+                                            }
+                                        }}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
-                                    {studyLeaveUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
+                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    {formData.study_leave_doc_url && (
+                                        <a
+                                            href={formData.study_leave_doc_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs text-blue-600 hover:text-blue-800"
+                                        >
+                                            View current study leave document
+                                        </a>
+                                    )}
                                 </div>
                             </div>
 
                             {activeTab === "academic" && (
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Faculty Workload PDF URL
+                                        Faculty Workload Upload (PDF)
                                     </label>
                                     <input
-                                        type="url"
-                                        value={formData.faculty_workload_url}
-                                        onChange={(e) => setFormData({ ...formData, faculty_workload_url: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${workloadUrlInvalid ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                        disabled={uploadingField === "workload"}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleDriveUpload("workload", file);
+                                            }
+                                        }}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     />
-                                    {workloadUrlInvalid && <p className="text-xs text-red-500 mt-1">Enter a valid URL.</p>}
+                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    {formData.faculty_workload_url && (
+                                        <a
+                                            href={formData.faculty_workload_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs text-blue-600 hover:text-blue-800"
+                                        >
+                                            View current workload
+                                        </a>
+                                    )}
                                 </div>
                             )}
 
@@ -1493,9 +1777,10 @@ export default function FacultiesStaffPage() {
                             <div className="flex gap-4 pt-4">
                                 <button
                                     type="submit"
-                                    className="flex-1 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all"
+                                    disabled={uploadingField !== null}
+                                    className="flex-1 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-60"
                                 >
-                                    {editingMember ? "Update Member" : "Add Member"}
+                                    {uploadingField ? "Uploading..." : editingMember ? "Update Member" : "Add Member"}
                                 </button>
                                 <button
                                     type="button"
