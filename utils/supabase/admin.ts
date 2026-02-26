@@ -14,7 +14,7 @@ export const supabaseAdmin = (() => {
           );
         },
       }
-    );
+    ) as ReturnType<typeof createClient>;
   }
 
   return createClient(supabaseUrl, supabaseServiceRoleKey, {
