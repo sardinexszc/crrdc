@@ -76,6 +76,9 @@ export default function ProjectManagementPage() {
   const [viewingProject, setViewingProject] = useState<Project | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [duplicateCount, setDuplicateCount] = useState(0);
+  const [staffNames, setStaffNames] = useState<string[]>([]);
+  const [leaderMatches, setLeaderMatches] = useState<string[]>([]);
+  const [staffMatches, setStaffMatches] = useState<Record<number, string[]>>({});
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -98,6 +101,14 @@ export default function ProjectManagementPage() {
   const terminalReportStatuses = ["submitted", "not submitted", "in writing"];
   const ipStatuses = ["submitted application", "on review", "granted"];
   const ipCategories = ["copyright", "UM", "trademark", "patent", "Industrial Design"];
+
+  const getNameMatches = (value: string) => {
+    const term = value.trim().toLowerCase();
+    if (!term) return [] as string[];
+    return staffNames
+      .filter((name) => name.toLowerCase().includes(term))
+      .slice(0, 8);
+  };
 
   const fetchProjects = useCallback(async () => {
     try {
@@ -122,6 +133,33 @@ export default function ProjectManagementPage() {
   useEffect(() => {
     fetchProjects();
   }, [fetchProjects]);
+
+  useEffect(() => {
+    const fetchStaffNames = async () => {
+      try {
+        const [academic, nonAcademic] = await Promise.all([
+          supabase.from("academic_employees").select("full_name").order("full_name", { ascending: true }),
+          supabase.from("non_academic_employees").select("full_name").order("full_name", { ascending: true }),
+        ]);
+
+        if (academic.error) throw academic.error;
+        if (nonAcademic.error) throw nonAcademic.error;
+
+        const combined = [...(academic.data || []), ...(nonAcademic.data || [])]
+          .map((row) => row.full_name?.trim())
+          .filter((name): name is string => Boolean(name));
+
+        const uniqueNames = Array.from(new Set(combined)).sort((a, b) => a.localeCompare(b));
+        setStaffNames(uniqueNames);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+        console.error("Error fetching staff names:", errorMessage);
+        showToast(`Error fetching staff names: ${errorMessage}`, "error");
+      }
+    };
+
+    fetchStaffNames();
+  }, [showToast]);
 
   // Handle save (create/update)
   const handleSave = async () => {
@@ -749,15 +787,39 @@ export default function ProjectManagementPage() {
 
               {/* Row 2: Leader and Project Status */}
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Project Leader *</label>
                   <input
                     type="text"
                     value={formData.project_leader}
-                    onChange={(e) => setFormData({ ...formData, project_leader: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFormData({ ...formData, project_leader: value });
+                      setLeaderMatches(getNameMatches(value));
+                    }}
+                    onFocus={(e) => setLeaderMatches(getNameMatches(e.target.value))}
+                    onBlur={() => setTimeout(() => setLeaderMatches([]), 150)}
                     className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Name of project leader"
                   />
+                  {leaderMatches.length > 0 && (
+                    <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                      {leaderMatches.map((name) => (
+                        <button
+                          type="button"
+                          key={name}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setFormData({ ...formData, project_leader: name });
+                            setLeaderMatches([]);
+                          }}
+                          className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Project Status *</label>
@@ -781,18 +843,55 @@ export default function ProjectManagementPage() {
                 <div className="space-y-3">
                   {formData.project_staff.map((staff, index) => (
                     <div key={index} className="flex gap-2 items-end">
-                      <div className="flex-1">
+                      <div className="flex-1 relative">
                         <input
                           type="text"
                           value={staff.name}
                           onChange={(e) => {
+                            const value = e.target.value;
                             const newStaff = [...formData.project_staff];
-                            newStaff[index].name = e.target.value;
+                            newStaff[index].name = value;
                             setFormData({ ...formData, project_staff: newStaff });
+                            setStaffMatches((prev) => ({ ...prev, [index]: getNameMatches(value) }));
                           }}
+                          onFocus={(e) =>
+                            setStaffMatches((prev) => ({
+                              ...prev,
+                              [index]: getNameMatches(e.target.value),
+                            }))
+                          }
+                          onBlur={() =>
+                            setTimeout(() =>
+                              setStaffMatches((prev) => ({
+                                ...prev,
+                                [index]: [],
+                              })),
+                              150
+                            )
+                          }
                           className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
                           placeholder="Staff name"
                         />
+                        {staffMatches[index]?.length ? (
+                          <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                            {staffMatches[index].map((name) => (
+                              <button
+                                type="button"
+                                key={`${index}-${name}`}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  const newStaff = [...formData.project_staff];
+                                  newStaff[index].name = name;
+                                  setFormData({ ...formData, project_staff: newStaff });
+                                  setStaffMatches((prev) => ({ ...prev, [index]: [] }));
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                       <div className="flex-1">
                         <input
