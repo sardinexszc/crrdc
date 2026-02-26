@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Users } from "lucide-react";
+import { FileText, FolderOpen, Users, AlertTriangle, TrendingUp } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -45,6 +45,7 @@ interface FacultyStats {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const [activeModule, setActiveModule] = useState<"documents" | "staff" | "projects">("documents");
   const [documentStats, setDocumentStats] = useState<DocumentStats>({
     totalDocuments: 0,
     isoDocuments: 0,
@@ -214,15 +215,92 @@ export default function DashboardPage() {
     );
   }
 
-  const StatCard = ({ title, value, icon: Icon }: { title: string; value: number; icon: any }) => (
-    <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-gray-600 font-medium">{title}</p>
-        <Icon className="w-5 h-5 text-blue-500" />
+  const pendingActions =
+    documentStats.pendingDocuments +
+    projectStats.inWritingProjects +
+    projectStats.ipOnReview;
+
+  const KpiCard = ({
+    title,
+    value,
+    icon: Icon,
+    trend,
+  }: {
+    title: string;
+    value: number;
+    icon: any;
+    trend?: string;
+  }) => (
+    <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold">{title}</p>
+          <p className="mt-2 text-3xl font-bold text-gray-900">{value}</p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-100 px-2 py-1 rounded-full">
+          <Icon className="w-4 h-4" />
+          <span>{trend || "Stable"}</span>
+        </div>
       </div>
-      <p className="text-3xl font-bold text-gray-900">{value}</p>
     </div>
   );
+
+  const MiniBar = ({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) => {
+    const width = max > 0 ? Math.round((value / max) * 100) : 0;
+    return (
+      <div className="flex items-center gap-3">
+        <span className="w-24 text-xs text-gray-500">{label}</span>
+        <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+          <div className={`h-full ${tone}`} style={{ width: `${width}%` }} />
+        </div>
+        <span className="w-10 text-xs text-gray-600 text-right">{value}</span>
+      </div>
+    );
+  };
+
+  const Donut = ({
+    title,
+    segments,
+  }: {
+    title: string;
+    segments: Array<{ label: string; value: number; color: string }>;
+  }) => {
+    const total = segments.reduce((sum, item) => sum + item.value, 0) || 1;
+    const stops = segments.reduce<number[]>((acc, item, index) => {
+      const prev = acc[index - 1] || 0;
+      acc.push(prev + (item.value / total) * 100);
+      return acc;
+    }, []);
+
+    const gradient = segments
+      .map((segment, index) => {
+        const start = index === 0 ? 0 : stops[index - 1];
+        const end = stops[index];
+        return `${segment.color} ${start}% ${end}%`;
+      })
+      .join(", ");
+
+    return (
+      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+        <p className="text-sm font-semibold text-gray-800 mb-3">{title}</p>
+        <div className="flex items-center gap-4">
+          <div
+            className="w-16 h-16 rounded-full"
+            style={{ background: `conic-gradient(${gradient})` }}
+          />
+          <div className="space-y-1">
+            {segments.map((segment) => (
+              <div key={segment.label} className="flex items-center gap-2 text-xs text-gray-600">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: segment.color }} />
+                <span className="w-20">{segment.label}</span>
+                <span className="font-semibold text-gray-800">{segment.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -232,145 +310,210 @@ export default function DashboardPage() {
         <Header />
 
         <main className="flex-1 overflow-y-auto p-6">
-          {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard</h1>
-            <p className="text-gray-600">Overview of documents and projects</p>
+            <p className="text-gray-600">Quick insights and focused module views</p>
           </div>
 
-          {/* Document Statistics */}
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <FileText className="w-6 h-6 text-blue-500" />
-              Document Statistics
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <StatCard title="Total Documents" value={documentStats.totalDocuments} icon={FileText} />
-              <StatCard title="ISO Documents" value={documentStats.isoDocuments} icon={FileText} />
-              <StatCard title="Procurement - In" value={documentStats.procurementIn} icon={FileText} />
-              <StatCard title="Procurement - Out" value={documentStats.procurementOut} icon={FileText} />
+          <div className="grid grid-cols-1 xl:grid-cols-[2fr,1fr] gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <KpiCard title="Total Documents" value={documentStats.totalDocuments} icon={FileText} trend="Updated" />
+              <KpiCard title="Active Employees" value={facultyStats.activeEmployees} icon={Users} trend="Stable" />
+              <KpiCard title="Active Projects" value={projectStats.totalProjects} icon={FolderOpen} trend="Running" />
+              <KpiCard title="Pending Actions" value={pendingActions} icon={AlertTriangle} trend="Needs review" />
             </div>
 
-            <div className="bg-white rounded-lg shadow p-6 mb-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">Document Status Breakdown</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="text-center p-4 bg-yellow-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Pending</p>
-                  <p className="text-3xl font-bold text-yellow-600">{documentStats.pendingDocuments}</p>
-                </div>
-                <div className="text-center p-4 bg-green-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Approved</p>
-                  <p className="text-3xl font-bold text-green-600">{documentStats.approvedDocuments}</p>
-                </div>
-                <div className="text-center p-4 bg-gray-100 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Archived</p>
-                  <p className="text-3xl font-bold text-gray-600">{documentStats.archivedDocuments}</p>
-                </div>
+            <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-semibold text-gray-900">Needs Attention</h2>
+                <span className="text-xs text-gray-500">Top priorities</span>
+              </div>
+              <div className="space-y-4">
+                <button
+                  onClick={() => router.push("/document-management")}
+                  className="w-full text-left p-3 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50 transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Pending documents</p>
+                      <p className="text-xs text-gray-500">Awaiting review</p>
+                    </div>
+                    <span className="text-sm font-bold text-green-700">{documentStats.pendingDocuments}</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => router.push("/project-management")}
+                  className="w-full text-left p-3 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50 transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Projects in writing</p>
+                      <p className="text-xs text-gray-500">Drafts awaiting submission</p>
+                    </div>
+                    <span className="text-sm font-bold text-green-700">{projectStats.inWritingProjects}</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => router.push("/project-management")}
+                  className="w-full text-left p-3 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50 transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">IP reviews</p>
+                      <p className="text-xs text-gray-500">On review status</p>
+                    </div>
+                    <span className="text-sm font-bold text-green-700">{projectStats.ipOnReview}</span>
+                  </div>
+                </button>
               </div>
             </div>
           </div>
 
-          {/* Faculty & Staff Statistics */}
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <Users className="w-6 h-6 text-green-600" />
-              Faculty & Staff Statistics
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <StatCard title="Total Employees" value={facultyStats.totalEmployees} icon={Users} />
-              <StatCard title="Active Employees" value={facultyStats.activeEmployees} icon={Users} />
-              <StatCard title="On Study Leave" value={facultyStats.onStudyLeave} icon={Users} />
+          <div className="bg-white rounded-xl border border-gray-200 p-2 shadow-sm mb-6">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "documents", label: "Documents" },
+                { id: "staff", label: "Faculty & Staff" },
+                { id: "projects", label: "Projects" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveModule(tab.id as typeof activeModule)}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+                    activeModule === tab.id
+                      ? "bg-[#1e6508] text-white"
+                      : "text-gray-600 hover:bg-gray-100"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Project Statistics */}
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <FolderOpen className="w-6 h-6 text-purple-500" />
-              Project Statistics
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <StatCard title="Total Projects" value={projectStats.totalProjects} icon={FolderOpen} />
-              <StatCard title="Internally Funded" value={projectStats.internallyFunded} icon={FolderOpen} />
-              <StatCard title="Externally Funded" value={projectStats.externallyFunded} icon={FolderOpen} />
-            </div>
-
-            {/* Project Status */}
-            <div className="bg-white rounded-lg shadow p-6 mb-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">Project Status Breakdown</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="text-center p-4 bg-green-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Completed</p>
-                  <p className="text-2xl font-bold text-green-600">{projectStats.completedProjects}</p>
+          {activeModule === "documents" && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+              <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Document Overview</h3>
+                  <button
+                    onClick={() => router.push("/document-management")}
+                    className="text-sm text-[#1e6508] hover:text-[#154a06] font-semibold"
+                  >
+                    View details
+                  </button>
                 </div>
-                <div className="text-center p-4 bg-blue-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Submitted</p>
-                  <p className="text-2xl font-bold text-blue-600">{projectStats.submittedProjects}</p>
+                <div className="space-y-3">
+                  <MiniBar label="Pending" value={documentStats.pendingDocuments} max={documentStats.totalDocuments} tone="bg-amber-400" />
+                  <MiniBar label="Approved" value={documentStats.approvedDocuments} max={documentStats.totalDocuments} tone="bg-green-500" />
+                  <MiniBar label="Archived" value={documentStats.archivedDocuments} max={documentStats.totalDocuments} tone="bg-gray-400" />
                 </div>
-                <div className="text-center p-4 bg-yellow-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">In Writing</p>
-                  <p className="text-2xl font-bold text-yellow-600">{projectStats.inWritingProjects}</p>
-                </div>
-                <div className="text-center p-4 bg-orange-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Deferred</p>
-                  <p className="text-2xl font-bold text-orange-600">{projectStats.deferredProjects}</p>
-                </div>
-                <div className="text-center p-4 bg-red-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Cancelled</p>
-                  <p className="text-2xl font-bold text-red-600">{projectStats.cancelledProjects}</p>
+                <div className="mt-6 grid grid-cols-2 gap-4">
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">ISO Documents</p>
+                    <p className="text-xl font-semibold text-gray-900">{documentStats.isoDocuments}</p>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Procurement</p>
+                    <p className="text-xl font-semibold text-gray-900">{documentStats.procurementIn + documentStats.procurementOut}</p>
+                  </div>
                 </div>
               </div>
+              <Donut
+                title="Document Status"
+                segments={[
+                  { label: "Pending", value: documentStats.pendingDocuments, color: "#F59E0B" },
+                  { label: "Approved", value: documentStats.approvedDocuments, color: "#22C55E" },
+                  { label: "Archived", value: documentStats.archivedDocuments, color: "#9CA3AF" },
+                ]}
+              />
             </div>
+          )}
 
-            {/* IP Status */}
-            <div className="bg-white rounded-lg shadow p-6 mb-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">IP Status</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="text-center p-4 bg-gray-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Submitted Application</p>
-                  <p className="text-3xl font-bold text-gray-600">{projectStats.ipSubmitted}</p>
+          {activeModule === "staff" && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+              <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Faculty & Staff Snapshot</h3>
+                  <button
+                    onClick={() => router.push("/faculties-staff")}
+                    className="text-sm text-[#1e6508] hover:text-[#154a06] font-semibold"
+                  >
+                    View details
+                  </button>
                 </div>
-                <div className="text-center p-4 bg-yellow-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">On Review</p>
-                  <p className="text-3xl font-bold text-yellow-600">{projectStats.ipOnReview}</p>
-                </div>
-                <div className="text-center p-4 bg-green-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Granted</p>
-                  <p className="text-3xl font-bold text-green-600">{projectStats.ipGranted}</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Total Employees</p>
+                    <p className="text-2xl font-semibold text-gray-900">{facultyStats.totalEmployees}</p>
+                  </div>
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Active</p>
+                    <p className="text-2xl font-semibold text-gray-900">{facultyStats.activeEmployees}</p>
+                  </div>
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">On Study Leave</p>
+                    <p className="text-2xl font-semibold text-gray-900">{facultyStats.onStudyLeave}</p>
+                  </div>
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Active Ratio</p>
+                    <p className="text-2xl font-semibold text-gray-900">
+                      {facultyStats.totalEmployees > 0
+                        ? Math.round((facultyStats.activeEmployees / facultyStats.totalEmployees) * 100)
+                        : 0}%
+                    </p>
+                  </div>
                 </div>
               </div>
+              <Donut
+                title="Staff Status"
+                segments={[
+                  { label: "Active", value: facultyStats.activeEmployees, color: "#22C55E" },
+                  { label: "Study Leave", value: facultyStats.onStudyLeave, color: "#F59E0B" },
+                ]}
+              />
             </div>
+          )}
 
-            {/* IP Categories */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">IP Categories</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="text-center p-4 bg-purple-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Patent</p>
-                  <p className="text-2xl font-bold text-purple-600">{projectStats.patentsCount}</p>
+          {activeModule === "projects" && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+              <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Project Health</h3>
+                  <button
+                    onClick={() => router.push("/project-management")}
+                    className="text-sm text-[#1e6508] hover:text-[#154a06] font-semibold"
+                  >
+                    View details
+                  </button>
                 </div>
-                <div className="text-center p-4 bg-indigo-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">UM</p>
-                  <p className="text-2xl font-bold text-indigo-600">{projectStats.umCount}</p>
+                <div className="space-y-3">
+                  <MiniBar label="Completed" value={projectStats.completedProjects} max={projectStats.totalProjects} tone="bg-green-500" />
+                  <MiniBar label="Submitted" value={projectStats.submittedProjects} max={projectStats.totalProjects} tone="bg-blue-500" />
+                  <MiniBar label="In Writing" value={projectStats.inWritingProjects} max={projectStats.totalProjects} tone="bg-amber-400" />
+                  <MiniBar label="Deferred" value={projectStats.deferredProjects} max={projectStats.totalProjects} tone="bg-orange-400" />
                 </div>
-                <div className="text-center p-4 bg-pink-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Trademark</p>
-                  <p className="text-2xl font-bold text-pink-600">{projectStats.trademarkCount}</p>
-                </div>
-                <div className="text-center p-4 bg-cyan-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Copyright</p>
-                  <p className="text-2xl font-bold text-cyan-600">{projectStats.copyrightCount}</p>
-                </div>
-                <div className="text-center p-4 bg-teal-50 rounded-lg">
-                  <p className="text-xs text-gray-600 mb-2">Industrial Design</p>
-                  <p className="text-2xl font-bold text-teal-600">{projectStats.industrialDesignCount}</p>
+                <div className="mt-6 grid grid-cols-2 gap-4">
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Internally Funded</p>
+                    <p className="text-xl font-semibold text-gray-900">{projectStats.internallyFunded}</p>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Externally Funded</p>
+                    <p className="text-xl font-semibold text-gray-900">{projectStats.externallyFunded}</p>
+                  </div>
                 </div>
               </div>
+              <Donut
+                title="IP Status"
+                segments={[
+                  { label: "Submitted", value: projectStats.ipSubmitted, color: "#94A3B8" },
+                  { label: "On Review", value: projectStats.ipOnReview, color: "#F59E0B" },
+                  { label: "Granted", value: projectStats.ipGranted, color: "#22C55E" },
+                ]}
+              />
             </div>
-          </div>
+          )}
         </main>
         <Footer />
       </div>
