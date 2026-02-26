@@ -1,11 +1,8 @@
 import { google } from "googleapis";
 import { Readable } from "stream";
-import { promises as fs } from "fs";
-import path from "path";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
 const SETTINGS_KEY = "drive_storage";
-const DEFAULT_TOKEN_PATH = path.join(process.cwd(), ".secrets", "drive-token.json");
 
 export type DriveFileMeta = {
   id: string;
@@ -34,25 +31,47 @@ type DriveToken = {
   expires_at?: number;
 };
 
-const getTokenPath = () => process.env.GOOGLE_DRIVE_TOKEN_PATH || DEFAULT_TOKEN_PATH;
-
 export const readDriveToken = async () => {
-  const tokenPath = getTokenPath();
-  try {
-    const raw = await fs.readFile(tokenPath, "utf-8");
-    return JSON.parse(raw) as DriveToken;
-  } catch (error: any) {
-    if (error?.code === "ENOENT") {
-      throw new Error("Google Drive is not connected. Please connect Drive first.");
-    }
-    throw new Error("Failed to read Google Drive token.");
+  const { data, error } = await supabaseAdmin
+    .from("app_settings")
+    .select("drive_token_email, drive_refresh_token, drive_access_token, drive_token_expires_at")
+    .eq("settings_key", SETTINGS_KEY)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
   }
+
+  if (!data?.drive_refresh_token || !data?.drive_token_email) {
+    throw new Error("Google Drive is not connected. Please connect Drive first.");
+  }
+
+  return {
+    email: data.drive_token_email,
+    refresh_token: data.drive_refresh_token,
+    access_token: data.drive_access_token || undefined,
+    expires_at: data.drive_token_expires_at ? Number(data.drive_token_expires_at) : undefined,
+  } as DriveToken;
 };
 
 export const saveDriveToken = async (token: DriveToken) => {
-  const tokenPath = getTokenPath();
-  await fs.mkdir(path.dirname(tokenPath), { recursive: true });
-  await fs.writeFile(tokenPath, JSON.stringify(token, null, 2), "utf-8");
+  const { error } = await supabaseAdmin
+    .from("app_settings")
+    .upsert(
+      {
+        settings_key: SETTINGS_KEY,
+        drive_token_email: token.email,
+        drive_refresh_token: token.refresh_token,
+        drive_access_token: token.access_token || null,
+        drive_token_expires_at: token.expires_at || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "settings_key" }
+    );
+
+  if (error) {
+    throw error;
+  }
 };
 
 export const getDriveOwnerEmail = () => process.env.GOOGLE_DRIVE_OWNER_EMAIL || "";
@@ -119,7 +138,7 @@ const createFolder = async (drive: Awaited<ReturnType<typeof getDriveClient>>, n
 const fetchDriveSettings = async () => {
   const { data, error } = await supabaseAdmin
     .from("app_settings")
-    .select("settings_key, drive_root_folder_id, drive_root_folder_name, drive_avatars_folder_id, drive_pds_folder_id, drive_cv_folder_id, drive_study_leave_folder_id, drive_workload_folder_id")
+    .select("settings_key, drive_root_folder_id, drive_root_folder_name, drive_avatars_folder_id, drive_pds_folder_id, drive_cv_folder_id, drive_study_leave_folder_id, drive_workload_folder_id, drive_token_email, drive_refresh_token")
     .eq("settings_key", SETTINGS_KEY)
     .maybeSingle();
 

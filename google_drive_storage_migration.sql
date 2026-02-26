@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
   drive_cv_folder_id text,
   drive_study_leave_folder_id text,
   drive_workload_folder_id text,
+  drive_token_email text,
+  drive_refresh_token text,
+  drive_access_token text,
+  drive_token_expires_at bigint,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT app_settings_pkey PRIMARY KEY (id)
