@@ -174,26 +174,36 @@ const persistDriveSettings = async (folders: DriveFolderIds) => {
 
 export const ensureDriveFolders = async () => {
   const existing = await fetchDriveSettings();
-  if (
+  const drive = await getDriveClient();
+  const hasFolders = Boolean(
     existing?.drive_root_folder_id &&
     existing?.drive_avatars_folder_id &&
     existing?.drive_pds_folder_id &&
     existing?.drive_cv_folder_id &&
     existing?.drive_study_leave_folder_id &&
     existing?.drive_workload_folder_id
-  ) {
-    return {
-      root: existing.drive_root_folder_id,
-      rootName: existing.drive_root_folder_name || "",
-      avatars: existing.drive_avatars_folder_id,
-      pds: existing.drive_pds_folder_id,
-      cv: existing.drive_cv_folder_id,
-      studyLeave: existing.drive_study_leave_folder_id,
-      workload: existing.drive_workload_folder_id,
-    } satisfies DriveFolderIds;
-  }
+  );
 
-  const drive = await getDriveClient();
+  if (hasFolders) {
+    try {
+      await drive.files.get({
+        fileId: existing!.drive_root_folder_id,
+        fields: "id",
+      });
+
+      return {
+        root: existing!.drive_root_folder_id,
+        rootName: existing!.drive_root_folder_name || "",
+        avatars: existing!.drive_avatars_folder_id,
+        pds: existing!.drive_pds_folder_id,
+        cv: existing!.drive_cv_folder_id,
+        studyLeave: existing!.drive_study_leave_folder_id,
+        workload: existing!.drive_workload_folder_id,
+      } satisfies DriveFolderIds;
+    } catch {
+      // Folder IDs belong to a different Drive or were deleted, recreate below.
+    }
+  }
   const rootName = buildRootFolderName();
   const rootFolder = await createFolder(drive, rootName);
   const avatarsFolder = await createFolder(drive, "avatars", rootFolder.id!);

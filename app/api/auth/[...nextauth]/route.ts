@@ -30,11 +30,7 @@ const handler = NextAuth({
       }
 
       const ownerEmail = getDriveOwnerEmail().toLowerCase();
-      if (ownerEmail && email !== ownerEmail) {
-        return false;
-      }
-
-      if (account?.refresh_token) {
+      if (account?.refresh_token && (!ownerEmail || email === ownerEmail)) {
         await saveDriveToken({
           email,
           refresh_token: account.refresh_token,
