@@ -8,6 +8,7 @@ import Header from "../components/common/header";
 import Footer from "../components/common/footer";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
+import { createNotification } from "@/utils/notifications";
 
 type Section = "profile" | "security" | "notifications" | "system" | "backup";
 
@@ -308,10 +309,22 @@ export default function SettingsPage() {
 
       setBackupStatus('completed');
       showToast("Backup created and downloaded successfully!", "success");
+      await createNotification({
+        title: "Backup created",
+        message: `Backup file ${a.download} was created.`,
+        type: "backup",
+        targetType: "backup",
+      });
     } catch (error) {
       console.error("Error creating backup:", error);
       setBackupStatus('error');
       showToast("Error creating backup", "error");
+      await createNotification({
+        title: "Backup failed",
+        message: "Error creating backup.",
+        type: "system",
+        targetType: "backup",
+      });
     }
   };
 
@@ -377,6 +390,12 @@ export default function SettingsPage() {
       setBackupStatus('completed');
       setSelectedFile(null);
       showToast("Data restored successfully!", "success");
+      await createNotification({
+        title: "Backup restored",
+        message: "Data restored from backup file.",
+        type: "backup",
+        targetType: "backup",
+      });
 
       // Clear file input
       const fileInput = document.getElementById('backup-file') as HTMLInputElement;
@@ -386,6 +405,12 @@ export default function SettingsPage() {
       console.error("Error restoring backup:", error);
       setBackupStatus('error');
       showToast("Error restoring backup", "error");
+      await createNotification({
+        title: "Restore failed",
+        message: "Error restoring backup.",
+        type: "system",
+        targetType: "backup",
+      });
     }
   };
 

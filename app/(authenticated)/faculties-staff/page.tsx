@@ -24,6 +24,7 @@ import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
+import { createNotification } from "@/utils/notifications";
 
 type DriveFileMeta = {
     id: string;
@@ -83,6 +84,7 @@ export default function FacultiesStaffPage() {
     const [itemsPerPage] = useState(6);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
     const [memberToDelete, setMemberToDelete] = useState<string | null>(null);
+    const [memberNameToDelete, setMemberNameToDelete] = useState<string | null>(null);
     const [memberTypeToDelete, setMemberTypeToDelete] = useState<"academic" | "non-academic" | null>(null);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [duplicateCount, setDuplicateCount] = useState(0);
@@ -224,6 +226,12 @@ export default function FacultiesStaffPage() {
             });
 
             showToast("File uploaded successfully.", "success");
+            await createNotification({
+                title: "Document uploaded",
+                message: `${field.toUpperCase()} uploaded to Google Drive.`,
+                type: "document",
+                targetType: "drive_file",
+            });
         } catch (error: any) {
             showToast(error?.message || "Upload failed.", "error");
         } finally {
@@ -608,6 +616,13 @@ export default function FacultiesStaffPage() {
                     .eq("id", editingMember.id);
 
                 if (error) throw error;
+                await createNotification({
+                    title: "Employee updated",
+                    message: `${formData.full_name} was updated.`,
+                    type: "staff",
+                    targetType: "employee",
+                    targetId: editingMember.id,
+                });
             } else {
                 const insertData = {
                     full_name: formData.full_name.trim(),
@@ -645,6 +660,12 @@ export default function FacultiesStaffPage() {
                 const { error } = await supabase.from(tableName).insert(insertData);
 
                 if (error) throw error;
+                await createNotification({
+                    title: "Employee added",
+                    message: `${formData.full_name} was added.`,
+                    type: "staff",
+                    targetType: "employee",
+                });
             }
 
             await fetchAcademicEmployees();
@@ -677,6 +698,8 @@ export default function FacultiesStaffPage() {
     const handleDelete = async (id: string, type: "academic" | "non-academic") => {
         setMemberToDelete(id);
         setMemberTypeToDelete(type);
+        const sourceList = type === "academic" ? academicEmployees : nonAcademicEmployees;
+        setMemberNameToDelete(sourceList.find((member) => member.id === id)?.full_name || null);
         setShowConfirmDialog(true);
     };
 
@@ -691,6 +714,12 @@ export default function FacultiesStaffPage() {
             await fetchAcademicEmployees();
             await fetchNonAcademicEmployees();
             showToast("Employee deleted successfully!", "success");
+            await createNotification({
+                title: "Employee deleted",
+                message: `${memberNameToDelete || "An employee"} was removed.`,
+                type: "staff",
+                targetType: "employee",
+            });
         } catch (error: any) {
             console.error("Error deleting employee:", error);
             const errorMessage = error?.message || error?.error_description || "Unknown error occurred";
@@ -699,6 +728,7 @@ export default function FacultiesStaffPage() {
             setShowConfirmDialog(false);
             setMemberToDelete(null);
             setMemberTypeToDelete(null);
+            setMemberNameToDelete(null);
         }
     };
 

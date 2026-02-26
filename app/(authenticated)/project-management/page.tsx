@@ -29,6 +29,7 @@ import Footer from "../components/common/footer";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
+import { createNotification } from "@/utils/notifications";
 
 interface ProjectStaff {
   name: string;
@@ -214,12 +215,25 @@ export default function ProjectManagementPage() {
 
         if (error) throw error;
         showToast("Project updated successfully", "success");
+        await createNotification({
+          title: "Project updated",
+          message: `${formData.project_title} was updated.`,
+          type: "project",
+          targetType: "project",
+          targetId: editingId,
+        });
       } else {
         // Create new
         const { error } = await supabase.from("projects").insert([projectData]);
 
         if (error) throw error;
         showToast("Project created successfully", "success");
+        await createNotification({
+          title: "Project created",
+          message: `${formData.project_title} was created.`,
+          type: "project",
+          targetType: "project",
+        });
       }
 
       resetForm();

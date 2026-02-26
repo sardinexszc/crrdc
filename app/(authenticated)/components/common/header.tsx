@@ -14,12 +14,36 @@ export default function Header() {
   const [user, setUser] = useState<any>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<Array<{
+    id: string;
+    title: string;
+    message: string;
+    type: string;
+    created_at: string;
+    read_at: string | null;
+  }>>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     getUser();
     fetchNotifications();
+  }, []);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("notifications")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications" },
+        () => {
+          fetchNotifications();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {
@@ -71,78 +95,63 @@ export default function Header() {
 
   const fetchNotifications = async () => {
     try {
-      // For now, we'll create some sample notifications
-      // In a real app, these would come from a notifications table
-      const sampleNotifications = [
-        {
-          id: 1,
-          title: "New Order Received",
-          message: "Order #12345 has been placed by John Doe",
-          type: "order",
-          read: false,
-          timestamp: new Date(Date.now() - 1000 * 60 * 5).toISOString(), // 5 minutes ago
-        },
-        {
-          id: 2,
-          title: "Low Stock Alert",
-          message: "Product 'Laptop' is running low on stock",
-          type: "inventory",
-          read: false,
-          timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30 minutes ago
-        },
-        {
-          id: 3,
-          title: "System Backup Completed",
-          message: "Daily backup has been successfully completed",
-          type: "system",
-          read: true,
-          timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2 hours ago
-        },
-        {
-          id: 4,
-          title: "New Team Member Added",
-          message: "Sarah Johnson has been added to the team",
-          type: "team",
-          read: true,
-          timestamp: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), // 4 hours ago
-        },
-      ];
+      const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, title, message, type, created_at, read_at")
+        .gte("created_at", cutoff)
+        .order("created_at", { ascending: false })
+        .limit(50);
 
-      setNotifications(sampleNotifications);
-      setUnreadCount(sampleNotifications.filter(n => !n.read).length);
+      if (error) throw error;
+
+      const rows = data || [];
+      setNotifications(rows);
+      setUnreadCount(rows.filter((n) => !n.read_at).length);
     } catch (error) {
       console.error("Error fetching notifications:", error);
     }
   };
 
-  const markAsRead = async (notificationId: number) => {
+  const markAsRead = async (notificationId: string) => {
     setNotifications(prev =>
       prev.map(notification =>
         notification.id === notificationId
-          ? { ...notification, read: true }
+          ? { ...notification, read_at: new Date().toISOString() }
           : notification
       )
     );
     setUnreadCount(prev => Math.max(0, prev - 1));
+    await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notificationId);
   };
 
   const markAllAsRead = async () => {
+    const now = new Date().toISOString();
     setNotifications(prev =>
-      prev.map(notification => ({ ...notification, read: true }))
+      prev.map(notification => ({ ...notification, read_at: now }))
     );
     setUnreadCount(0);
+    await supabase
+      .from("notifications")
+      .update({ read_at: now })
+      .is("read_at", null);
   };
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'order':
-        return '🛒';
-      case 'inventory':
-        return '📦';
+      case 'project':
+        return '📁';
+      case 'staff':
+        return '👥';
+      case 'document':
+        return '📄';
       case 'system':
         return '⚙️';
-      case 'team':
-        return '👥';
+      case 'backup':
+        return '🗄️';
       default:
         return '🔔';
     }
@@ -229,7 +238,7 @@ export default function Header() {
                               {getNotificationIcon(notification.type)}
                             </span>
                             <div className="flex-1 min-w-0">
-                              <p className={`text-sm font-medium ${notification.read ? 'text-gray-700' : 'text-gray-900'
+                              <p className={`text-sm font-medium ${notification.read_at ? 'text-gray-700' : 'text-gray-900'
                                 }`}>
                                 {notification.title}
                               </p>
@@ -241,10 +250,10 @@ export default function Header() {
                                 {notification.message}
                               </p>
                               <p className="text-xs text-gray-400 mt-1">
-                                {formatTimeAgo(notification.timestamp)}
+                                {formatTimeAgo(notification.created_at)}
                               </p>
                             </div>
-                            {!notification.read && (
+                            {!notification.read_at && (
                               <div className="w-2 h-2 bg-[#1e6508] rounded-full mt-2 flex-shrink-0"></div>
                             )}
                           </div>
