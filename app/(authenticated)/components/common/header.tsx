@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, LogOut, User, Settings } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
@@ -24,10 +24,63 @@ export default function Header() {
   }>>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, title, message, type, created_at, read_at")
+        .gte("created_at", cutoff)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+
+      const rows = (data || []) as Array<{
+        id: string;
+        title: string;
+        message: string;
+        type: string;
+        created_at: string;
+        read_at: string | null;
+      }>;
+      setNotifications(rows);
+      setUnreadCount(rows.filter((n) => !n.read_at).length);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
+  }, []);
+
+  const getUser = useCallback(async () => {
+    const now = Date.now();
+    if (userCache && (now - userCache.timestamp) < CACHE_DURATION) {
+      setUser(userCache.data);
+      return;
+    }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: userData } = await supabase
+        .from("users")
+        .select("full_name, email, avatar_url")
+        .eq("id", user.id)
+        .single();
+
+      const userInfo = userData || { full_name: user.email, email: user.email };
+
+      userCache = {
+        data: userInfo,
+        timestamp: now
+      };
+
+      setUser(userInfo);
+    }
+  }, []);
+
   useEffect(() => {
     getUser();
     fetchNotifications();
-  }, []);
+  }, [getUser, fetchNotifications]);
 
   useEffect(() => {
     const channel = supabase
@@ -44,7 +97,7 @@ export default function Header() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     // Close dropdowns when clicking outside
@@ -64,54 +117,6 @@ export default function Header() {
     };
   }, [showDropdown, showNotifications]);
 
-  const getUser = async () => {
-    // Check if we have valid cached data
-    const now = Date.now();
-    if (userCache && (now - userCache.timestamp) < CACHE_DURATION) {
-      setUser(userCache.data);
-      return;
-    }
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      // Fetch user details from users table
-      const { data: userData } = await supabase
-        .from("users")
-        .select("full_name, email, avatar_url")
-        .eq("id", user.id)
-        .single();
-
-      const userInfo = userData || { full_name: user.email, email: user.email };
-      
-      // Cache the user data
-      userCache = {
-        data: userInfo,
-        timestamp: now
-      };
-      
-      setUser(userInfo);
-    }
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("id, title, message, type, created_at, read_at")
-        .gte("created_at", cutoff)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-
-      const rows = data || [];
-      setNotifications(rows);
-      setUnreadCount(rows.filter((n) => !n.read_at).length);
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    }
-  };
 
   const markAsRead = async (notificationId: string) => {
     setNotifications(prev =>
@@ -229,7 +234,7 @@ export default function Header() {
                       notifications.map((notification) => (
                         <div
                           key={notification.id}
-                          className={`px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-l-4 ${notification.read ? 'border-transparent' : 'border-[#1e6508] bg-blue-50/30'
+                          className={`px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-l-4 ${notification.read_at ? 'border-transparent' : 'border-[#1e6508] bg-blue-50/30'
                             }`}
                           onClick={() => markAsRead(notification.id)}
                         >

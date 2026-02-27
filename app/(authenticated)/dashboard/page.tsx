@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Users, AlertTriangle, TrendingUp } from "lucide-react";
+import { FileText, FolderOpen, Users, AlertTriangle } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
