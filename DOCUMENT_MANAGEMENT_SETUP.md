@@ -19,10 +19,14 @@ Run this SQL in your Supabase SQL Editor to create the documents table:
 CREATE TABLE public.documents (
   id uuid NOT NULL DEFAULT uuid_generate_v4(),
   document_name character varying NOT NULL,
-  document_type character varying NOT NULL,
-  category character varying NOT NULL,
+  document_label character varying NOT NULL,
+  document_category character varying NOT NULL,
+  document_date date,
+  confidentiality_level character varying DEFAULT 'internal' NOT NULL,
   status character varying DEFAULT 'pending'::character varying,
   file_link text,
+  file_links jsonb DEFAULT '[]'::jsonb,
+  drive_files_meta jsonb DEFAULT '[]'::jsonb,
   submitted_by character varying,
   uploader_info jsonb NOT NULL,
   notes text,
@@ -32,7 +36,9 @@ CREATE TABLE public.documents (
   CONSTRAINT documents_pkey PRIMARY KEY (id)
 );
 
-CREATE INDEX documents_category_idx ON public.documents(category);
+CREATE INDEX documents_document_category_idx ON public.documents(document_category);
+CREATE INDEX documents_document_date_idx ON public.documents(document_date);
+CREATE INDEX documents_confidentiality_level_idx ON public.documents(confidentiality_level);
 CREATE INDEX documents_status_idx ON public.documents(status);
 CREATE INDEX documents_hash_idx ON public.documents(hash);
 CREATE INDEX documents_created_at_idx ON public.documents(created_at);
@@ -45,11 +51,21 @@ CREATE INDEX documents_created_at_idx ON public.documents(created_at);
 - **Employee Leave** - Leave requests (Vacation, Sick, Forced, Wellness, Maternity, Paternity)
 - **SPMS Documents** - Strategic Planning & Monitoring System documents
 - **Procurement** - Purchase orders, invoices, and procurement documents
+- **Project Documents** - Project proposals, updates, and completion files
+- **Legal Documents** - MOAs, contracts, and compliance files
+- **Financial Documents** - Budget and financial reports
+- **Custom** - User-defined category name
 
-### 2. Document Types
+### 2. Document Labels
 Varies by category:
+- ISO Documents: Manual, Procedure, Work Instruction, Form, Record
 - Employee Leave: Vacation, Sick, Forced, Wellness, Maternity, Paternity
-- Other Categories: Report, Certificate, Invoice, Policy, Other
+- SPMS Documents: IPCR, OPCR, Performance Review, Target Sheet, Evaluation
+- Procurement: Purchase Request, Purchase Order, Quotation, Invoice, Acceptance Report
+- Project Documents: Proposal, Progress Report, Terminal Report, Work Plan, Monitoring Sheet
+- Legal Documents: MOA, Contract, Memorandum, Compliance Certificate, Affidavit
+- Financial Documents: Budget Plan, Disbursement, Liquidation, Financial Statement, Audit Report
+- Custom: General (or user-entered label)
 
 ### 3. Document Status
 - **Pending** - Document awaiting review
@@ -58,10 +74,12 @@ Varies by category:
 
 ### 4. Key Fields
 - **Document Name** - Name/title of the document (required)
-- **Category** - Classification of document (required)
-- **Document Type** - Specific type within category (required)
+- **Document Category** - Classification of document (required)
+- **Document Label** - Specific label/type of document (required)
+- **Document Date** - Effective/relevant date of the document
+- **Confidentiality** - One of: Public, Internal, Confidential, Restricted
 - **Status** - Current status
-- **File Link** - Google Drive or external link
+- **File Link(s)** - Single fallback link plus optional multi-file Drive links
 - **Submitted By** - Name/ID of employee who submitted
 - **Uploader Info** - JSON object with admin details:
   - `admin_id` - UUID of admin who uploaded
@@ -71,13 +89,13 @@ Varies by category:
 - **Hash** - Auto-generated hash for duplicate detection
 
 ### 5. Search & Filter
-- **Search**: Full-text search across document name and type
+- **Search**: Full-text search across document name and label
 - **Filter by Category**: Narrow results by document category
 - **Filter by Status**: Show documents by status
 - **Combined Filtering**: Use multiple filters together
 
 ### 6. Data Redundancy Detection
-- Automatically generates a hash based on document name, type, and category
+- Automatically generates a hash based on document name, label, and category
 - Warns users when attempting to create a document with similar attributes
 - Helps prevent duplicate entries
 - Users can choose to proceed despite warnings
@@ -91,7 +109,7 @@ Varies by category:
 
 ### List View
 - All documents in a table format
-- Shows: Name, Type, Category, Status, Uploaded By, Date, Actions
+- Shows: Name, Label, Category, Status, Uploaded By, Date, Actions
 - Color-coded status badges:
   - Green for Approved
   - Yellow for Pending
@@ -99,13 +117,15 @@ Varies by category:
 
 ### Grid View
 - Card-based layout
-- Shows: Name, Type, Category, Status, Notes
+- Shows: Name, Label, Category, Status, Notes
 - Uploader and date information
 - Quick action buttons
 
 ### Modal Form
 - Create or edit documents
-- Dynamic document type dropdown based on category selection
+- Dynamic document label suggestions based on category selection
+- Document date and confidentiality controls for metadata quality
+- Full attachment management (add multiple, remove one, clear all, replace via re-upload)
 - Validation for required fields
 - Duplicate detection warning
 
@@ -116,13 +136,12 @@ Currently set up for **Admin Only**:
 - (Future: Can be modified to add role-based access if needed)
 
 ## Future Enhancements
-1. File upload directly to Google Drive (currently supports links only)
-2. Approval workflow for documents
-3. Audit logs for document changes
-4. Document versioning
-5. Advanced analytics and reporting
-6. Email notifications for document status changes
-7. Role-based access control (different permissions for different roles)
+1. Approval workflow for documents
+2. Audit logs for document changes
+3. Document versioning
+4. Advanced analytics and reporting
+5. Email notifications for document status changes
+6. Role-based access control (different permissions for different roles)
 
 ## File Locations
 - Main page: `/app/(authenticated)/document-management/page.tsx`

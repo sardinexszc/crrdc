@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 const MAX_DOC_BYTES = 50 * 1024 * 1024;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
-const DOC_FIELDS = new Set(["pds", "cv", "study_leave", "workload"]);
+const DOC_FIELDS = new Set(["pds", "cv", "study_leave", "workload", "document"]);
 const AVATAR_FIELDS = new Set(["avatar"]);
 
 const isPdf = (file: File) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -53,7 +53,9 @@ export async function POST(request: Request) {
           ? folders.cv
           : field === "study_leave"
             ? folders.studyLeave
-            : folders.workload;
+            : field === "workload"
+              ? folders.workload
+              : folders.documents;
 
     const meta = await uploadDriveFile({
       folderId,

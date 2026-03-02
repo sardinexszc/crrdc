@@ -34,10 +34,21 @@ interface Document {
   id: string;
   document_id: string; // unique document identifier (e.g., "DOC-001")
   document_name: string;
-  document_type: string;
-  category: string;
+  document_label: string;
+  document_category: string;
+  document_date?: string | null;
+  confidentiality_level?: "public" | "internal" | "confidential" | "restricted";
   status: "pending" | "approved" | "archived";
   file_link?: string;
+  file_links?: string[];
+  drive_files_meta?: Array<{
+    id: string;
+    name: string;
+    mimeType: string;
+    webViewLink?: string | null;
+    webContentLink?: string | null;
+    createdTime?: string | null;
+  }>;
   submitted_by?: string;
   uploader_info: {
     admin_id: string;
@@ -68,13 +79,19 @@ export default function DocumentManagementPage() {
   const [viewingDocument, setViewingDocument] = useState<Document | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [duplicateCount, setDuplicateCount] = useState(0);
+  const [driveReady, setDriveReady] = useState(false);
+  const [uploadingAttachments, setUploadingAttachments] = useState(false);
+  const [uploadedAttachments, setUploadedAttachments] = useState<Array<{ name: string; url: string; meta: any }>>([]);
   const { toasts, showToast, removeToast } = useToast();
 
   const [formData, setFormData] = useState({
     document_id: "",
     document_name: "",
-    document_type: "",
-    category: "",
+    document_label: "",
+    document_category: "",
+    custom_category: "",
+    document_date: "",
+    confidentiality_level: "internal" as "public" | "internal" | "confidential" | "restricted",
     status: "pending" as "pending" | "approved" | "archived",
     file_link: "",
     submitted_by: "",
@@ -86,11 +103,33 @@ export default function DocumentManagementPage() {
     "Employee Leave",
     "SPMS Documents",
     "Procurement",
+    "Project Documents",
+    "Legal Documents",
+    "Financial Documents",
+    "Custom",
   ];
 
   const leaveTypes = ["Vacation", "Sick", "Forced", "Wellness", "Maternity", "Paternity"];
+  const documentLabelsByCategory: Record<string, string[]> = {
+    "ISO Documents": ["Manual", "Procedure", "Work Instruction", "Form", "Record"],
+    "Employee Leave": leaveTypes,
+    "SPMS Documents": ["IPCR", "OPCR", "Performance Review", "Target Sheet", "Evaluation"],
+    Procurement: ["Purchase Request", "Purchase Order", "Quotation", "Invoice", "Acceptance Report"],
+    "Project Documents": ["Proposal", "Progress Report", "Terminal Report", "Work Plan", "Monitoring Sheet"],
+    "Legal Documents": ["MOA", "Contract", "Memorandum", "Compliance Certificate", "Affidavit"],
+    "Financial Documents": ["Budget Plan", "Disbursement", "Liquidation", "Financial Statement", "Audit Report"],
+    Custom: ["General"],
+  };
 
   const documentStatuses = ["pending", "approved", "archived"];
+  const confidentialityLevels: Array<"public" | "internal" | "confidential" | "restricted"> = ["public", "internal", "confidential", "restricted"];
+  const selectedLabelOptions = documentLabelsByCategory[formData.document_category] || ["Report", "Certificate", "Invoice", "Policy", "Other"];
+  const filterCategoryOptions = Array.from(
+    new Set([
+      ...documents.map((doc) => doc.document_category).filter(Boolean),
+      ...documentCategories.filter((cat) => cat !== "Custom"),
+    ])
+  );
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -115,9 +154,65 @@ export default function DocumentManagementPage() {
     fetchDocuments();
   }, [fetchDocuments]);
 
+  useEffect(() => {
+    const initDrive = async () => {
+      try {
+        const response = await fetch("/api/drive/init", { method: "POST" });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error || "Drive initialization failed.");
+        }
+        setDriveReady(true);
+      } catch (error: any) {
+        setDriveReady(false);
+        console.error("Drive init error:", error);
+      }
+    };
+
+    initDrive();
+  }, []);
+
+  const uploadDocumentAttachments = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    if (!driveReady) {
+      showToast("Google Drive is not connected/ready yet.", "error");
+      return;
+    }
+
+    setUploadingAttachments(true);
+    try {
+      const results: Array<{ name: string; url: string; meta: any }> = [];
+      for (const file of Array.from(files)) {
+        const body = new FormData();
+        body.append("field", "document");
+        body.append("file", file);
+
+        const response = await fetch("/api/drive/upload", {
+          method: "POST",
+          body,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error || `Upload failed for ${file.name}`);
+        }
+
+        const meta = data.meta;
+        const url = meta?.webViewLink || meta?.webContentLink || "";
+        results.push({ name: file.name, url, meta });
+      }
+
+      setUploadedAttachments((prev) => [...prev, ...results]);
+      showToast(`Uploaded ${results.length} file${results.length > 1 ? "s" : ""} successfully.`, "success");
+    } catch (error: any) {
+      showToast(error?.message || "Attachment upload failed.", "error");
+    } finally {
+      setUploadingAttachments(false);
+    }
+  };
+
   // Generate hash for duplicate detection
   const generateHash = (data: any) => {
-    const str = `${data.document_name}${data.document_type}${data.category}`;
+    const str = `${data.document_name}${data.document_label}${data.document_category}`;
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
       const char = str.charCodeAt(i);
@@ -147,13 +242,22 @@ export default function DocumentManagementPage() {
 
   const handleSave = async () => {
     try {
-      if (!formData.document_id || !formData.document_name || !formData.document_type || !formData.category) {
+      const normalizedCategory =
+        formData.document_category === "Custom"
+          ? formData.custom_category.trim()
+          : formData.document_category;
+
+      if (!formData.document_id || !formData.document_name || !formData.document_label || !normalizedCategory) {
         showToast("Please fill in all required fields (including Document ID)", "error");
         return;
       }
 
       // Check for duplicates by document_id
-      const duplicates = await checkDuplicate(formData, editingId || undefined);
+      const duplicatePayload = {
+        ...formData,
+        document_category: normalizedCategory,
+      };
+      const duplicates = await checkDuplicate(duplicatePayload, editingId || undefined);
       if (duplicates) {
         showToast(
           `Warning: Similar document "${duplicates[0].document_name}" already exists. Click to view`,
@@ -161,7 +265,7 @@ export default function DocumentManagementPage() {
         );
       }
 
-      const hash = generateHash(formData);
+      const hash = generateHash(duplicatePayload);
       const { data: authData } = await supabase.auth.getUser();
       
       if (!authData.user?.id) {
@@ -189,10 +293,14 @@ export default function DocumentManagementPage() {
       const documentData = {
         document_id: formData.document_id,
         document_name: formData.document_name,
-        document_type: formData.document_type,
-        category: formData.category,
+        document_label: formData.document_label,
+        document_category: normalizedCategory,
+        document_date: formData.document_date || null,
+        confidentiality_level: formData.confidentiality_level,
         status: formData.status,
-        file_link: formData.file_link || null,
+        file_link: uploadedAttachments[0]?.url || formData.file_link || null,
+        file_links: uploadedAttachments.length > 0 ? uploadedAttachments.map((item) => item.url) : null,
+        drive_files_meta: uploadedAttachments.length > 0 ? uploadedAttachments.map((item) => item.meta) : null,
         submitted_by: formData.submitted_by || null,
         uploader_info: {
           admin_id: authData.user.id,
@@ -230,16 +338,34 @@ export default function DocumentManagementPage() {
   };
 
   const handleEdit = (doc: Document) => {
+    const existingLinks = Array.isArray(doc.file_links)
+      ? doc.file_links
+      : doc.file_link
+        ? [doc.file_link]
+        : [];
+
+    const existingMeta = Array.isArray(doc.drive_files_meta) ? doc.drive_files_meta : [];
+
     setFormData({
       document_id: doc.document_id,
       document_name: doc.document_name,
-      document_type: doc.document_type,
-      category: doc.category,
+      document_label: doc.document_label,
+      document_category: documentCategories.includes(doc.document_category) ? doc.document_category : "Custom",
+      custom_category: documentCategories.includes(doc.document_category) ? "" : doc.document_category,
+      document_date: doc.document_date || "",
+      confidentiality_level: doc.confidentiality_level || "internal",
       status: doc.status,
       file_link: doc.file_link || "",
       submitted_by: doc.submitted_by || "",
       notes: doc.notes || "",
     });
+    setUploadedAttachments(
+      existingLinks.map((link, index) => ({
+        name: existingMeta[index]?.name || `Attachment ${index + 1}`,
+        url: link,
+        meta: existingMeta[index] || null,
+      }))
+    );
     setEditingId(doc.id);
     setIsModalOpen(true);
   };
@@ -263,22 +389,47 @@ export default function DocumentManagementPage() {
     setFormData({
       document_id: "",
       document_name: "",
-      document_type: "",
-      category: "",
+      document_label: "",
+      document_category: "",
+      custom_category: "",
+      document_date: "",
+      confidentiality_level: "internal",
       status: "pending",
       file_link: "",
       submitted_by: "",
       notes: "",
     });
     setEditingId(null);
+    setUploadedAttachments([]);
+  };
+
+  const getAttachmentLinks = (doc: Document) => {
+    if (Array.isArray(doc.file_links) && doc.file_links.length > 0) {
+      return doc.file_links;
+    }
+    return doc.file_link ? [doc.file_link] : [];
+  };
+
+  const removeAttachmentAt = (index: number) => {
+    const next = uploadedAttachments.filter((_, i) => i !== index);
+    setUploadedAttachments(next);
+
+    if (next.length === 0) {
+      setFormData((prev) => ({ ...prev, file_link: "" }));
+    }
+  };
+
+  const clearAllAttachments = () => {
+    setUploadedAttachments([]);
+    setFormData((prev) => ({ ...prev, file_link: "" }));
   };
 
   // Filter documents
   const filteredDocuments = documents.filter((doc) => {
     const matchesSearch =
       doc.document_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      doc.document_type.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = !filterCategory || doc.category === filterCategory;
+      doc.document_label.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = !filterCategory || doc.document_category === filterCategory;
     const matchesStatus = !filterStatus || doc.status === filterStatus;
 
     return matchesSearch && matchesCategory && matchesStatus;
@@ -297,8 +448,11 @@ export default function DocumentManagementPage() {
     return dataToExport.map((doc) => ({
       "Document ID": doc.document_id,
       "Document Name": doc.document_name,
-      "Type": titleCase(doc.document_type),
-      "Category": titleCase(doc.category),
+      "Label": titleCase(doc.document_label),
+      "Category": titleCase(doc.document_category),
+      "Document Date": doc.document_date ? new Date(doc.document_date).toLocaleDateString() : "N/A",
+      "Confidentiality": titleCase(doc.confidentiality_level || "internal"),
+      "Attachment Count": getAttachmentLinks(doc).length,
       "Status": titleCase(doc.status),
       "Uploaded By": doc.uploader_info.admin_name,
       "Email": doc.uploader_info.admin_email,
@@ -399,7 +553,7 @@ export default function DocumentManagementPage() {
               className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
             >
               <option value="">All Categories</option>
-              {documentCategories.map((cat) => (
+              {filterCategoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
@@ -518,8 +672,8 @@ export default function DocumentManagementPage() {
                     {paginatedDocuments.map((doc) => (
                     <tr key={doc.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setViewingDocument(doc)}>
                       <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{doc.document_name}</td>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.document_type)}</td>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.category)}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.document_label)}</td>
+                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.document_category)}</td>
                       <td className="border border-gray-300 px-4 py-2">
                         <span
                           className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -556,15 +710,21 @@ export default function DocumentManagementPage() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
-                          {doc.file_link && (
+                          {getAttachmentLinks(doc).length > 0 && (
                             <a
-                              href={doc.file_link}
+                              href={getAttachmentLinks(doc)[0]}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-green-500 hover:text-green-700"
+                              title={`Open attachment${getAttachmentLinks(doc).length > 1 ? "s" : ""}`}
                             >
                               <Copy className="h-4 w-4" />
                             </a>
+                          )}
+                          {getAttachmentLinks(doc).length > 1 && (
+                            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                              {getAttachmentLinks(doc).length}
+                            </span>
                           )}
                         </div>
                       </td>
@@ -625,10 +785,10 @@ export default function DocumentManagementPage() {
                     <h3 className="font-bold text-lg text-gray-900 mb-2">{doc.document_name}</h3>
                     <div className="flex gap-2 mb-2 flex-wrap">
                       <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded font-medium">
-                        {titleCase(doc.document_type)}
+                        {titleCase(doc.document_label)}
                       </span>
                       <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded font-medium">
-                        {titleCase(doc.category)}
+                        {titleCase(doc.document_category)}
                       </span>
                       <span
                         className={`text-xs px-2 py-1 rounded font-medium ${
@@ -663,14 +823,14 @@ export default function DocumentManagementPage() {
                     >
                       Delete
                     </button>
-                    {doc.file_link && (
+                    {getAttachmentLinks(doc).length > 0 && (
                       <a
-                        href={doc.file_link}
+                        href={getAttachmentLinks(doc)[0]}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex-1 text-green-600 hover:text-green-800 font-bold py-1 hover:bg-green-50 rounded transition"
                       >
-                        Link
+                        Link{getAttachmentLinks(doc).length > 1 ? ` (${getAttachmentLinks(doc).length})` : ""}
                       </a>
                     )}
                   </div>
@@ -761,10 +921,10 @@ export default function DocumentManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Category *</label>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Category *</label>
                   <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    value={formData.document_category}
+                    onChange={(e) => setFormData({ ...formData, document_category: e.target.value })}
                     className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                   >
                     <option value="">Select Category</option>
@@ -777,37 +937,64 @@ export default function DocumentManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Type *</label>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Label *</label>
                   <input
                     type="text"
-                    list="document-type-options"
-                    value={formData.document_type}
-                    onChange={(e) => setFormData({ ...formData, document_type: e.target.value })}
-                    placeholder="Select or type a document type"
+                    list="document-label-options"
+                    value={formData.document_label}
+                    onChange={(e) => setFormData({ ...formData, document_label: e.target.value })}
+                    placeholder="Select or type a document label"
                     className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                   />
-                  <datalist id="document-type-options">
-                    {formData.category === "Employee Leave" && (
-                      <>
-                        {leaveTypes.map((type) => (
-                          <option key={type} value={type} />
-                        ))}
-                      </>
-                    )}
-                    {formData.category !== "Employee Leave" && (
-                      <>
-                        <option value="Report" />
-                        <option value="Certificate" />
-                        <option value="Invoice" />
-                        <option value="Policy" />
-                        <option value="Other" />
-                      </>
-                    )}
+                  <datalist id="document-label-options">
+                    {selectedLabelOptions.map((type) => (
+                      <option key={type} value={type} />
+                    ))}
                   </datalist>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              {formData.document_category === "Custom" && (
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Custom Category Name *</label>
+                  <input
+                    type="text"
+                    value={formData.custom_category}
+                    onChange={(e) => setFormData({ ...formData, custom_category: e.target.value })}
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    placeholder="Enter custom category"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Date</label>
+                  <input
+                    type="date"
+                    value={formData.document_date}
+                    onChange={(e) => setFormData({ ...formData, document_date: e.target.value })}
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Confidentiality</label>
+                  <select
+                    value={formData.confidentiality_level}
+                    onChange={(e) =>
+                      setFormData({ ...formData, confidentiality_level: e.target.value as "public" | "internal" | "confidential" | "restricted" })
+                    }
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                  >
+                    {confidentialityLevels.map((level) => (
+                      <option key={level} value={level}>
+                        {titleCase(level)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Status</label>
                   <select
@@ -838,14 +1025,59 @@ export default function DocumentManagementPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Google Drive Link</label>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">Document Attachments (Google Drive)</label>
                 <input
-                  type="url"
-                  value={formData.file_link}
-                  onChange={(e) => setFormData({ ...formData, file_link: e.target.value })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
-                  placeholder="https://drive.google.com/..."
+                  type="file"
+                  accept="application/pdf,.pdf,image/*"
+                  multiple
+                  disabled={uploadingAttachments}
+                  onChange={(e) => uploadDocumentAttachments(e.target.files)}
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                 />
+                <p className="text-xs text-gray-500 mt-1">Supports multiple files. PDFs/images recommended.</p>
+
+                {uploadedAttachments.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={clearAllAttachments}
+                        className="text-xs px-2 py-1 bg-red-50 text-red-700 rounded hover:bg-red-100"
+                      >
+                        Clear All
+                      </button>
+                    </div>
+                    {uploadedAttachments.map((attachment, index) => (
+                      <div key={`${attachment.url}-${index}`} className="flex items-center justify-between gap-2 p-2 border border-gray-200 rounded-lg">
+                        <a
+                          href={attachment.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-blue-600 hover:text-blue-800 truncate"
+                        >
+                          {attachment.name}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => removeAttachmentAt(index)}
+                          className="text-xs px-2 py-1 bg-red-50 text-red-600 rounded hover:bg-red-100"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {uploadedAttachments.length === 0 && (
+                  <input
+                    type="url"
+                    value={formData.file_link}
+                    onChange={(e) => setFormData({ ...formData, file_link: e.target.value })}
+                    className="mt-3 w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    placeholder="Fallback single link (optional)"
+                  />
+                )}
               </div>
 
               <div>
@@ -906,14 +1138,14 @@ export default function DocumentManagementPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Category</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.category}</div>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_category}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Type</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_type}</div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Label</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_label}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Status</label>
@@ -944,6 +1176,21 @@ export default function DocumentManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Date</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">
+                    {viewingDocument.document_date ? new Date(viewingDocument.document_date).toLocaleDateString() : "N/A"}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Confidentiality</label>
+                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">
+                    {titleCase(viewingDocument.confidentiality_level || "internal")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
                   <label className="block text-sm font-semibold text-gray-900 mb-2">Created Date</label>
                   <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingDocument.created_at).toLocaleDateString()}</div>
                 </div>
@@ -953,12 +1200,22 @@ export default function DocumentManagementPage() {
                 </div>
               </div>
 
-              {viewingDocument.file_link && (
+              {getAttachmentLinks(viewingDocument).length > 0 && (
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">File Link</label>
-                  <a href={viewingDocument.file_link} target="_blank" rel="noopener noreferrer" className="px-4 py-3 bg-blue-100 rounded-lg text-blue-600 font-medium hover:underline">
-                    {viewingDocument.file_link}
-                  </a>
+                  <label className="block text-sm font-semibold text-gray-900 mb-2">Attachments</label>
+                  <div className="space-y-2">
+                    {getAttachmentLinks(viewingDocument).map((link, index) => (
+                      <a
+                        key={`${link}-${index}`}
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block px-4 py-3 bg-blue-100 rounded-lg text-blue-600 font-medium hover:underline"
+                      >
+                        Attachment {index + 1}
+                      </a>
+                    ))}
+                  </div>
                 </div>
               )}
 

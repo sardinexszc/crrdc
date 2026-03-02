@@ -21,6 +21,7 @@ type DriveFolderIds = {
   cv: string;
   studyLeave: string;
   workload: string;
+  documents: string;
   rootName: string;
 };
 
@@ -138,7 +139,7 @@ const createFolder = async (drive: Awaited<ReturnType<typeof getDriveClient>>, n
 const fetchDriveSettings = async () => {
   const { data, error } = await supabaseAdmin
     .from("app_settings")
-    .select("settings_key, drive_root_folder_id, drive_root_folder_name, drive_avatars_folder_id, drive_pds_folder_id, drive_cv_folder_id, drive_study_leave_folder_id, drive_workload_folder_id, drive_token_email, drive_refresh_token")
+    .select("settings_key, drive_root_folder_id, drive_root_folder_name, drive_avatars_folder_id, drive_pds_folder_id, drive_cv_folder_id, drive_study_leave_folder_id, drive_workload_folder_id, drive_documents_folder_id, drive_token_email, drive_refresh_token")
     .eq("settings_key", SETTINGS_KEY)
     .maybeSingle();
 
@@ -162,6 +163,7 @@ const persistDriveSettings = async (folders: DriveFolderIds) => {
         drive_cv_folder_id: folders.cv,
         drive_study_leave_folder_id: folders.studyLeave,
         drive_workload_folder_id: folders.workload,
+        drive_documents_folder_id: folders.documents,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "settings_key" }
@@ -181,7 +183,8 @@ export const ensureDriveFolders = async () => {
     existing?.drive_pds_folder_id &&
     existing?.drive_cv_folder_id &&
     existing?.drive_study_leave_folder_id &&
-    existing?.drive_workload_folder_id
+    existing?.drive_workload_folder_id &&
+    existing?.drive_documents_folder_id
   );
 
   if (hasFolders) {
@@ -199,6 +202,7 @@ export const ensureDriveFolders = async () => {
         cv: existing!.drive_cv_folder_id,
         studyLeave: existing!.drive_study_leave_folder_id,
         workload: existing!.drive_workload_folder_id,
+        documents: existing!.drive_documents_folder_id,
       } satisfies DriveFolderIds;
     } catch {
       // Folder IDs belong to a different Drive or were deleted, recreate below.
@@ -211,6 +215,7 @@ export const ensureDriveFolders = async () => {
   const cvFolder = await createFolder(drive, "cv", rootFolder.id!);
   const studyLeaveFolder = await createFolder(drive, "study-leave", rootFolder.id!);
   const workloadFolder = await createFolder(drive, "workload", rootFolder.id!);
+  const documentsFolder = await createFolder(drive, "documents", rootFolder.id!);
 
   const folders: DriveFolderIds = {
     root: rootFolder.id!,
@@ -220,6 +225,7 @@ export const ensureDriveFolders = async () => {
     cv: cvFolder.id!,
     studyLeave: studyLeaveFolder.id!,
     workload: workloadFolder.id!,
+    documents: documentsFolder.id!,
   };
 
   await persistDriveSettings(folders);
