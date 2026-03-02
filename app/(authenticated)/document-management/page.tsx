@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
+import { signIn } from "next-auth/react";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
@@ -75,11 +76,20 @@ export default function DocumentManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [filterConfidentiality, setFilterConfidentiality] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortKey, setSortKey] = useState<"created_at" | "name" | "category" | "status" | "confidentiality" | "document_date">("created_at");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingDocument, setViewingDocument] = useState<Document | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [duplicateCount, setDuplicateCount] = useState(0);
   const [driveReady, setDriveReady] = useState(false);
+  const [driveConnecting, setDriveConnecting] = useState(false);
+  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email?: string; ownerEmail?: string; error?: string } | null>(null);
+  const [migratingFiles, setMigratingFiles] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
   const [uploadedAttachments, setUploadedAttachments] = useState<Array<{ name: string; url: string; meta: any }>>([]);
   const { toasts, showToast, removeToast } = useToast();
@@ -155,7 +165,49 @@ export default function DocumentManagementPage() {
   }, [fetchDocuments]);
 
   useEffect(() => {
+    const loadUserEmail = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        setUserEmail(user?.email || null);
+      } catch {
+        setUserEmail(null);
+      }
+    };
+
+    loadUserEmail();
+  }, []);
+
+  useEffect(() => {
+    const loadDriveStatus = async () => {
+      try {
+        const response = await fetch("/api/drive/status");
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error || "Unable to check Drive status.");
+        }
+        setDriveStatus({
+          connected: Boolean(data.connected),
+          email: data.email,
+          ownerEmail: data.ownerEmail,
+          error: data.error,
+        });
+        setDriveConnecting(false);
+      } catch (error: any) {
+        setDriveStatus({ connected: false, error: error?.message || "Unable to check Drive status." });
+        setDriveConnecting(false);
+      }
+    };
+
+    loadDriveStatus();
+  }, []);
+
+  useEffect(() => {
     const initDrive = async () => {
+      if (!driveStatus?.connected) {
+        setDriveReady(false);
+        return;
+      }
+
       try {
         const response = await fetch("/api/drive/init", { method: "POST" });
         const data = await response.json();
@@ -170,10 +222,22 @@ export default function DocumentManagementPage() {
     };
 
     initDrive();
-  }, []);
+  }, [driveStatus?.connected]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterCategory, filterStatus, filterConfidentiality, dateFrom, dateTo, sortKey, sortDirection, viewType]);
 
   const uploadDocumentAttachments = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    if (!driveStatus?.connected) {
+      showToast("Google Drive is not connected. Connect Drive first.", "error");
+      return;
+    }
+    if (!formData.document_date) {
+      showToast("Document Date is required before uploading attachments.", "error");
+      return;
+    }
     if (!driveReady) {
       showToast("Google Drive is not connected/ready yet.", "error");
       return;
@@ -182,9 +246,17 @@ export default function DocumentManagementPage() {
     setUploadingAttachments(true);
     try {
       const results: Array<{ name: string; url: string; meta: any }> = [];
+      const normalizedCategory =
+        formData.document_category === "Custom"
+          ? formData.custom_category.trim() || "Uncategorized"
+          : formData.document_category || "Uncategorized";
+      const uploadYear = String(new Date(formData.document_date).getFullYear());
+
       for (const file of Array.from(files)) {
         const body = new FormData();
         body.append("field", "document");
+        body.append("documentYear", uploadYear);
+        body.append("documentCategory", normalizedCategory);
         body.append("file", file);
 
         const response = await fetch("/api/drive/upload", {
@@ -424,15 +496,106 @@ export default function DocumentManagementPage() {
     setFormData((prev) => ({ ...prev, file_link: "" }));
   };
 
+  const isAdminEmail = Boolean(userEmail && userEmail.toLowerCase().endsWith("@clsu.edu.ph"));
+  const canConnectDrive = isAdminEmail && !driveConnecting;
+
+  const handleConnectDrive = async () => {
+    if (!isAdminEmail) {
+      showToast("Only @clsu.edu.ph accounts can connect Google Drive.", "error");
+      return;
+    }
+
+    setDriveConnecting(true);
+    try {
+      await signIn("google", {
+        callbackUrl: "/document-management?drive=connected",
+      });
+    } catch (error: any) {
+      showToast(error?.message || "Unable to start Google Drive connection.", "error");
+      setDriveConnecting(false);
+    }
+  };
+
+  const handleMigrateOldFiles = async () => {
+    if (!driveStatus?.connected) {
+      showToast("Google Drive is not connected. Connect Drive first.", "error");
+      return;
+    }
+
+    setMigratingFiles(true);
+    try {
+      const response = await fetch("/api/drive/migrate-documents", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || "Document migration failed.");
+      }
+
+      const result = data?.result;
+      showToast(
+        `Migration complete: scanned ${result?.scanned || 0}, moved ${result?.moved || 0}, skipped ${result?.skipped || 0}.`,
+        "success"
+      );
+    } catch (error: any) {
+      showToast(error?.message || "Document migration failed.", "error");
+    } finally {
+      setMigratingFiles(false);
+    }
+  };
+
   // Filter documents
   const filteredDocuments = documents.filter((doc) => {
+    const term = searchTerm.toLowerCase();
     const matchesSearch =
-      doc.document_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      doc.document_label.toLowerCase().includes(searchTerm.toLowerCase());
+      doc.document_name.toLowerCase().includes(term) ||
+      doc.document_label.toLowerCase().includes(term) ||
+      doc.document_category.toLowerCase().includes(term) ||
+      (doc.submitted_by || "").toLowerCase().includes(term);
     const matchesCategory = !filterCategory || doc.document_category === filterCategory;
     const matchesStatus = !filterStatus || doc.status === filterStatus;
+    const matchesConfidentiality = !filterConfidentiality || (doc.confidentiality_level || "internal") === filterConfidentiality;
 
-    return matchesSearch && matchesCategory && matchesStatus;
+    const effectiveDate = doc.document_date || doc.created_at;
+    const matchesDateFrom = !dateFrom || effectiveDate >= dateFrom;
+    const matchesDateTo = !dateTo || effectiveDate <= dateTo;
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesConfidentiality && matchesDateFrom && matchesDateTo;
+  });
+
+  const sortedFilteredDocuments = [...filteredDocuments].sort((a, b) => {
+    const direction = sortDirection === "asc" ? 1 : -1;
+    let aValue: string | number = "";
+    let bValue: string | number = "";
+
+    switch (sortKey) {
+      case "name":
+        aValue = a.document_name.toLowerCase();
+        bValue = b.document_name.toLowerCase();
+        break;
+      case "category":
+        aValue = a.document_category.toLowerCase();
+        bValue = b.document_category.toLowerCase();
+        break;
+      case "status":
+        aValue = a.status.toLowerCase();
+        bValue = b.status.toLowerCase();
+        break;
+      case "confidentiality":
+        aValue = (a.confidentiality_level || "internal").toLowerCase();
+        bValue = (b.confidentiality_level || "internal").toLowerCase();
+        break;
+      case "document_date":
+        aValue = a.document_date || "";
+        bValue = b.document_date || "";
+        break;
+      case "created_at":
+      default:
+        aValue = a.created_at || "";
+        bValue = b.created_at || "";
+    }
+
+    if (aValue < bValue) return -1 * direction;
+    if (aValue > bValue) return 1 * direction;
+    return 0;
   });
   // Check and count duplicates by document_id
   useEffect(() => {
@@ -464,8 +627,8 @@ export default function DocumentManagementPage() {
 
   // Handle export
   const handleExport = (format: "excel" | "pdf") => {
-    const dataToExport = filteredDocuments.length > 0 ? filteredDocuments : documents;
-    const hasFilters = searchTerm || filterCategory || filterStatus;
+    const dataToExport = sortedFilteredDocuments.length > 0 ? sortedFilteredDocuments : documents;
+    const hasFilters = searchTerm || filterCategory || filterStatus || filterConfidentiality || dateFrom || dateTo;
     const exportCount = dataToExport.length;
 
     if (exportCount === 0) {
@@ -507,13 +670,24 @@ export default function DocumentManagementPage() {
 
   // Pagination logic
   const itemsPerPage = 50;
-  const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage);
+  const totalPages = Math.ceil(sortedFilteredDocuments.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const paginatedDocuments = filteredDocuments.slice(startIndex, endIndex);
+  const paginatedDocuments = sortedFilteredDocuments.slice(startIndex, endIndex);
 
   // Reset page when filters change
   const resetPage = () => setCurrentPage(1);
+
+  const resetAllFilters = () => {
+    setSearchTerm("");
+    setFilterCategory("");
+    setFilterStatus("");
+    setFilterConfidentiality("");
+    setDateFrom("");
+    setDateTo("");
+    setSortKey("created_at");
+    setSortDirection("desc");
+  };
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -523,63 +697,51 @@ export default function DocumentManagementPage() {
         <Header />
 
         <main className="flex-1 overflow-y-auto p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Document Management</h1>
-            <p className="text-gray-600">Track and manage all organizational documents</p>
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Document Management</h1>
+              <p className="text-gray-600">Track and manage all organizational documents</p>
+            </div>
+            <div className="flex gap-2">
+              {driveStatus?.connected ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
+                    <span className="font-medium">Drive connected</span>
+                    <span className="text-xs">{driveStatus.email || driveStatus.ownerEmail}</span>
+                  </div>
+                  <span className="text-xs text-gray-500">Only crrdc@clsu.edu.ph can refresh the Drive token.</span>
+                  <button
+                    onClick={handleConnectDrive}
+                    disabled={!canConnectDrive}
+                    className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
+                  >
+                    {driveConnecting ? "Reconnecting..." : "Reconnect"}
+                  </button>
+                  <button
+                    onClick={handleMigrateOldFiles}
+                    disabled={migratingFiles}
+                    className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
+                  >
+                    {migratingFiles ? "Migrating..." : "Migrate Old Files"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleConnectDrive}
+                  disabled={!canConnectDrive}
+                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
+                >
+                  {driveConnecting ? "Connecting..." : "Connect Google Drive"}
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Controls */}
-          <div className="mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-600" />
-              <input
-                type="text"
-                placeholder="Search documents..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  resetPage();
-                }}
-                className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-500"
-              />
-            </div>
-
-            <select
-              value={filterCategory}
-              onChange={(e) => {
-                setFilterCategory(e.target.value);
-                resetPage();
-              }}
-              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
-            >
-              <option value="">All Categories</option>
-              {filterCategoryOptions.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={filterStatus}
-              onChange={(e) => {
-                setFilterStatus(e.target.value);
-                resetPage();
-              }}
-              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
-            >
-              <option value="">All Status</option>
-              {documentStatuses.map((status) => (
-                <option key={status} value={status}>
-                  {titleCase(status)}
-                </option>
-              ))}
-            </select>
-
+          <div className="mb-6 flex gap-4">
             <div className="relative">
               <button
                 onClick={() => setShowExportMenu(!showExportMenu)}
-                className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+                className="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
               >
                 <Download className="h-4 w-4" />
                 Export
@@ -609,6 +771,143 @@ export default function DocumentManagementPage() {
               <Plus className="h-4 w-4" />
               New Document
             </button>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="mb-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search by name, label, category, or submitted by..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Category</label>
+                <select
+                  value={filterCategory}
+                  onChange={(e) => {
+                    setFilterCategory(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                >
+                  <option value="">All Categories</option>
+                  {filterCategoryOptions.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
+                <select
+                  value={filterStatus}
+                  onChange={(e) => {
+                    setFilterStatus(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                >
+                  <option value="">All Status</option>
+                  {documentStatuses.map((status) => (
+                    <option key={status} value={status}>{titleCase(status)}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Confidentiality</label>
+                <select
+                  value={filterConfidentiality}
+                  onChange={(e) => {
+                    setFilterConfidentiality(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                >
+                  <option value="">All Levels</option>
+                  {confidentialityLevels.map((level) => (
+                    <option key={level} value={level}>{titleCase(level)}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Sort by</label>
+                <select
+                  value={sortKey}
+                  onChange={(e) => setSortKey(e.target.value as "created_at" | "name" | "category" | "status" | "confidentiality" | "document_date")}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                >
+                  <option value="created_at">Date Added</option>
+                  <option value="name">Name</option>
+                  <option value="category">Category</option>
+                  <option value="status">Status</option>
+                  <option value="confidentiality">Confidentiality</option>
+                  <option value="document_date">Document Date</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Sort Direction</label>
+                <select
+                  value={sortDirection}
+                  onChange={(e) => setSortDirection(e.target.value as "asc" | "desc")}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                >
+                  <option value="desc">Descending</option>
+                  <option value="asc">Ascending</option>
+                </select>
+              </div>
+
+              <div className="flex items-end gap-2">
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="w-full px-3 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Data Quality Info */}
@@ -649,7 +948,7 @@ export default function DocumentManagementPage() {
             <div className="flex justify-center items-center h-64">
               <p className="text-gray-500">Loading documents...</p>
             </div>
-          ) : filteredDocuments.length === 0 ? (
+          ) : sortedFilteredDocuments.length === 0 ? (
             <div className="flex justify-center items-center h-64">
               <p className="text-gray-500">No documents found</p>
             </div>
@@ -736,7 +1035,7 @@ export default function DocumentManagementPage() {
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
                   <div className="text-sm text-gray-600">
-                    Showing {startIndex + 1} to {Math.min(endIndex, filteredDocuments.length)} of {filteredDocuments.length} documents
+                    Showing {startIndex + 1} to {Math.min(endIndex, sortedFilteredDocuments.length)} of {sortedFilteredDocuments.length} documents
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -840,7 +1139,7 @@ export default function DocumentManagementPage() {
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
                   <div className="text-sm text-gray-600">
-                    Showing {startIndex + 1} to {Math.min(endIndex, filteredDocuments.length)} of {filteredDocuments.length} documents
+                    Showing {startIndex + 1} to {Math.min(endIndex, sortedFilteredDocuments.length)} of {sortedFilteredDocuments.length} documents
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -976,6 +1275,7 @@ export default function DocumentManagementPage() {
                     onChange={(e) => setFormData({ ...formData, document_date: e.target.value })}
                     className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
                   />
+                  <p className="text-xs text-gray-500 mt-1">Required before uploading files. Folder uses this year.</p>
                 </div>
 
                 <div>

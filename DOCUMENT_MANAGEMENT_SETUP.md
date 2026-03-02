@@ -126,8 +126,19 @@ Varies by category:
 - Dynamic document label suggestions based on category selection
 - Document date and confidentiality controls for metadata quality
 - Full attachment management (add multiple, remove one, clear all, replace via re-upload)
+- Document uploads are stored in a dedicated Drive root with Year/Category folders
 - Validation for required fields
 - Duplicate detection warning
+
+## Google Drive Folder Structure (Document Module)
+- Root: **Documents Web App - Year**
+- Year folder: based on `document_date` year (fallback to current year if empty/invalid)
+- Category subfolder: based on `document_category` (or custom category)
+- Final path example: `Documents Web App - Year / 2026 / Procurement / ...files`
+
+### Migration of Old Files
+- Use the **Migrate Old Files** button in Document Management to move legacy files into the new Year/Category structure.
+- This is a safe rollout: existing file links remain valid (same Drive file IDs are moved, not recreated).
 
 ## Access Control
 Currently set up for **Admin Only**:

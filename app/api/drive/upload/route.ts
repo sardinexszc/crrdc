@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureDriveFolders, uploadDriveFile } from "@/utils/google/drive";
+import { ensureDocumentUploadFolder, ensureDriveFolders, uploadDriveFile } from "@/utils/google/drive";
 
 export const runtime = "nodejs";
 
@@ -17,6 +17,8 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const field = String(formData.get("field") || "");
     const file = formData.get("file");
+    const documentYear = String(formData.get("documentYear") || "").trim();
+    const documentCategory = String(formData.get("documentCategory") || "").trim();
 
     if (!field || !(DOC_FIELDS.has(field) || AVATAR_FIELDS.has(field))) {
       return NextResponse.json({ ok: false, error: "Invalid upload field." }, { status: 400 });
@@ -44,18 +46,40 @@ export async function POST(request: Request) {
       }
     }
 
-    const folders = await ensureDriveFolders();
-    const folderId = field === "avatar"
-      ? folders.avatars
-      : field === "pds"
-        ? folders.pds
-        : field === "cv"
-          ? folders.cv
-          : field === "study_leave"
-            ? folders.studyLeave
-            : field === "workload"
-              ? folders.workload
-              : folders.documents;
+    let folderId = "";
+    let uploadTarget:
+      | {
+          rootName: string;
+          year: string;
+          category: string;
+          folderId: string;
+        }
+      | undefined;
+
+    if (field === "document") {
+      const target = await ensureDocumentUploadFolder({
+        documentDate: documentYear ? `${documentYear}-01-01` : undefined,
+        documentCategory: documentCategory || undefined,
+      });
+      folderId = target.folderId;
+      uploadTarget = {
+        rootName: target.rootName,
+        year: target.year,
+        category: target.category,
+        folderId: target.folderId,
+      };
+    } else {
+      const folders = await ensureDriveFolders();
+      folderId = field === "avatar"
+        ? folders.avatars
+        : field === "pds"
+          ? folders.pds
+          : field === "cv"
+            ? folders.cv
+            : field === "study_leave"
+              ? folders.studyLeave
+              : folders.workload;
+    }
 
     const meta = await uploadDriveFile({
       folderId,
@@ -63,7 +87,7 @@ export async function POST(request: Request) {
       namePrefix: field,
     });
 
-    return NextResponse.json({ ok: true, meta });
+    return NextResponse.json({ ok: true, meta, uploadTarget });
   } catch (error: any) {
     return NextResponse.json(
       { ok: false, error: error?.message || "Upload failed." },

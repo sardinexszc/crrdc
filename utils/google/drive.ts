@@ -25,6 +25,14 @@ type DriveFolderIds = {
   rootName: string;
 };
 
+type DocumentFolderResult = {
+  rootId: string;
+  rootName: string;
+  year: string;
+  category: string;
+  folderId: string;
+};
+
 type DriveToken = {
   email: string;
   refresh_token: string;
@@ -136,10 +144,57 @@ const createFolder = async (drive: Awaited<ReturnType<typeof getDriveClient>>, n
   return response.data;
 };
 
+const escapeDriveQueryValue = (value: string) => value.replace(/'/g, "\\'");
+
+const findFolderByName = async (
+  drive: Awaited<ReturnType<typeof getDriveClient>>,
+  name: string,
+  parentId?: string
+) => {
+  const escaped = escapeDriveQueryValue(name);
+  const q = parentId
+    ? `'${parentId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false and name='${escaped}'`
+    : `mimeType='application/vnd.google-apps.folder' and trashed=false and name='${escaped}' and 'root' in parents`;
+
+  const response = await drive.files.list({
+    q,
+    fields: "files(id,name)",
+    pageSize: 1,
+  });
+
+  return response.data.files?.[0] || null;
+};
+
+const getOrCreateFolder = async (
+  drive: Awaited<ReturnType<typeof getDriveClient>>,
+  name: string,
+  parentId?: string
+) => {
+  const existing = await findFolderByName(drive, name, parentId);
+  if (existing?.id) {
+    return existing;
+  }
+  return createFolder(drive, name, parentId);
+};
+
+const normalizeDocumentCategory = (value?: string | null) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "Uncategorized";
+  return raw.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+};
+
+const resolveDocumentYear = (documentDate?: string | null) => {
+  const fallbackYear = new Date().getFullYear();
+  if (!documentDate) return String(fallbackYear);
+  const parsed = new Date(documentDate);
+  if (Number.isNaN(parsed.getTime())) return String(fallbackYear);
+  return String(parsed.getFullYear());
+};
+
 const fetchDriveSettings = async () => {
   const { data, error } = await supabaseAdmin
     .from("app_settings")
-    .select("settings_key, drive_root_folder_id, drive_root_folder_name, drive_avatars_folder_id, drive_pds_folder_id, drive_cv_folder_id, drive_study_leave_folder_id, drive_workload_folder_id, drive_documents_folder_id, drive_token_email, drive_refresh_token")
+    .select("*")
     .eq("settings_key", SETTINGS_KEY)
     .maybeSingle();
 
@@ -230,6 +285,170 @@ export const ensureDriveFolders = async () => {
 
   await persistDriveSettings(folders);
   return folders;
+};
+
+const DOCUMENTS_ROOT_NAME = "Documents Web App - Year";
+
+export const ensureDocumentsRootFolder = async () => {
+  const existing = await fetchDriveSettings();
+  const drive = await getDriveClient();
+
+  if (existing?.drive_documents_root_folder_id) {
+    try {
+      await drive.files.get({
+        fileId: existing.drive_documents_root_folder_id,
+        fields: "id,name",
+      });
+
+      return {
+        id: existing.drive_documents_root_folder_id,
+        name: existing.drive_documents_root_folder_name || DOCUMENTS_ROOT_NAME,
+      };
+    } catch {
+      // Recreate below when missing/deleted.
+    }
+  }
+
+  const rootFolder = await getOrCreateFolder(drive, DOCUMENTS_ROOT_NAME);
+
+  const { error } = await supabaseAdmin
+    .from("app_settings")
+    .upsert(
+      {
+        settings_key: SETTINGS_KEY,
+        drive_documents_root_folder_id: rootFolder.id,
+        drive_documents_root_folder_name: rootFolder.name || DOCUMENTS_ROOT_NAME,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "settings_key" }
+    );
+
+  if (error) {
+    const message = String(error?.message || "");
+    const details = String(error?.details || "");
+    const missingColumn =
+      message.includes("drive_documents_root_folder_id") ||
+      details.includes("drive_documents_root_folder_id");
+
+    if (!missingColumn) {
+      throw error;
+    }
+  }
+
+  return {
+    id: rootFolder.id!,
+    name: rootFolder.name || DOCUMENTS_ROOT_NAME,
+  };
+};
+
+export const ensureDocumentUploadFolder = async (options: {
+  documentDate?: string | null;
+  documentCategory?: string | null;
+}): Promise<DocumentFolderResult> => {
+  const drive = await getDriveClient();
+  const documentsRoot = await ensureDocumentsRootFolder();
+  const year = resolveDocumentYear(options.documentDate);
+  const category = normalizeDocumentCategory(options.documentCategory);
+
+  const yearFolder = await getOrCreateFolder(drive, year, documentsRoot.id);
+  const categoryFolder = await getOrCreateFolder(drive, category, yearFolder.id!);
+
+  return {
+    rootId: documentsRoot.id,
+    rootName: documentsRoot.name,
+    year,
+    category,
+    folderId: categoryFolder.id!,
+  };
+};
+
+export const moveDriveFileToFolder = async (fileId: string, targetFolderId: string) => {
+  const drive = await getDriveClient();
+  const file = await drive.files.get({
+    fileId,
+    fields: "id,parents",
+  });
+
+  const currentParents = file.data.parents || [];
+  const shouldMove = !currentParents.includes(targetFolderId);
+
+  if (!shouldMove) {
+    return { moved: false };
+  }
+
+  const parentsToRemove = currentParents.filter((parent) => parent !== targetFolderId).join(",");
+
+  await drive.files.update({
+    fileId,
+    addParents: targetFolderId,
+    removeParents: parentsToRemove || undefined,
+    fields: "id,parents",
+  });
+
+  return { moved: true };
+};
+
+export const migrateDocumentsToYearCategoryFolders = async () => {
+  const { data: documents, error } = await supabaseAdmin
+    .from("documents")
+    .select("id, document_date, document_category, drive_files_meta")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw error;
+  }
+
+  let scanned = 0;
+  let moved = 0;
+  let skipped = 0;
+  const failures: Array<{ documentId: string; fileId?: string; reason: string }> = [];
+
+  for (const doc of documents || []) {
+    scanned += 1;
+    const driveMeta = Array.isArray(doc.drive_files_meta) ? doc.drive_files_meta : [];
+    const fileIds = driveMeta
+      .map((item: any) => String(item?.id || "").trim())
+      .filter(Boolean);
+
+    if (fileIds.length === 0) {
+      skipped += 1;
+      continue;
+    }
+
+    try {
+      const target = await ensureDocumentUploadFolder({
+        documentDate: doc.document_date,
+        documentCategory: doc.document_category,
+      });
+
+      for (const fileId of fileIds) {
+        try {
+          const result = await moveDriveFileToFolder(fileId, target.folderId);
+          if (result.moved) {
+            moved += 1;
+          }
+        } catch (error: any) {
+          failures.push({
+            documentId: doc.id,
+            fileId,
+            reason: error?.message || "Unable to move file.",
+          });
+        }
+      }
+    } catch (error: any) {
+      failures.push({
+        documentId: doc.id,
+        reason: error?.message || "Unable to resolve target folder.",
+      });
+    }
+  }
+
+  return {
+    scanned,
+    moved,
+    skipped,
+    failures,
+  };
 };
 
 export const uploadDriveFile = async (options: {
