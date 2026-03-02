@@ -21,11 +21,11 @@ export default function CTA({ content }: CTAProps) {
     main_heading: "Join Our Movement",
     description: "Be part of the change — whether through volunteering, donating, or partnering, your involvement fuels a sustainable and thriving future.",
     button1_text: "Donate Now",
-    button1_link: "#",
+    button1_link: "/#contact",
     button2_text: "Volunteer",
-    button2_link: "#",
+    button2_link: "/#activities",
     button3_text: "Partner With Us",
-    button3_link: "#",
+    button3_link: "/services",
     background_image_url: "",
   };
 
@@ -49,7 +49,7 @@ export default function CTA({ content }: CTAProps) {
         <div className="flex flex-col sm:flex-row justify-center gap-5">
           {ctaContent.button1_text && (
             <a
-              href={ctaContent.button1_link || "#"}
+              href={ctaContent.button1_link || "/#contact"}
               className="bg-gradient-to-r from-[#fbd502] to-[#ffec7a] text-[#1e6508] font-bold py-3.5 px-10 rounded-full shadow-md hover:shadow-xl hover:scale-105 transition-all duration-300"
             >
               {ctaContent.button1_text}
@@ -57,7 +57,7 @@ export default function CTA({ content }: CTAProps) {
           )}
           {ctaContent.button2_text && (
             <a
-              href={ctaContent.button2_link || "#"}
+              href={ctaContent.button2_link || "/#activities"}
               className="border-2 border-white/80 text-white font-bold py-3.5 px-10 rounded-full hover:bg-white/10 hover:scale-105 transition-all duration-300"
             >
               {ctaContent.button2_text}
@@ -65,7 +65,7 @@ export default function CTA({ content }: CTAProps) {
           )}
           {ctaContent.button3_text && (
             <a
-              href={ctaContent.button3_link || "#"}
+              href={ctaContent.button3_link || "/services"}
               className="border-2 border-white/80 text-white font-bold py-3.5 px-10 rounded-full hover:bg-white/10 hover:scale-105 transition-all duration-300"
             >
               {ctaContent.button3_text}

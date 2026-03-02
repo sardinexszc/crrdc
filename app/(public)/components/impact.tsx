@@ -59,7 +59,7 @@ export default function Impact({ content }: ImpactProps) {
       title: "Our Progress in Numbers",
       description: "We measure our success not just by projects completed, but by lives transformed and ecosystems restored.",
       button_text: "Read Our Annual Report",
-      button_link: "#",
+      button_link: "/services",
       stats: [
         { value: "85%", label: "Project Success Rate" },
         { value: "120+", label: "Partner Communities" },

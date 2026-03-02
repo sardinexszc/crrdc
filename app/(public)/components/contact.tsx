@@ -56,10 +56,10 @@ export default function Contact({ content }: ContactProps) {
     phone_number: "+63 9537 267 511",
     email_address: "researchoffice@clsu.edu.ph",
     facebook_url: "https://www.facebook.com/clsu.crrdc2/",
-    twitter_url: "#",
-    instagram_url: "#",
-    linkedin_url: "#",
-    youtube_url: "#",
+    twitter_url: "",
+    instagram_url: "",
+    linkedin_url: "",
+    youtube_url: "",
     map_embed_url: "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3856.0408010659043!2d120.8889!3d15.7329!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x339726d4a6d1b7f3%3A0xb3f1a68a6472bb7d!2sPWHH%2BG26%2C%20Mu%C3%B1oz%2C%20Nueva%20Ecija!5e0!3m2!1sen!2sph!4v1729101400000!5m2!1sen!2sph"
   };
 
