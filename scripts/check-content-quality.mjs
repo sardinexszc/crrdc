@@ -6,6 +6,7 @@ const rootDir = process.cwd();
 const requiredHeadFiles = [
   "app/(public)/head.tsx",
   "app/(public)/services/head.tsx",
+  "app/(public)/extension-activities/head.tsx",
   "app/(public)/products/head.tsx",
   "app/(public)/privacy/head.tsx",
   "app/(public)/terms/head.tsx",

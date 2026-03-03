@@ -9,6 +9,7 @@ const siteSections = [
   { label: "Impact", href: "/#impact" },
   { label: "Activities", href: "/#activities" },
   { label: "Services", href: "/services" },
+  { label: "Extension Activities", href: "/extension-activities" },
   { label: "Products", href: "/products" },
   { label: "Contact", href: "/#contact" },
   { label: "Privacy Policy", href: "/privacy" },

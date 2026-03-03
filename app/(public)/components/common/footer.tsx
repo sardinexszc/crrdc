@@ -60,6 +60,7 @@ export default function Footer() {
                 { label: "Home", link: "/" },
                 { label: "About Us", link: "/#about" },
                 { label: "Our Mission", link: "/#mission" },
+                { label: "Extension Activities", link: "/extension-activities" },
                 { label: "Products", link: "/products" },
                 { label: "Our Impact", link: "/#impact" },
                 { label: "Activities", link: "/#activities" },

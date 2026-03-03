@@ -12,6 +12,7 @@ const navigation = [
   { name: "Projects", href: "/project-management", icon: Briefcase },
   { name: "Faculty & Staff", href: "/faculties-staff", icon: Users },
   { name: "Services", href: "/services-management", icon: Wrench },
+  { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
