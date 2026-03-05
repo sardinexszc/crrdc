@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
-import { normalizeUserRole } from "@/utils/auth/rbac";
+import { isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 
 export default function LoginPageWrapper() {
   const router = useRouter();
@@ -58,8 +58,15 @@ function LoginForm() {
           .eq("id", data.user.id)
           .maybeSingle();
 
+        const hasSuperAccess = isSuperUser(data.user.email, profile?.role);
+        if (hasSuperAccess) {
+          sessionStorage.removeItem("accessGranted");
+          router.push("/dashboard");
+          return;
+        }
+
         const role = normalizeUserRole(profile?.role);
-        const isActive = Boolean(profile?.is_active);
+        const isActive = profile?.is_active !== false;
 
         if (role === "pending" || !isActive) {
           await supabase.auth.signOut();
