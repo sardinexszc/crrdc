@@ -9,6 +9,8 @@ import Footer from "../components/common/footer";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { createNotification } from "@/utils/notifications";
+import { useUserRole } from "@/utils/hooks/use-user-role";
+import { isSuperUser } from "@/utils/auth/rbac";
 
 type Section = "profile" | "security" | "notifications" | "system" | "backup";
 
@@ -16,6 +18,8 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
   const [loading, setLoading] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
+  const { email, rawRole } = useUserRole();
+  const canSeeAdvancedSettings = isSuperUser(email, rawRole);
 
   const [profileData, setProfileData] = useState({
     full_name: "",
@@ -73,6 +77,12 @@ export default function SettingsPage() {
     fetchBackupHistory();
     fetchSystemSettings();
   }, []);
+
+  useEffect(() => {
+    if (!canSeeAdvancedSettings && (activeSection === "system" || activeSection === "backup")) {
+      setActiveSection("profile");
+    }
+  }, [activeSection, canSeeAdvancedSettings]);
 
   const fetchSystemSettings = async () => {
     try {
@@ -426,8 +436,12 @@ export default function SettingsPage() {
     { id: "profile" as Section, name: "Profile Settings", icon: User },
     { id: "security" as Section, name: "Security", icon: Lock },
     { id: "notifications" as Section, name: "Notifications", icon: Bell },
-    { id: "system" as Section, name: "System Settings", icon: Settings },
-    { id: "backup" as Section, name: "Backup & Restore", icon: Database },
+    ...(canSeeAdvancedSettings
+      ? [
+        { id: "system" as Section, name: "System Settings", icon: Settings },
+        { id: "backup" as Section, name: "Backup & Restore", icon: Database },
+      ]
+      : []),
   ];
 
   return (
@@ -458,10 +472,28 @@ export default function SettingsPage() {
                         }`}
                     >
                       <section.icon className="w-5 h-5" />
-                      <span className="font-medium">{section.name}</span>
+                      <span className="font-medium inline-flex items-center gap-1.5">
+                        {section.name}
+                        {canSeeAdvancedSettings && (section.id === "system" || section.id === "backup") && (
+                          <Lock
+                            className="w-3.5 h-3.5 opacity-80"
+                            title="Super Admin only"
+                            aria-label="Super Admin only"
+                          />
+                        )}
+                      </span>
                     </button>
                   ))}
                 </nav>
+
+                {!canSeeAdvancedSettings && (
+                  <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                    <p className="text-xs text-amber-800">
+                      <Shield className="w-4 h-4 inline mr-1" />
+                      System Settings and Backup &amp; Restore are Super Admin only.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -627,7 +659,7 @@ export default function SettingsPage() {
               )}
 
               {/* System Section */}
-              {activeSection === "system" && (
+              {canSeeAdvancedSettings && activeSection === "system" && (
                 <div className="space-y-6">
                   {/* General Settings */}
                   <div className="bg-white rounded-xl shadow-sm p-6">
@@ -1061,7 +1093,7 @@ export default function SettingsPage() {
               )}
 
               {/* Backup Section */}
-              {activeSection === "backup" && (
+              {canSeeAdvancedSettings && activeSection === "backup" && (
                 <div className="bg-white rounded-xl shadow-sm p-6">
                   <h2 className="text-xl font-bold text-gray-900 mb-6">Backup & Restore</h2>
 
