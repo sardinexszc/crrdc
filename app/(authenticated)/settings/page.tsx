@@ -475,11 +475,9 @@ export default function SettingsPage() {
                       <span className="font-medium inline-flex items-center gap-1.5">
                         {section.name}
                         {canSeeAdvancedSettings && (section.id === "system" || section.id === "backup") && (
-                          <Lock
-                            className="w-3.5 h-3.5 opacity-80"
-                            title="Super Admin only"
-                            aria-label="Super Admin only"
-                          />
+                          <span title="Super Admin only" aria-label="Super Admin only" className="inline-flex">
+                            <Lock className="w-3.5 h-3.5 opacity-80" />
+                          </span>
                         )}
                       </span>
                     </button>
