@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
+import { canAccessRoute } from "@/utils/auth/rbac";
+import { useUserRole } from "@/utils/hooks/use-user-role";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
@@ -13,11 +15,13 @@ const navigation = [
   { name: "Faculty & Staff", href: "/faculties-staff", icon: Users },
   { name: "Services", href: "/services-management", icon: Wrench },
   { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
+  { name: "User Management", href: "/user-approvals", icon: Users },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { role, rawRole, email, isLoading } = useUserRole();
   const {
     isCollapsed,
     isMobileOpen,
@@ -25,6 +29,13 @@ export default function Sidebar() {
     toggleSidebar,
     closeMobileSidebar
   } = useSidebar();
+
+  const visibleNavigation = navigation.filter((item) => {
+    if (isLoading) {
+      return item.href === "/dashboard" || item.href === "/settings";
+    }
+    return canAccessRoute(role, item.href, email, rawRole);
+  });
 
   return (
     <>
@@ -89,7 +100,7 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
-          {navigation.map((item, index) => {
+          {visibleNavigation.map((item, index) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
 

@@ -127,8 +127,8 @@ function SignupForm() {
               id: authData.user.id,
               email: formData.email.trim(),
               full_name: formData.fullName.trim(),
-              role: "user",
-              is_active: true,
+              role: "pending",
+              is_active: false,
             });
 
           if (insertError) {
@@ -142,7 +142,7 @@ function SignupForm() {
         // Clear access flag using sessionStorage
         sessionStorage.removeItem("accessGranted");
 
-        showToast("Account created successfully! You can now log in.", "success");
+        showToast("Account created. Please wait for super-account approval before logging in.", "success");
         setTimeout(() => router.push("/login"), 2000);
       }
     } catch (err: any) {

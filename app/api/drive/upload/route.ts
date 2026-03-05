@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureDocumentUploadFolder, ensureDriveFolders, uploadDriveFile } from "@/utils/google/drive";
+import { requireModuleAccess } from "@/utils/auth/api-guard";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,11 @@ const isPdf = (file: File) => file.type === "application/pdf" || file.name.toLow
 const isImage = (file: File) => file.type.startsWith("image/");
 
 export async function POST(request: Request) {
+  const guard = await requireModuleAccess("/document-management");
+  if (!guard.ok) {
+    return guard.response;
+  }
+
   try {
     const formData = await request.formData();
     const field = String(formData.get("field") || "");

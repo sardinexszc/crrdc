@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { ensureDriveFolders } from "@/utils/google/drive";
+import { requireModuleAccess } from "@/utils/auth/api-guard";
 
 export const runtime = "nodejs";
 
 export async function POST() {
+  const guard = await requireModuleAccess("/document-management");
+  if (!guard.ok) {
+    return guard.response;
+  }
+
   try {
     const folders = await ensureDriveFolders();
     return NextResponse.json({

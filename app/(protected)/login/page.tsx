@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
+import { normalizeUserRole } from "@/utils/auth/rbac";
 
 export default function LoginPageWrapper() {
   const router = useRouter();
@@ -51,6 +52,21 @@ function LoginForm() {
       }
 
       if (data.user) {
+        const { data: profile } = await supabase
+          .from("users")
+          .select("role, is_active")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+        const role = normalizeUserRole(profile?.role);
+        const isActive = Boolean(profile?.is_active);
+
+        if (role === "pending" || !isActive) {
+          await supabase.auth.signOut();
+          setError("Your account is pending approval. Please contact the super administrator.");
+          return;
+        }
+
         // Clear access flag after successful login
         sessionStorage.removeItem("accessGranted");
         router.push("/dashboard");

@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { getDriveOwnerEmail, readDriveToken } from "@/utils/google/drive";
+import { requireModuleAccess } from "@/utils/auth/api-guard";
 
 export const runtime = "nodejs";
 
 export async function GET() {
+  const guard = await requireModuleAccess("/document-management");
+  if (!guard.ok) {
+    return guard.response;
+  }
+
   const ownerEmail = getDriveOwnerEmail();
   try {
     const token = await readDriveToken();

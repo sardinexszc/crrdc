@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, LogOut, User, Settings } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
+import { getRoleDisplayName, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 
 // In-memory cache for user data
 let userCache: { data: any; timestamp: number } | null = null;
@@ -62,11 +63,11 @@ export default function Header() {
     if (user) {
       const { data: userData } = await supabase
         .from("users")
-        .select("full_name, email, avatar_url")
+        .select("full_name, email, avatar_url, role")
         .eq("id", user.id)
         .single();
 
-      const userInfo = userData || { full_name: user.email, email: user.email };
+      const userInfo = userData || { full_name: user.email, email: user.email, role: "administrative" };
 
       userCache = {
         data: userInfo,
@@ -178,6 +179,17 @@ export default function Header() {
     userCache = null;
     await supabase.auth.signOut();
     router.push("/login");
+  };
+
+  const handleOpenUserManagement = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isSuperUser(user?.email, user?.role)) {
+      return;
+    }
+    setShowDropdown(false);
+    setShowNotifications(false);
+    router.push("/user-approvals");
   };
 
   return (
@@ -305,7 +317,19 @@ export default function Header() {
                 <p className="text-sm font-semibold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
                   {user?.full_name || "Admin"}
                 </p>
-                <p className="text-xs text-gray-500">Administrator</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-gray-500">{getRoleDisplayName(normalizeUserRole(user?.role))}</p>
+                  <span
+                    onClick={handleOpenUserManagement}
+                    className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${
+                      isSuperUser(user?.email, user?.role)
+                        ? "bg-green-50 text-green-700 border-green-200 cursor-pointer hover:bg-green-100"
+                        : "bg-gray-50 text-gray-600 border-gray-200"
+                    }`}
+                  >
+                    Super Admin: {isSuperUser(user?.email, user?.role) ? "Yes" : "No"}
+                  </span>
+                </div>
               </div>
             </button>
 
@@ -324,6 +348,18 @@ export default function Header() {
                     <p className="text-xs text-gray-500 truncate">
                       {user?.email || "admin@crrdc.edu"}
                     </p>
+                    <div className="mt-2">
+                      <span
+                        onClick={handleOpenUserManagement}
+                        className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${
+                          isSuperUser(user?.email, user?.role)
+                            ? "bg-green-50 text-green-700 border-green-200 cursor-pointer hover:bg-green-100"
+                            : "bg-gray-50 text-gray-600 border-gray-200"
+                        }`}
+                      >
+                        Super Admin: {isSuperUser(user?.email, user?.role) ? "Yes" : "No"}
+                      </span>
+                    </div>
                   </div>
 
                   <button
