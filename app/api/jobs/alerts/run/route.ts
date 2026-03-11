@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 // POST /api/jobs/alerts/run
 // Scans the DB for alert conditions and writes notification rows.
 // Call this from a cron/scheduler or manually from the Settings page.
-export async function POST(_req: NextRequest) {
+export async function POST() {
   const guard = await requireModuleAccess("/settings");
   if (!guard.ok) return guard.response;
   const actor = guard.user!;

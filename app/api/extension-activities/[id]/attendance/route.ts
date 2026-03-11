@@ -73,8 +73,7 @@ export async function POST(
 
 // DELETE /api/extension-activities/[id]/attendance  — remove an attendance record
 export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  req: NextRequest
 ) {
   const guard = await requireModuleAccess("/extension-activities-management");
   if (!guard.ok) return guard.response;

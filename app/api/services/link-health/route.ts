@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/utils/supabase/admin";
 export const runtime = "nodejs";
 
 // GET /api/services/link-health  — fetch recent check results for all services
-export async function GET(req: NextRequest) {
+export async function GET() {
   const guard = await requireModuleAccess("/services-management");
   if (!guard.ok) return guard.response;
 

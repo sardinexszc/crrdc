@@ -11,7 +11,6 @@ export async function GET(
 ) {
   const guard = await requireModuleAccess("/project-management");
   if (!guard.ok) return guard.response;
-  const actor = guard.user!;
 
   const { id } = await params;
 
@@ -72,8 +71,7 @@ export async function POST(
 
 // PATCH /api/projects/[id]/milestones — update a single milestone
 export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  req: NextRequest
 ) {
   const guard = await requireModuleAccess("/project-management");
   if (!guard.ok) return guard.response;

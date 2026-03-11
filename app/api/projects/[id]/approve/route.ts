@@ -11,7 +11,6 @@ export async function GET(
 ) {
   const guard = await requireModuleAccess("/project-management");
   if (!guard.ok) return guard.response;
-  const actor = guard.user!;
 
   const { id } = await params;
 

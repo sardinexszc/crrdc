@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 // POST /api/services/link-health/check
 // Checks all form_link URLs in the services table and records results
-export async function POST(_req: NextRequest) {
+export async function POST() {
   const guard = await requireModuleAccess("/services-management");
   if (!guard.ok) return guard.response;
 
