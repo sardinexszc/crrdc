@@ -21,7 +21,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Edit2, Trash2, Plus, Search, X, Download } from "lucide-react";
 import { Edit2, Trash2, Plus, Search, X, Download, CheckSquare, Square, Flag, Loader2 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
