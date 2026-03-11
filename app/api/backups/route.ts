@@ -9,14 +9,15 @@ export const runtime = "nodejs";
 export async function GET() {
   const guard = await requireModuleAccess("/settings");
   if (!guard.ok) return guard.response;
+  const actor = guard.user;
 
   const { data: profile } = await supabaseAdmin
     .from("users")
     .select("role")
-    .eq("id", guard.user.id)
+    .eq("id", actor.id)
     .maybeSingle();
 
-  if (!isSuperUser(guard.user.email, profile?.role)) {
+  if (!isSuperUser(actor.email, profile?.role)) {
     return NextResponse.json({ ok: false, error: "Super Admin only" }, { status: 403 });
   }
 
