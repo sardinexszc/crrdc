@@ -110,13 +110,13 @@ export default function FacultiesStaffPage() {
     const [expiringDocs, setExpiringDocs] = useState<any[]>([]);
     const [expiringDocsLoaded, setExpiringDocsLoaded] = useState(false);
 
-    const fetchExpiringDocs = async () => {
+    const fetchExpiringDocs = useCallback(async () => {
         try {
             const res = await fetch("/api/staff/expiring-docs?days=30");
             const json = await res.json();
             if (json.ok) setExpiringDocs(json.expiringDocs || []);
         } catch { /* ignore */ } finally { setExpiringDocsLoaded(true); }
-    };
+    }, []);
 
     const handleBulkStatus = async (is_active: boolean) => {
         if (selectedIds.size === 0) return;
@@ -141,7 +141,11 @@ export default function FacultiesStaffPage() {
     const toggleSelectId = (id: string) => {
         setSelectedIds(prev => {
             const next = new Set(prev);
-            next.has(id) ? next.delete(id) : next.add(id);
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
             return next;
         });
     };
@@ -469,8 +473,7 @@ export default function FacultiesStaffPage() {
 
     useEffect(() => {
         fetchExpiringDocs();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [fetchExpiringDocs]);
 
     useEffect(() => {
         const loadUserEmail = async () => {

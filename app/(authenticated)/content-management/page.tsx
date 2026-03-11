@@ -54,7 +54,7 @@ export default function ContentManagementPage() {
   const [rollbackLoadingId, setRollbackLoadingId] = useState<string | null>(null);
   const [versionsError, setVersionsError] = useState<string | null>(null);
 
-  const fetchVersions = async (section: Section) => {
+  const fetchVersions = useCallback(async (section: Section) => {
     setVersionsLoading(true);
     setVersionsError(null);
     try {
@@ -66,7 +66,7 @@ export default function ContentManagementPage() {
       setVersions([]);
       setVersionsError(error?.message || "Failed to load versions");
     } finally { setVersionsLoading(false); }
-  };
+  }, []);
 
   const handleSaveVersion = async () => {
     const snapshot: Record<string, any> = {
@@ -458,8 +458,7 @@ export default function ContentManagementPage() {
     if (versionPanelOpen) {
       fetchVersions(activeSection);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSection, versionPanelOpen]);
+  }, [activeSection, versionPanelOpen, fetchVersions]);
 
   const isValidLink = (value: string) => {
     if (!value || !value.trim()) return true;

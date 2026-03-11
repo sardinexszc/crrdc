@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   if (!guard.ok) return guard.response;
 
   const sp = req.nextUrl.searchParams;
-  const module = sp.get("module");
+  const moduleName = sp.get("module");
   const action = sp.get("action");
   const from = sp.get("from");
   const to = sp.get("to");
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
-  if (module) q = q.eq("module", module);
+  if (moduleName) q = q.eq("module", moduleName);
   if (action) q = q.eq("action", action);
   if (from) q = q.gte("created_at", from);
   if (to) q = q.lte("created_at", to + "T23:59:59Z");
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { action, table_name, record_id, module, details } = body as {
+  const { action, table_name, record_id, module: moduleName, details } = body as {
     action: string;
     table_name?: string;
     record_id?: string;
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       action,
       table_name: table_name || null,
       record_id: record_id || null,
-      module: module || null,
+      module: moduleName || null,
       details: details || null,
     })
     .select("id")
