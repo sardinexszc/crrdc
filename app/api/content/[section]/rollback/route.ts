@@ -48,8 +48,10 @@ export async function POST(
     return NextResponse.json({ ok: false, error: "Version not found" }, { status: 404 });
   }
 
-  const snapshot = version.snapshot as Record<string, unknown>;
-  const { id: _ignore, created_at: _ca, updated_at: _ua, ...payload } = snapshot;
+  const payload = { ...(version.snapshot as Record<string, unknown>) };
+  delete payload.id;
+  delete payload.created_at;
+  delete payload.updated_at;
 
   // Get the first active row id for this section table
   const { data: existing } = await supabaseAdmin

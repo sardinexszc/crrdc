@@ -14,7 +14,7 @@ export async function GET(
   const guard = await requireModuleAccess("/dashboard");
   if (!guard.ok) return guard.response;
 
-  const { module } = await params;
+  const { module: moduleKey } = await params;
   const from = req.nextUrl.searchParams.get("from");
   const to = req.nextUrl.searchParams.get("to");
   const status = req.nextUrl.searchParams.get("status");
@@ -34,7 +34,7 @@ export async function GET(
       if (status) q = q.eq("status", status);
       const { data, error } = await q;
       if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, module, data });
+      return NextResponse.json({ ok: true, module: moduleKey, data });
     },
     projects: async () => {
       let q = supabaseAdmin
@@ -47,7 +47,7 @@ export async function GET(
       if (status) q = q.eq("project_status", status);
       const { data, error } = await q;
       if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, module, data });
+      return NextResponse.json({ ok: true, module: moduleKey, data });
     },
     "extension-activities": async () => {
       let q = supabaseAdmin
@@ -60,7 +60,7 @@ export async function GET(
       if (status) q = q.eq("editorial_status", status);
       const { data, error } = await q;
       if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, module, data });
+      return NextResponse.json({ ok: true, module: moduleKey, data });
     },
     services: async () => {
       const { data, error } = await supabaseAdmin
@@ -68,7 +68,7 @@ export async function GET(
         .select("id, title, category, is_active, display_order")
         .order("display_order", { ascending: true });
       if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, module, data });
+      return NextResponse.json({ ok: true, module: moduleKey, data });
     },
     staff: async () => {
       const [acad, nonAcad] = await Promise.all([
@@ -83,7 +83,7 @@ export async function GET(
       ]);
       return NextResponse.json({
         ok: true,
-        module,
+        module: moduleKey,
         data: {
           academic: acad.data || [],
           nonAcademic: nonAcad.data || [],
@@ -92,7 +92,7 @@ export async function GET(
     },
   };
 
-  const handler = moduleMap[module as Module];
+  const handler = moduleMap[moduleKey as Module];
   if (!handler) {
     return NextResponse.json(
       { ok: false, error: `Unknown module. Valid: ${Object.keys(moduleMap).join(", ")}` },

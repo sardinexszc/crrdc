@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { requireModuleAccess } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 

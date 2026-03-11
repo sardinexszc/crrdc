@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { requireModuleAccess } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { isSuperUser } from "@/utils/auth/rbac";
@@ -18,7 +18,7 @@ const BACKUP_TABLES = [
 
 // POST /api/backups/run
 // Snapshots key tables into system_backups as a JSON entry
-export async function POST(_req: NextRequest) {
+export async function POST() {
   const guard = await requireModuleAccess("/settings");
   if (!guard.ok) return guard.response;
   const actor = guard.user!;

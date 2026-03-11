@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { requireModuleAccess } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { isSuperUser } from "@/utils/auth/rbac";
@@ -6,7 +6,7 @@ import { isSuperUser } from "@/utils/auth/rbac";
 export const runtime = "nodejs";
 
 // GET /api/backups  — list backup records
-export async function GET(_req: NextRequest) {
+export async function GET() {
   const guard = await requireModuleAccess("/settings");
   if (!guard.ok) return guard.response;
 
