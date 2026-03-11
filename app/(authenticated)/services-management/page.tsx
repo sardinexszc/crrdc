@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Search, ExternalLink } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, ExternalLink, Activity, CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -37,6 +37,8 @@ export default function ServicesPage() {
   const [itemsPerPage] = useState(10);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [serviceToDelete, setServiceToDelete] = useState<string | null>(null);
+  const [checkingLinks, setCheckingLinks] = useState(false);
+  const [linkHealth, setLinkHealth] = useState<Record<string, { is_healthy: boolean; http_status: number | null; checked_at: string }>>({});
   const { toasts, showToast, removeToast } = useToast();
 
   const categories = ["all", "research", "consulting", "training", "analysis", "other"];
@@ -187,6 +189,26 @@ export default function ServicesPage() {
     }
   };
 
+  const handleCheckLinks = async () => {
+    setCheckingLinks(true);
+    try {
+      const res = await fetch("/api/services/link-health/check", { method: "POST" });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      const map: Record<string, { is_healthy: boolean; http_status: number | null; checked_at: string }> = {};
+      for (const r of json.results || []) {
+        map[r.service_id] = { is_healthy: r.is_healthy, http_status: r.http_status, checked_at: r.checked_at || new Date().toISOString() };
+      }
+      setLinkHealth(map);
+      const healthy = json.results.filter((r: any) => r.is_healthy).length;
+      showToast(`Link check complete: ${healthy}/${json.checked} healthy`, healthy === json.checked ? "success" : "warning");
+    } catch (err: any) {
+      showToast(err?.message || "Link health check failed", "error");
+    } finally {
+      setCheckingLinks(false);
+    }
+  };
+
   const openModal = (service?: Service) => {
     if (service) {
       setEditingService(service);
@@ -246,13 +268,28 @@ export default function ServicesPage() {
               </h1>
               <p className="text-gray-600">Manage services offered by the research center</p>
             </div>
-            <button
-              onClick={() => openModal()}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
-            >
-              <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" />
-              Add Service
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={handleCheckLinks}
+                disabled={checkingLinks}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:shadow-md transition-all duration-200 disabled:opacity-50"
+                title="Check all form link URLs for reachability"
+              >
+                {checkingLinks ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Activity className="w-4 h-4" />
+                )}
+                {checkingLinks ? "Checking..." : "Check Links"}
+              </button>
+              <button
+                onClick={() => openModal()}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
+              >
+                <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" />
+                Add Service
+              </button>
+            </div>
           </div>
 
           {/* Filters */}
@@ -305,7 +342,7 @@ export default function ServicesPage() {
                     Order
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">
-                    Form Link
+                    Form Link / Health
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">
                     Status
@@ -354,15 +391,26 @@ export default function ServicesPage() {
                     </td>
                     <td className="px-6 py-4 text-gray-700">{service.display_order}</td>
                     <td className="px-6 py-4">
-                      <a
-                        href={service.form_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors"
-                      >
-                        <span className="text-sm">View Form</span>
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={service.form_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors"
+                        >
+                          <span className="text-sm">View Form</span>
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                        {linkHealth[service.id] && (
+                          <span title={`HTTP ${linkHealth[service.id].http_status ?? "timeout"}`}>
+                            {linkHealth[service.id].is_healthy ? (
+                              <CheckCircle className="w-4 h-4 text-green-500" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-red-500" />
+                            )}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <button

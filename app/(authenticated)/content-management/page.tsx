@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { Save, History, RotateCcw } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -45,6 +45,73 @@ export default function ContentManagementPage() {
   const { toasts, showToast, removeToast } = useToast();
   const [editorialStatuses, setEditorialStatuses] = useState<Record<Section, EditorialStatus>>(DEFAULT_EDITORIAL_STATUSES);
   const [editorialNotes, setEditorialNotes] = useState<Record<Section, string>>(DEFAULT_EDITORIAL_NOTES);
+
+  // Version history
+  const [versionPanelOpen, setVersionPanelOpen] = useState(false);
+  const [versions, setVersions] = useState<any[]>([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [saveVersionLoading, setSaveVersionLoading] = useState(false);
+  const [rollbackLoadingId, setRollbackLoadingId] = useState<string | null>(null);
+  const [versionsError, setVersionsError] = useState<string | null>(null);
+
+  const fetchVersions = async (section: Section) => {
+    setVersionsLoading(true);
+    setVersionsError(null);
+    try {
+      const res = await fetch(`/api/content/${section}/versions`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Failed to load versions");
+      setVersions(json.versions || []);
+    } catch (error: any) {
+      setVersions([]);
+      setVersionsError(error?.message || "Failed to load versions");
+    } finally { setVersionsLoading(false); }
+  };
+
+  const handleSaveVersion = async () => {
+    const snapshot: Record<string, any> = {
+      hero: heroData,
+      about: aboutData,
+      mission: missionData,
+      impact: impactData,
+      activities: activitiesData,
+      cta: ctaData,
+      contact: contactData,
+    };
+    setSaveVersionLoading(true);
+    try {
+      const res = await fetch(`/api/content/${activeSection}/versions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ snapshot: snapshot[activeSection] }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Failed to save version");
+      showToast("Version snapshot saved", "success");
+      if (versionPanelOpen) fetchVersions(activeSection);
+    } catch { showToast("Failed to save version", "error"); }
+    finally { setSaveVersionLoading(false); }
+  };
+
+  const handleRollback = async (versionId: string) => {
+    if (!confirm("Rollback to this version? Current content will be overwritten.")) return;
+    setRollbackLoadingId(versionId);
+    try {
+      const res = await fetch(`/api/content/${activeSection}/rollback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ versionId }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        showToast("Rolled back successfully — reload to see changes", "success");
+        setVersionPanelOpen(false);
+      } else {
+        showToast(json.error || "Rollback failed", "error");
+      }
+    } catch { showToast("Rollback request failed", "error"); }
+    finally { setRollbackLoadingId(null); }
+  };
 
   const [heroData, setHeroData] = useState({
     main_heading: "",
@@ -386,6 +453,13 @@ export default function ContentManagementPage() {
     testConnection();
     fetchSectionData();
   }, [activeSection, fetchSectionData, showToast]);
+
+  useEffect(() => {
+    if (versionPanelOpen) {
+      fetchVersions(activeSection);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection, versionPanelOpen]);
 
   const isValidLink = (value: string) => {
     if (!value || !value.trim()) return true;
@@ -794,10 +868,32 @@ export default function ContentManagementPage() {
                         <button
                           onClick={handleSave}
                           disabled={loading}
-                          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="h-10 flex items-center gap-2 px-4 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white text-sm font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Save className="w-5 h-5" />
                           {loading ? "Saving..." : "Save Changes"}
+                        </button>
+
+                        <button
+                          onClick={handleSaveVersion}
+                          disabled={loading || saveVersionLoading}
+                          title="Save a snapshot of the current section content"
+                          className="h-10 flex items-center gap-2 px-3 border border-[#1e6508] text-[#1e6508] text-sm font-semibold rounded-lg hover:bg-green-50 transition-all disabled:opacity-50"
+                        >
+                          <History className={`w-4 h-4 ${saveVersionLoading ? "animate-spin" : ""}`} />
+                          {saveVersionLoading ? "Saving..." : "Save Version"}
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            const next = !versionPanelOpen;
+                            setVersionPanelOpen(next);
+                            if (next) fetchVersions(activeSection);
+                          }}
+                          className="h-10 flex items-center gap-2 px-3 border border-gray-300 text-gray-600 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-all"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                          History
                         </button>
                       </div>
                     </div>
@@ -2803,6 +2899,57 @@ export default function ContentManagementPage() {
 
         <Footer />
       </div>
+
+      {/* Version History Panel */}
+      {versionPanelOpen && (
+        <div className="fixed inset-y-0 right-0 z-40 flex">
+          <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setVersionPanelOpen(false)} />
+          <div className="relative ml-auto w-[400px] bg-white shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50">
+              <div className="flex items-center gap-2">
+                <History className="w-5 h-5 text-[#1e6508]" />
+                <h3 className="font-semibold text-gray-900 text-sm">Version History - {activeSection}</h3>
+              </div>
+              <button onClick={() => setVersionPanelOpen(false)} className="text-gray-400 hover:text-gray-600">x</button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              {versionsLoading && (
+                <p className="text-sm text-gray-400">Loading versions...</p>
+              )}
+              {!versionsLoading && versionsError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                  <p className="text-xs text-red-700">{versionsError}</p>
+                </div>
+              )}
+              {!versionsLoading && !versionsError && versions.length === 0 && (
+                <div className="p-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
+                  <p className="text-sm text-gray-500 italic">No saved versions yet.</p>
+                  <p className="text-xs text-gray-400 mt-1">Click Save Version to create your first snapshot.</p>
+                </div>
+              )}
+              <div className="space-y-3">
+                {versions.map((v) => (
+                  <div key={v.id} className="p-3 border border-gray-200 rounded-lg bg-gray-50">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-gray-700">{new Date(v.created_at).toLocaleString()}</span>
+                      <button
+                        onClick={() => handleRollback(v.id)}
+                        disabled={rollbackLoadingId === v.id}
+                        className="flex items-center gap-1 px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-white text-xs rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <RotateCcw className={`w-3 h-3 ${rollbackLoadingId === v.id ? "animate-spin" : ""}`} />
+                        {rollbackLoadingId === v.id ? "Rolling back..." : "Rollback"}
+                      </button>
+                    </div>
+                    {v.saved_by_email && <p className="text-xs text-gray-400">by {v.saved_by_email}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Container */}
       <ToastContainer toasts={toasts} onClose={removeToast} />

@@ -104,6 +104,56 @@ export default function FacultiesStaffPage() {
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
+    // Bulk selection
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const [bulkUpdating, setBulkUpdating] = useState(false);
+    const [expiringDocs, setExpiringDocs] = useState<any[]>([]);
+    const [expiringDocsLoaded, setExpiringDocsLoaded] = useState(false);
+
+    const fetchExpiringDocs = async () => {
+        try {
+            const res = await fetch("/api/staff/expiring-docs?days=30");
+            const json = await res.json();
+            if (json.ok) setExpiringDocs(json.expiringDocs || []);
+        } catch { /* ignore */ } finally { setExpiringDocsLoaded(true); }
+    };
+
+    const handleBulkStatus = async (is_active: boolean) => {
+        if (selectedIds.size === 0) return;
+        setBulkUpdating(true);
+        try {
+            const res = await fetch("/api/staff/bulk-status", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: Array.from(selectedIds), employeeType: activeTab === "academic" ? "academic" : "non_academic", is_active }),
+            });
+            const json = await res.json();
+            if (json.ok) {
+                showToast(`Updated ${json.updated} employees to ${is_active ? "Active" : "Inactive"}`, "success");
+                setSelectedIds(new Set());
+                if (activeTab === "academic") fetchAcademicEmployees(); else fetchNonAcademicEmployees();
+            } else {
+                showToast(json.error || "Bulk update failed", "error");
+            }
+        } catch { showToast("Request failed", "error"); } finally { setBulkUpdating(false); }
+    };
+
+    const toggleSelectId = (id: string) => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            next.has(id) ? next.delete(id) : next.add(id);
+            return next;
+        });
+    };
+
+    const toggleSelectAll = (members: BaseEmployee[]) => {
+        if (members.every(m => selectedIds.has(m.id))) {
+            setSelectedIds(new Set());
+        } else {
+            setSelectedIds(new Set(members.map(m => m.id)));
+        }
+    };
+
     const divisionOptions = [
         "Crop Management Division",
         "Farm Resources and Post-Harvest Division",
@@ -415,6 +465,11 @@ export default function FacultiesStaffPage() {
     useEffect(() => {
         fetchAcademicEmployees();
         fetchNonAcademicEmployees();
+    }, []);
+
+    useEffect(() => {
+        fetchExpiringDocs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -1137,6 +1192,22 @@ export default function FacultiesStaffPage() {
                         </button>
                     </div>
 
+                        {/* Expiring Docs Banner */}
+                        {expiringDocsLoaded && expiringDocs.length > 0 && (
+                            <div className="mb-4 p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
+                                <span className="text-amber-500 text-lg">⚠️</span>
+                                <div>
+                                    <p className="text-sm font-semibold text-amber-800">
+                                        {expiringDocs.length} employee document{expiringDocs.length > 1 ? "s" : ""} expiring within 30 days
+                                    </p>
+                                    <p className="text-xs text-amber-700 mt-0.5">
+                                        {expiringDocs.slice(0, 3).map((d: any) => d.employee_name || d.employee_id).join(", ")}
+                                        {expiringDocs.length > 3 ? ` and ${expiringDocs.length - 3} more…` : ""}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                     {/* Filters */}
                     <div className="bg-white rounded-xl shadow-sm p-6 mb-6 hover:shadow-md transition-all duration-300 animate-fade-in">
                         {duplicateCount > 0 && (
@@ -1242,6 +1313,33 @@ export default function FacultiesStaffPage() {
                             Search by name, CLSU email, CLSU2 email, phone, division, program, or school.
                         </div>
                     </div>
+
+                        {/* Bulk Actions Bar */}
+                        {selectedIds.size > 0 && (
+                            <div className="mb-3 flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                <span className="text-sm font-semibold text-blue-800">{selectedIds.size} selected</span>
+                                <button
+                                    onClick={() => handleBulkStatus(true)}
+                                    disabled={bulkUpdating}
+                                    className="px-4 py-1.5 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 disabled:opacity-50"
+                                >
+                                    Set Active
+                                </button>
+                                <button
+                                    onClick={() => handleBulkStatus(false)}
+                                    disabled={bulkUpdating}
+                                    className="px-4 py-1.5 bg-gray-500 text-white text-sm font-semibold rounded-lg hover:bg-gray-600 disabled:opacity-50"
+                                >
+                                    Set Inactive
+                                </button>
+                                <button
+                                    onClick={() => setSelectedIds(new Set())}
+                                    className="text-sm text-gray-500 hover:text-gray-700 underline"
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        )}
 
                     {/* Employees Grid/Table */}
                     {viewType === "grid" ? (
@@ -1396,6 +1494,14 @@ export default function FacultiesStaffPage() {
                                 <table className="min-w-full text-sm">
                                     <thead className="bg-gray-50 text-gray-600">
                                         <tr>
+                                            <th className="px-4 py-3 w-8">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={getPaginatedMembers().length > 0 && getPaginatedMembers().every(m => selectedIds.has(m.id))}
+                                                    onChange={() => toggleSelectAll(getPaginatedMembers())}
+                                                    className="rounded"
+                                                />
+                                            </th>
                                             <th className="text-left px-4 py-3">Name</th>
                                             <th className="text-left px-4 py-3">Division</th>
                                             <th className="text-left px-4 py-3">Status</th>
@@ -1407,6 +1513,14 @@ export default function FacultiesStaffPage() {
                                     <tbody>
                                         {getPaginatedMembers().map((member) => (
                                             <tr key={member.id} className="border-t">
+                                                <td className="px-4 py-3 w-8">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedIds.has(member.id)}
+                                                        onChange={() => toggleSelectId(member.id)}
+                                                        className="rounded"
+                                                    />
+                                                </td>
                                                 <td className="px-4 py-3 font-medium text-gray-900">{member.full_name}</td>
                                                 <td className="px-4 py-3 text-gray-600">{member.division}</td>
                                                 <td className="px-4 py-3">

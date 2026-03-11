@@ -86,6 +86,26 @@ export default function DashboardPage() {
 
   const [loading, setLoading] = useState(true);
 
+  // Date-range KPI state
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [kpiLoading, setKpiLoading] = useState(false);
+  const [kpiData, setKpiData] = useState<any | null>(null);
+
+  const fetchKPIs = async () => {
+    if (!dateFrom || !dateTo) return;
+    setKpiLoading(true);
+    try {
+      const res = await fetch(`/api/dashboard/kpis?from=${dateFrom}&to=${dateTo}`);
+      const json = await res.json();
+      if (json.ok) setKpiData(json.kpis);
+    } catch {
+      // silently ignore
+    } finally {
+      setKpiLoading(false);
+    }
+  };
+
   const checkAuth = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
@@ -385,6 +405,62 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
+
+            {/* Date-range KPI filter */}
+            <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm mb-6">
+              <h2 className="text-sm font-semibold text-gray-900 mb-3">Date-Range KPI Overview</h2>
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">From</label>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    onChange={e => setDateFrom(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">To</label>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={e => setDateTo(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                  />
+                </div>
+                <button
+                  onClick={fetchKPIs}
+                  disabled={!dateFrom || !dateTo || kpiLoading}
+                  className="px-5 py-2 bg-[#1e6508] text-white text-sm font-semibold rounded-lg hover:bg-[#154a06] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {kpiLoading ? "Loading..." : "Load KPIs"}
+                </button>
+                {kpiData && (
+                  <button onClick={() => setKpiData(null)} className="text-xs text-gray-500 hover:text-gray-700 underline">
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {kpiData && (
+                <div className="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {[
+                    { label: "Documents", value: kpiData.documents?.total ?? 0, sub: `${kpiData.documents?.pending ?? 0} pending` },
+                    { label: "Projects", value: kpiData.projects?.total ?? 0, sub: `${kpiData.projects?.completed ?? 0} completed` },
+                    { label: "Ext. Activities", value: kpiData.extensionActivities?.total ?? 0, sub: `${kpiData.extensionActivities?.published ?? 0} published` },
+                    { label: "Services", value: kpiData.services?.total ?? 0, sub: `${kpiData.services?.active ?? 0} active` },
+                    { label: "Staff", value: kpiData.staff?.total ?? 0, sub: `${kpiData.staff?.active ?? 0} active` },
+                    { label: "Backups", value: kpiData.backups?.total ?? 0, sub: `${kpiData.backups?.thisMonth ?? 0} this month` },
+                  ].map(card => (
+                    <div key={card.label} className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <p className="text-xs text-gray-500 font-medium">{card.label}</p>
+                      <p className="text-2xl font-bold text-gray-900">{card.value}</p>
+                      <p className="text-xs text-gray-400">{card.sub}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-[2fr,1fr] gap-6 mb-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

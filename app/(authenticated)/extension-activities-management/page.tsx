@@ -258,6 +258,22 @@ export default function ExtensionActivitiesManagementPage() {
     }
   };
 
+  const handleQuickStatus = async (id: string, newStatus: ExtensionActivity["editorial_status"]) => {
+    try {
+      const res = await fetch(`/api/extension-activities/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ editorial_status: newStatus }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      showToast(`Status updated to "${newStatus.replace("_", " ")}"`, "success");
+      fetchData();
+    } catch (err: any) {
+      showToast(err?.message || "Failed to update status", "error");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50">
@@ -362,17 +378,25 @@ export default function ExtensionActivitiesManagementPage() {
                     <td className="px-6 py-4 text-sm text-gray-700">{new Date(item.activity_date).toLocaleDateString()}</td>
                     <td className="px-6 py-4 text-sm text-gray-700">{item.category}</td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        item.editorial_status === "published"
-                          ? "bg-green-100 text-green-700"
-                          : item.editorial_status === "approved"
-                          ? "bg-blue-100 text-blue-700"
-                          : item.editorial_status === "in_review"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-gray-100 text-gray-700"
-                      }`}>
-                        {item.editorial_status.replace("_", " ")}
-                      </span>
+                      <select
+                        value={item.editorial_status}
+                        onChange={(e) => handleQuickStatus(item.id, e.target.value as ExtensionActivity["editorial_status"])}
+                        className={`text-xs font-medium px-2 py-1 rounded-full border-0 cursor-pointer focus:ring-2 focus:ring-offset-1 focus:ring-[#1e6508] ${
+                          item.editorial_status === "published"
+                            ? "bg-green-100 text-green-700"
+                            : item.editorial_status === "approved"
+                            ? "bg-blue-100 text-blue-700"
+                            : item.editorial_status === "in_review"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {editorialStatuses.map((s) => (
+                          <option key={s} value={s}>
+                            {s.replace("_", " ")}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td className="px-6 py-4">
                       <button

@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, X, Download } from "lucide-react";
+import { Edit2, Trash2, Plus, Search, X, Download, CheckSquare, Square, Flag, Loader2 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -78,6 +79,65 @@ export default function ProjectManagementPage() {
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [duplicateCount, setDuplicateCount] = useState(0);
   const [staffNames, setStaffNames] = useState<string[]>([]);
+
+  // Milestones
+  interface Milestone { id: string; title: string; due_date: string | null; status: string; notes: string | null; }
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [milestonesLoading, setMilestonesLoading] = useState(false);
+  const [milestoneSaving, setMilestoneSaving] = useState(false);
+  const [milestoneTogglingId, setMilestoneTogglingId] = useState<string | null>(null);
+  const [newMilestoneTitle, setNewMilestoneTitle] = useState("");
+  const [newMilestoneDue, setNewMilestoneDue] = useState("");
+
+  const fetchMilestones = async (projectId: string) => {
+    setMilestonesLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/milestones`);
+      const json = await res.json();
+      if (json.ok) setMilestones(json.milestones);
+    } catch { /* ignore */ } finally { setMilestonesLoading(false); }
+  };
+
+  const handleAddMilestone = async () => {
+    if (!viewingProject || !newMilestoneTitle.trim()) return;
+    setMilestoneSaving(true);
+    try {
+      const res = await fetch(`/api/projects/${viewingProject.id}/milestones`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newMilestoneTitle.trim(), due_date: newMilestoneDue || null }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Failed to add milestone");
+      setNewMilestoneTitle("");
+      setNewMilestoneDue("");
+      fetchMilestones(viewingProject.id);
+    } catch (error: any) {
+      showToast(error?.message || "Failed to add milestone", "error");
+    } finally {
+      setMilestoneSaving(false);
+    }
+  };
+
+  const handleToggleMilestone = async (m: Milestone) => {
+    if (!viewingProject) return;
+    const next = m.status === "completed" ? "pending" : "completed";
+    setMilestoneTogglingId(m.id);
+    try {
+      const res = await fetch(`/api/projects/${viewingProject.id}/milestones`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ milestoneId: m.id, status: next }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Failed to update milestone");
+      fetchMilestones(viewingProject.id);
+    } catch (error: any) {
+      showToast(error?.message || "Failed to update milestone", "error");
+    } finally {
+      setMilestoneTogglingId(null);
+    }
+  };
   const [leaderMatches, setLeaderMatches] = useState<string[]>([]);
   const [staffMatches, setStaffMatches] = useState<Record<number, string[]>>({});
   const { toasts, showToast, removeToast } = useToast();
@@ -161,6 +221,14 @@ export default function ProjectManagementPage() {
 
     fetchStaffNames();
   }, [showToast]);
+
+  useEffect(() => {
+    if (viewingProject) {
+      setMilestones([]);
+      fetchMilestones(viewingProject.id);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewingProject?.id]);
 
   // Handle save (create/update)
   const handleSave = async () => {
@@ -1250,6 +1318,81 @@ export default function ProjectManagementPage() {
                   <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingProject.updated_at).toLocaleDateString()}</div>
                 </div>
               </div>
+
+                {/* Milestones Panel */}
+                <div className="pt-5 border-t border-gray-200">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Flag className="w-4 h-4 text-[#1e6508]" />
+                    <h3 className="text-base font-semibold text-gray-900">Milestones</h3>
+                    {milestonesLoading && (
+                      <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        Loading...
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 mb-4">
+                    {milestones.length === 0 && !milestonesLoading && (
+                      <div className="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
+                        <p className="text-xs text-gray-500 italic">No milestones yet. Add one below to start tracking progress.</p>
+                      </div>
+                    )}
+                    {milestones.map(m => (
+                      <div key={m.id} className="flex items-center gap-2.5 p-2.5 bg-gray-50 rounded-lg">
+                        <button
+                          onClick={() => handleToggleMilestone(m)}
+                          className="shrink-0 disabled:opacity-50"
+                          disabled={milestoneTogglingId === m.id}
+                        >
+                          {milestoneTogglingId === m.id ? (
+                            <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                          ) : m.status === "completed" ? (
+                            <CheckSquare className="w-4 h-4 text-green-600" />
+                          ) : (
+                            <Square className="w-4 h-4 text-gray-400" />
+                          )}
+                        </button>
+                        <span className={`flex-1 text-sm ${m.status === "completed" ? "line-through text-gray-400" : "text-gray-800"}`}>
+                          {m.title}
+                        </span>
+                        {m.due_date && (
+                          <span className="text-xs text-gray-400">{new Date(m.due_date).toLocaleDateString()}</span>
+                        )}
+                        <span className={`text-xs px-1.5 py-0.5 rounded-full ${
+                          m.status === "completed" ? "bg-green-100 text-green-700" :
+                          m.status === "in_progress" ? "bg-blue-100 text-blue-700" :
+                          "bg-gray-100 text-gray-600"
+                        }`}>{m.status}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Add milestone form */}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newMilestoneTitle}
+                      onChange={e => setNewMilestoneTitle(e.target.value)}
+                      placeholder="Milestone title..."
+                      className="flex-1 h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                      onKeyDown={e => e.key === "Enter" && !milestoneSaving && handleAddMilestone()}
+                    />
+                    <input
+                      type="date"
+                      value={newMilestoneDue}
+                      onChange={e => setNewMilestoneDue(e.target.value)}
+                      className="h-10 px-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                    />
+                    <button
+                      onClick={handleAddMilestone}
+                      disabled={!newMilestoneTitle.trim() || milestoneSaving}
+                      className="h-10 min-w-10 px-3 bg-[#1e6508] text-white text-sm rounded-lg hover:bg-[#154a06] disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {milestoneSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
 
               <div className="flex gap-3 pt-6 border-t border-gray-200">
                 <button
