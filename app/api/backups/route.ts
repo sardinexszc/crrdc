@@ -9,6 +9,9 @@ export const runtime = "nodejs";
 export async function GET() {
   const guard = await requireModuleAccess("/settings");
   if (!guard.ok) return guard.response;
+  if (!guard.user) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
   const actor = guard.user;
 
   const { data: profile } = await supabaseAdmin
