@@ -230,6 +230,11 @@ export default function SettingsPage() {
   };
 
   const handlePasswordChange = async () => {
+    if (!securityData.currentPassword) {
+      showToast("Current password is required!", "error");
+      return;
+    }
+
     if (securityData.newPassword !== securityData.confirmPassword) {
       showToast("Passwords do not match!", "error");
       return;
@@ -242,6 +247,21 @@ export default function SettingsPage() {
 
     setLoading(true);
     try {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      const emailToVerify = authUser?.email?.trim().toLowerCase();
+      if (!emailToVerify) {
+        throw new Error("Unable to verify account email. Please re-login.");
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: emailToVerify,
+        password: securityData.currentPassword,
+      });
+
+      if (verifyError) {
+        throw new Error("Current password is incorrect.");
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: securityData.newPassword,
       });

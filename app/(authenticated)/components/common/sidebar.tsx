@@ -7,16 +7,25 @@ import { useSidebar } from "../../contexts/SidebarContext";
 import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
 
-const navigation = [
+const superNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
+  { name: "People Management", href: "/faculties-staff", icon: Users },
   { name: "Web Content", href: "/content-management", icon: FileText },
   { name: "Documents", href: "/document-management", icon: ClipboardList },
   { name: "Projects", href: "/project-management", icon: Briefcase },
-  { name: "Faculty & Staff", href: "/faculties-staff", icon: Users },
   { name: "Services", href: "/services-management", icon: Wrench },
   { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
-  { name: "User Management", href: "/user-approvals", icon: Users },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: "System Settings", href: "/settings", icon: Settings },
+];
+
+const memberNavigation = [
+  { name: "Dashboard", href: "/dashboard", icon: Home },
+  { name: "My Profile", href: "/faculties-staff", icon: Users },
+  { name: "Web Content", href: "/content-management", icon: FileText },
+  { name: "Documents", href: "/document-management", icon: ClipboardList },
+  { name: "Projects", href: "/project-management", icon: Briefcase },
+  { name: "Services", href: "/services-management", icon: Wrench },
+  { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
 ];
 
 export default function Sidebar() {
@@ -31,22 +40,14 @@ export default function Sidebar() {
   } = useSidebar();
 
   const hasSuperAccess = isSuperUser(email, rawRole);
+  const navigation = hasSuperAccess ? superNavigation : memberNavigation;
 
   const visibleNavigation = navigation.filter((item) => {
     if (isLoading) {
-      return item.href === "/dashboard" || item.href === "/settings";
+      return item.href === "/dashboard" || item.href === "/faculties-staff";
     }
     return canAccessRoute(role, item.href, email, rawRole);
   });
-
-  const combinedNavigation = hasSuperAccess
-    ? [
-        ...visibleNavigation.filter(
-          (item) => item.href !== "/faculties-staff" && item.href !== "/user-approvals"
-        ),
-        { name: "People Management", href: "/faculties-staff", icon: Users },
-      ]
-    : visibleNavigation;
 
   return (
     <>
@@ -111,7 +112,7 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
-          {combinedNavigation.map((item, index) => {
+          {visibleNavigation.map((item, index) => {
             const isPeopleManagement = item.name === "People Management";
             const isActive = isPeopleManagement
               ? pathname === "/faculties-staff" || pathname === "/user-approvals"

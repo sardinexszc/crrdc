@@ -3,8 +3,8 @@ export type EmployeeType = "academic" | "non_academic" | "contractual" | "part_t
 
 export const SUPERUSER_EMAIL = "crrdc@clsu.edu.ph";
 
-const SHARED_ROUTE_PREFIXES = ["/dashboard", "/settings"];
-const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals"];
+const SHARED_ROUTE_PREFIXES = ["/dashboard"];
+const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings"];
 
 const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
   administrative: ["/document-management", "/faculties-staff"],
