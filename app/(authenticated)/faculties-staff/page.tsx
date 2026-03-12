@@ -70,6 +70,31 @@ interface AcademicEmployee extends BaseEmployee {
 
 type NonAcademicEmployee = BaseEmployee;
 
+type UnifiedWritePayload = {
+    employeeType: "academic" | "non_academic";
+    full_name: string;
+    clsu_email: string;
+    clsu2_email: string;
+    division: string;
+    is_active: boolean;
+    phone: string;
+    avatar_url: string;
+    avatar_drive_meta: DriveFileMeta | null;
+    pds_url: string;
+    pds_drive_meta: DriveFileMeta | null;
+    cv_url: string;
+    cv_drive_meta: DriveFileMeta | null;
+    study_leave_doc_url: string;
+    study_leave_drive_meta: DriveFileMeta | null;
+    idp_program: string;
+    idp_school: string;
+    idp_start_date: string | null;
+    idp_end_date: string | null;
+    idp_remarks: string;
+    faculty_workload_url?: string;
+    faculty_workload_drive_meta?: DriveFileMeta | null;
+};
+
 type UnifiedProfileRow = {
     user_id: string;
     employee_type: string;
@@ -506,6 +531,103 @@ export default function FacultiesStaffPage() {
         }));
     }, [mapUnifiedToBaseEmployee]);
 
+    const resolveProfileUserId = useCallback(async (emails: string[]) => {
+        const normalized = emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
+        if (normalized.length === 0) return null;
+
+        const { data, error } = await supabase
+            .from("user_profiles")
+            .select("user_id, clsu_email")
+            .in("clsu_email", normalized)
+            .limit(1)
+            .maybeSingle();
+
+        if (error) throw error;
+        return data?.user_id || null;
+    }, []);
+
+    const resolveOrCreateUserForProfile = useCallback(async (payload: UnifiedWritePayload, fallbackLookupEmail?: string | null) => {
+        const existingProfileUserId = await resolveProfileUserId([fallbackLookupEmail || "", payload.clsu_email]);
+        if (existingProfileUserId) {
+            const { error: updateUserError } = await supabase
+                .from("users")
+                .update({
+                    full_name: payload.full_name,
+                    is_active: payload.is_active,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq("id", existingProfileUserId);
+            if (updateUserError) throw updateUserError;
+            return existingProfileUserId;
+        }
+
+        const lookupEmail = payload.clsu_email.trim().toLowerCase();
+        const { data: existingUser, error: existingUserError } = await supabase
+            .from("users")
+            .select("id")
+            .eq("email", lookupEmail)
+            .maybeSingle();
+
+        if (existingUserError) throw existingUserError;
+        if (existingUser?.id) {
+            const { error: updateExistingUserError } = await supabase
+                .from("users")
+                .update({
+                    full_name: payload.full_name,
+                    is_active: payload.is_active,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq("id", existingUser.id);
+            if (updateExistingUserError) throw updateExistingUserError;
+            return existingUser.id;
+        }
+
+        const { data: createdUser, error: createUserError } = await supabase
+            .from("users")
+            .insert({
+                email: lookupEmail,
+                full_name: payload.full_name,
+                role: "pending",
+                is_active: payload.is_active,
+            })
+            .select("id")
+            .single();
+
+        if (createUserError) throw createUserError;
+        return createdUser.id as string;
+    }, [resolveProfileUserId]);
+
+    const upsertUnifiedProfile = useCallback(async (payload: UnifiedWritePayload, fallbackLookupEmail?: string | null) => {
+        const userId = await resolveOrCreateUserForProfile(payload, fallbackLookupEmail);
+        const { error: profileUpsertError } = await supabase
+            .from("user_profiles")
+            .upsert({
+                user_id: userId,
+                employee_type: payload.employeeType,
+                clsu_email: payload.clsu_email,
+                clsu2_email: payload.clsu2_email,
+                division: payload.division,
+                phone: payload.phone,
+                avatar_url: payload.avatar_url,
+                avatar_drive_meta: payload.avatar_drive_meta,
+                pds_url: payload.pds_url,
+                pds_drive_meta: payload.pds_drive_meta,
+                cv_url: payload.cv_url,
+                cv_drive_meta: payload.cv_drive_meta,
+                study_leave_doc_url: payload.study_leave_doc_url,
+                study_leave_drive_meta: payload.study_leave_drive_meta,
+                faculty_workload_url: payload.employeeType === "academic" ? payload.faculty_workload_url || "" : null,
+                faculty_workload_drive_meta: payload.employeeType === "academic" ? payload.faculty_workload_drive_meta || null : null,
+                idp_program: payload.idp_program,
+                idp_school: payload.idp_school,
+                idp_start_date: payload.idp_start_date,
+                idp_end_date: payload.idp_end_date,
+                idp_remarks: payload.idp_remarks,
+            }, { onConflict: "user_id" });
+
+        if (profileUpsertError) throw profileUpsertError;
+    }, [resolveOrCreateUserForProfile]);
+
     const openProfileModal = (member: AcademicEmployee | NonAcademicEmployee) => {
         setProfileMember(member);
         setShowProfileModal(true);
@@ -759,6 +881,8 @@ export default function FacultiesStaffPage() {
 
             const userIdentifier = user.email || user.id;
 
+            const employeeType = activeTab === "academic" ? "academic" : "non_academic";
+
             if (editingMember) {
                 const updateData = {
                     full_name: formData.full_name.trim(),
@@ -798,6 +922,32 @@ export default function FacultiesStaffPage() {
                     .eq("id", editingMember.id);
 
                 if (error) throw error;
+
+                await upsertUnifiedProfile({
+                    employeeType,
+                    full_name: formData.full_name.trim(),
+                    clsu_email: formData.clsu_email.trim(),
+                    clsu2_email: formData.clsu2_email.trim(),
+                    division: formData.division.trim(),
+                    is_active: formData.is_active,
+                    phone: formData.phone.trim(),
+                    avatar_url: formData.avatar_url.trim(),
+                    avatar_drive_meta: formData.avatar_drive_meta,
+                    pds_url: formData.pds_url.trim(),
+                    pds_drive_meta: formData.pds_drive_meta,
+                    cv_url: formData.cv_url.trim(),
+                    cv_drive_meta: formData.cv_drive_meta,
+                    study_leave_doc_url: formData.study_leave_doc_url.trim(),
+                    study_leave_drive_meta: formData.study_leave_drive_meta,
+                    idp_program: formData.idp_program.trim(),
+                    idp_school: formData.idp_school.trim(),
+                    idp_start_date: formData.idp_start_date || null,
+                    idp_end_date: formData.idp_end_date || null,
+                    idp_remarks: formData.idp_remarks.trim(),
+                    faculty_workload_url: formData.faculty_workload_url.trim(),
+                    faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
+                }, editingMember.clsu_email);
+
                 await createNotification({
                     title: "Employee updated",
                     message: `${formData.full_name} was updated.`,
@@ -842,6 +992,32 @@ export default function FacultiesStaffPage() {
                 const { error } = await supabase.from(tableName).insert(insertData);
 
                 if (error) throw error;
+
+                await upsertUnifiedProfile({
+                    employeeType,
+                    full_name: formData.full_name.trim(),
+                    clsu_email: formData.clsu_email.trim(),
+                    clsu2_email: formData.clsu2_email.trim(),
+                    division: formData.division.trim(),
+                    is_active: formData.is_active,
+                    phone: formData.phone.trim(),
+                    avatar_url: formData.avatar_url.trim(),
+                    avatar_drive_meta: formData.avatar_drive_meta,
+                    pds_url: formData.pds_url.trim(),
+                    pds_drive_meta: formData.pds_drive_meta,
+                    cv_url: formData.cv_url.trim(),
+                    cv_drive_meta: formData.cv_drive_meta,
+                    study_leave_doc_url: formData.study_leave_doc_url.trim(),
+                    study_leave_drive_meta: formData.study_leave_drive_meta,
+                    idp_program: formData.idp_program.trim(),
+                    idp_school: formData.idp_school.trim(),
+                    idp_start_date: formData.idp_start_date || null,
+                    idp_end_date: formData.idp_end_date || null,
+                    idp_remarks: formData.idp_remarks.trim(),
+                    faculty_workload_url: formData.faculty_workload_url.trim(),
+                    faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
+                });
+
                 await createNotification({
                     title: "Employee added",
                     message: `${formData.full_name} was added.`,
@@ -890,9 +1066,32 @@ export default function FacultiesStaffPage() {
 
         try {
             const tableName = memberTypeToDelete === "academic" ? "academic_employees" : "non_academic_employees";
+            const sourceList = memberTypeToDelete === "academic" ? academicEmployees : nonAcademicEmployees;
+            const member = sourceList.find((row) => row.id === memberToDelete);
+
             const { error } = await supabase.from(tableName).delete().eq("id", memberToDelete);
 
             if (error) throw error;
+
+            if (member?.clsu_email) {
+                const { data: profile, error: profileLookupError } = await supabase
+                    .from("user_profiles")
+                    .select("user_id")
+                    .eq("clsu_email", member.clsu_email)
+                    .maybeSingle();
+
+                if (profileLookupError) throw profileLookupError;
+
+                if (profile?.user_id) {
+                    const { error: deleteProfileError } = await supabase
+                        .from("user_profiles")
+                        .delete()
+                        .eq("user_id", profile.user_id);
+
+                    if (deleteProfileError) throw deleteProfileError;
+                }
+            }
+
             await fetchAcademicEmployees();
             await fetchNonAcademicEmployees();
             showToast("Employee deleted successfully!", "success");
