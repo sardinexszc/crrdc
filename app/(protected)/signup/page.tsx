@@ -29,9 +29,20 @@ export default function SignupPageWrapper() {
 
 function SignupForm() {
   const router = useRouter();
+  const divisionOptions = [
+    "Crop Management Division",
+    "Farm Resources and Post-Harvest Division",
+    "Information and Communication Division",
+    "Plant Breeding and Genetic Resources Division",
+    "Others",
+  ];
+
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
+    clsuEmail: "",
+    division: "",
+    employeeType: "",
     password: "",
     confirmPassword: "",
   });
@@ -55,6 +66,20 @@ function SignupForm() {
       newErrors.email = "Email is required";
     } else if (!emailRegex.test(formData.email)) {
       newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!formData.clsuEmail.trim()) {
+      newErrors.clsuEmail = "CLSU email is required";
+    } else if (!emailRegex.test(formData.clsuEmail)) {
+      newErrors.clsuEmail = "Please enter a valid CLSU email address";
+    }
+
+    if (!formData.division.trim()) {
+      newErrors.division = "Division is required";
+    }
+
+    if (!formData.employeeType.trim()) {
+      newErrors.employeeType = "Employee type is required";
     }
 
     if (!formData.password) {
@@ -101,6 +126,9 @@ function SignupForm() {
         options: {
           data: {
             full_name: formData.fullName.trim(),
+            clsu_email: formData.clsuEmail.trim(),
+            division: formData.division.trim(),
+            employee_type: formData.employeeType,
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -114,29 +142,43 @@ function SignupForm() {
       if (authData.user) {
         await new Promise(resolve => setTimeout(resolve, 1000));
 
-        const { data: userProfile, error: profileError } = await supabase
+        const { error: userUpsertError } = await supabase
           .from("users")
-          .select("id")
-          .eq("id", authData.user.id)
-          .single();
-
-        if (profileError || !userProfile) {
-          const { error: insertError } = await supabase
-            .from("users")
-            .insert({
+          .upsert(
+            {
               id: authData.user.id,
               email: formData.email.trim(),
               full_name: formData.fullName.trim(),
               role: "pending",
               is_active: false,
-            });
+            },
+            { onConflict: "id" }
+          );
 
-          if (insertError) {
-            console.error("Error creating user profile:", insertError);
-            setErrors({ submit: "Account created but profile setup failed. Please try logging in." });
-            setTimeout(() => router.push("/login"), 3000);
-            return;
-          }
+        if (userUpsertError) {
+          console.error("Error creating/updating users profile:", userUpsertError);
+          setErrors({ submit: "Account created but users profile setup failed. Please contact administrator." });
+          setTimeout(() => router.push("/login"), 3000);
+          return;
+        }
+
+        const { error: unifiedProfileUpsertError } = await supabase
+          .from("user_profiles")
+          .upsert(
+            {
+              user_id: authData.user.id,
+              clsu_email: formData.clsuEmail.trim(),
+              division: formData.division.trim(),
+              employee_type: formData.employeeType,
+            },
+            { onConflict: "user_id" }
+          );
+
+        if (unifiedProfileUpsertError) {
+          console.error("Error creating/updating user_profiles:", unifiedProfileUpsertError);
+          setErrors({ submit: "Account created but unified profile setup failed. Please contact administrator." });
+          setTimeout(() => router.push("/login"), 3000);
+          return;
         }
 
         // Clear access flag using sessionStorage
@@ -233,6 +275,62 @@ function SignupForm() {
               disabled={isLoading}
             />
             {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="clsuEmail" className="block text-sm font-medium text-gray-700 mb-2">
+              CLSU Email
+            </label>
+            <input
+              id="clsuEmail"
+              type="email"
+              value={formData.clsuEmail}
+              onChange={(e) => handleChange("clsuEmail", e.target.value)}
+              placeholder="your.name@clsu2.edu.ph"
+              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all text-gray-900 ${errors.clsuEmail ? "border-red-500" : "border-gray-300 focus:border-[#1e6508] focus:ring-4 focus:ring-green-100"}`}
+              disabled={isLoading}
+            />
+            {errors.clsuEmail && <p className="mt-1 text-xs text-red-600">{errors.clsuEmail}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="division" className="block text-sm font-medium text-gray-700 mb-2">
+              Division
+            </label>
+            <select
+              id="division"
+              value={formData.division}
+              onChange={(e) => handleChange("division", e.target.value)}
+              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all text-gray-900 bg-white ${errors.division ? "border-red-500" : "border-gray-300 focus:border-[#1e6508] focus:ring-4 focus:ring-green-100"}`}
+              disabled={isLoading}
+            >
+              <option value="">Select division</option>
+              {divisionOptions.map((division) => (
+                <option key={division} value={division}>{division}</option>
+              ))}
+            </select>
+            {errors.division && <p className="mt-1 text-xs text-red-600">{errors.division}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="employeeType" className="block text-sm font-medium text-gray-700 mb-2">
+              Employee Type
+            </label>
+            <select
+              id="employeeType"
+              value={formData.employeeType}
+              onChange={(e) => handleChange("employeeType", e.target.value)}
+              className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all text-gray-900 bg-white ${errors.employeeType ? "border-red-500" : "border-gray-300 focus:border-[#1e6508] focus:ring-4 focus:ring-green-100"}`}
+              disabled={isLoading}
+            >
+              <option value="">Select employee type</option>
+              <option value="academic">Academic</option>
+              <option value="non_academic">Non-Academic</option>
+              <option value="contractual">Contractual</option>
+              <option value="part_time">Part-Time</option>
+              <option value="others">Others</option>
+            </select>
+            {errors.employeeType && <p className="mt-1 text-xs text-red-600">{errors.employeeType}</p>}
           </div>
 
           <div>
