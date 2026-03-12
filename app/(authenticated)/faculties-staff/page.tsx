@@ -166,6 +166,9 @@ export default function FacultiesStaffPage() {
     const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email?: string; ownerEmail?: string; error?: string } | null>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+    const [newPassword, setNewPassword] = useState("");
+    const [confirmNewPassword, setConfirmNewPassword] = useState("");
+    const [passwordSaving, setPasswordSaving] = useState(false);
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -701,10 +704,56 @@ export default function FacultiesStaffPage() {
                 setActiveTab("academic");
                 setAcademicEmployees([mapped]);
                 setNonAcademicEmployees([]);
+                setFormData({
+                    full_name: mapped.full_name || "",
+                    clsu_email: mapped.clsu_email || "",
+                    clsu2_email: mapped.clsu2_email || "",
+                    phone: mapped.phone || "",
+                    avatar_url: mapped.avatar_url || "",
+                    avatar_drive_meta: mapped.avatar_drive_meta || null,
+                    division: mapped.division || "",
+                    is_active: mapped.is_active ?? true,
+                    pds_url: mapped.pds_url || "",
+                    pds_drive_meta: mapped.pds_drive_meta || null,
+                    cv_url: mapped.cv_url || "",
+                    cv_drive_meta: mapped.cv_drive_meta || null,
+                    study_leave_doc_url: mapped.study_leave_doc_url || "",
+                    study_leave_drive_meta: mapped.study_leave_drive_meta || null,
+                    idp_program: mapped.idp_program || "",
+                    idp_school: mapped.idp_school || "",
+                    idp_start_date: mapped.idp_start_date || "",
+                    idp_end_date: mapped.idp_end_date || "",
+                    idp_remarks: mapped.idp_remarks || "",
+                    faculty_workload_url: mapped.faculty_workload_url || "",
+                    faculty_workload_drive_meta: mapped.faculty_workload_drive_meta || null,
+                });
             } else {
                 setActiveTab("non-academic");
                 setAcademicEmployees([]);
                 setNonAcademicEmployees([mapped]);
+                setFormData({
+                    full_name: mapped.full_name || "",
+                    clsu_email: mapped.clsu_email || "",
+                    clsu2_email: mapped.clsu2_email || "",
+                    phone: mapped.phone || "",
+                    avatar_url: mapped.avatar_url || "",
+                    avatar_drive_meta: mapped.avatar_drive_meta || null,
+                    division: mapped.division || "",
+                    is_active: mapped.is_active ?? true,
+                    pds_url: mapped.pds_url || "",
+                    pds_drive_meta: mapped.pds_drive_meta || null,
+                    cv_url: mapped.cv_url || "",
+                    cv_drive_meta: mapped.cv_drive_meta || null,
+                    study_leave_doc_url: mapped.study_leave_doc_url || "",
+                    study_leave_drive_meta: mapped.study_leave_drive_meta || null,
+                    idp_program: mapped.idp_program || "",
+                    idp_school: mapped.idp_school || "",
+                    idp_start_date: mapped.idp_start_date || "",
+                    idp_end_date: mapped.idp_end_date || "",
+                    idp_remarks: mapped.idp_remarks || "",
+                    faculty_workload_url: "",
+                    faculty_workload_drive_meta: null,
+                });
             }
         } catch (error) {
             console.error("Error fetching self profile:", error);
@@ -1349,13 +1398,291 @@ export default function FacultiesStaffPage() {
         setEditingMember(null);
     };
 
-    if (loading) {
+    const handleSelfProfileSave = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!currentUserId) {
+            showToast("Unable to resolve your account. Please re-login.", "error");
+            return;
+        }
+
+        if (!formData.full_name.trim() || !formData.clsu_email.trim() || !formData.clsu2_email.trim()) {
+            showToast("Full name, CLSU email, and CLSU2 email are required.", "error");
+            return;
+        }
+
+        if (!isValidEmail(formData.clsu_email) || !isValidEmail(formData.clsu2_email)) {
+            showToast("Please provide valid CLSU email addresses.", "error");
+            return;
+        }
+
+        const employeeType = activeTab === "academic" ? "academic" : "non_academic";
+
+        try {
+            await upsertUnifiedProfile({
+                employeeType,
+                full_name: formData.full_name.trim(),
+                clsu_email: formData.clsu_email.trim(),
+                clsu2_email: formData.clsu2_email.trim(),
+                division: formData.division.trim(),
+                is_active: formData.is_active,
+                phone: formData.phone.trim(),
+                avatar_url: formData.avatar_url.trim(),
+                avatar_drive_meta: formData.avatar_drive_meta,
+                pds_url: formData.pds_url.trim(),
+                pds_drive_meta: formData.pds_drive_meta,
+                cv_url: formData.cv_url.trim(),
+                cv_drive_meta: formData.cv_drive_meta,
+                study_leave_doc_url: formData.study_leave_doc_url.trim(),
+                study_leave_drive_meta: formData.study_leave_drive_meta,
+                idp_program: formData.idp_program.trim(),
+                idp_school: formData.idp_school.trim(),
+                idp_start_date: formData.idp_start_date || null,
+                idp_end_date: formData.idp_end_date || null,
+                idp_remarks: formData.idp_remarks.trim(),
+                faculty_workload_url: formData.faculty_workload_url.trim(),
+                faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
+            }, formData.clsu_email);
+
+            await fetchSelfEmployee();
+            showToast("Profile updated successfully.", "success");
+        } catch (error: any) {
+            showToast(error?.message || "Failed to update profile.", "error");
+        }
+    };
+
+    const handlePasswordChange = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newPassword || !confirmNewPassword) {
+            showToast("Please fill in both password fields.", "error");
+            return;
+        }
+        if (newPassword.length < 8) {
+            showToast("Password must be at least 8 characters.", "error");
+            return;
+        }
+        if (newPassword !== confirmNewPassword) {
+            showToast("New password and confirmation do not match.", "error");
+            return;
+        }
+
+        setPasswordSaving(true);
+        try {
+            const { error } = await supabase.auth.updateUser({ password: newPassword });
+            if (error) throw error;
+            setNewPassword("");
+            setConfirmNewPassword("");
+            showToast("Password changed successfully.", "success");
+        } catch (error: any) {
+            showToast(error?.message || "Failed to change password.", "error");
+        } finally {
+            setPasswordSaving(false);
+        }
+    };
+
+    if (loading || roleLoading) {
         return (
             <div className="flex h-screen items-center justify-center bg-gray-50">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
-                    <p className="text-gray-600 font-medium">Loading employees...</p>
+                    <p className="text-gray-600 font-medium">Loading profile...</p>
                 </div>
+            </div>
+        );
+    }
+
+    if (!hasSuperAccess) {
+        return (
+            <div className="flex h-screen bg-gray-50">
+                <Sidebar />
+
+                <div className="flex-1 flex flex-col overflow-hidden">
+                    <Header />
+
+                    <main className="flex-1 overflow-y-auto p-6 space-y-6">
+                        <div>
+                            <h1 className="text-2xl font-bold text-gray-900">My Faculty/Staff Profile</h1>
+                            <p className="text-gray-600">Update your personal information and account security settings.</p>
+                        </div>
+
+                        <section className="bg-white rounded-xl shadow-sm p-6">
+                            <h2 className="text-lg font-semibold text-gray-900 mb-4">Profile Information</h2>
+                            <form onSubmit={handleSelfProfileSave} className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                                        <input
+                                            type="text"
+                                            required
+                                            value={formData.full_name}
+                                            onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Division</label>
+                                        <input
+                                            type="text"
+                                            value={formData.division || "Not assigned"}
+                                            disabled
+                                            className="w-full px-4 py-2 border border-gray-200 bg-gray-50 rounded-lg text-gray-500"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">CLSU Email</label>
+                                        <input
+                                            type="email"
+                                            required
+                                            value={formData.clsu_email}
+                                            onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">CLSU2 Email</label>
+                                        <input
+                                            type="email"
+                                            required
+                                            value={formData.clsu2_email}
+                                            onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                                    <input
+                                        type="tel"
+                                        value={formData.phone}
+                                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Avatar Upload</label>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            disabled={uploadingField === "avatar"}
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (file) handleDriveUpload("avatar", file);
+                                            }}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">PDS Upload (PDF)</label>
+                                        <input
+                                            type="file"
+                                            accept="application/pdf,.pdf"
+                                            disabled={uploadingField === "pds"}
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (file) handleDriveUpload("pds", file);
+                                            }}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">CV Upload (PDF)</label>
+                                        <input
+                                            type="file"
+                                            accept="application/pdf,.pdf"
+                                            disabled={uploadingField === "cv"}
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (file) handleDriveUpload("cv", file);
+                                            }}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Study Leave Document (PDF)</label>
+                                        <input
+                                            type="file"
+                                            accept="application/pdf,.pdf"
+                                            disabled={uploadingField === "study_leave"}
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (file) handleDriveUpload("study_leave", file);
+                                            }}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                </div>
+
+                                {activeTab === "academic" && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Faculty Workload (PDF)</label>
+                                        <input
+                                            type="file"
+                                            accept="application/pdf,.pdf"
+                                            disabled={uploadingField === "workload"}
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (file) handleDriveUpload("workload", file);
+                                            }}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        />
+                                    </div>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    disabled={uploadingField !== null}
+                                    className="px-6 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg font-medium disabled:opacity-60"
+                                >
+                                    {uploadingField ? "Uploading..." : "Save Profile"}
+                                </button>
+                            </form>
+                        </section>
+
+                        <section className="bg-white rounded-xl shadow-sm p-6">
+                            <h2 className="text-lg font-semibold text-gray-900 mb-4">Security Settings</h2>
+                            <form onSubmit={handlePasswordChange} className="space-y-4 max-w-xl">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                                    <input
+                                        type="password"
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        placeholder="At least 8 characters"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
+                                    <input
+                                        type="password"
+                                        value={confirmNewPassword}
+                                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={passwordSaving}
+                                    className="px-6 py-2 bg-gray-900 text-white rounded-lg font-medium disabled:opacity-60"
+                                >
+                                    {passwordSaving ? "Updating..." : "Change Password"}
+                                </button>
+                            </form>
+                        </section>
+                    </main>
+
+                    <Footer />
+                </div>
+
+                <ToastContainer toasts={toasts} onClose={removeToast} />
             </div>
         );
     }
