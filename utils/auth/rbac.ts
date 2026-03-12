@@ -1,4 +1,5 @@
 export type AppRole = "administrative" | "information_communication" | "pending";
+export type EmployeeType = "academic" | "non_academic" | "contractual" | "part_time" | "others";
 
 export const SUPERUSER_EMAIL = "crrdc@clsu.edu.ph";
 
@@ -8,6 +9,7 @@ const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals"];
 const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
   administrative: ["/document-management", "/faculties-staff"],
   information_communication: [
+    "/faculties-staff",
     "/content-management",
     "/project-management",
     "/services-management",
@@ -63,6 +65,31 @@ export const getRoleDisplayName = (role: AppRole) => {
     return "Pending Approval";
   }
   return "Administrative";
+};
+
+export const getEffectiveRoleForAccess = (
+  rawRole?: string | null,
+  employeeType?: string | null,
+  email?: string | null
+): AppRole => {
+  if (isSuperUser(email, rawRole)) {
+    return "administrative";
+  }
+
+  const normalizedRole = normalizeUserRole(rawRole);
+  if (normalizedRole === "pending") {
+    return "pending";
+  }
+
+  const normalizedEmployeeType = String(employeeType || "")
+    .trim()
+    .toLowerCase();
+
+  if (normalizedEmployeeType === "academic") {
+    return "information_communication";
+  }
+
+  return "administrative";
 };
 
 export const getAllowedRoutePrefixes = (role: AppRole) => {

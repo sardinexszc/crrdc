@@ -25,6 +25,8 @@ import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 import { createNotification } from "@/utils/notifications";
+import { useUserRole } from "@/utils/hooks/use-user-role";
+import { isSuperUser } from "@/utils/auth/rbac";
 
 type DriveFileMeta = {
     id: string;
@@ -131,6 +133,8 @@ type UserLiteRow = {
 };
 
 export default function FacultiesStaffPage() {
+    const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
+    const hasSuperAccess = isSuperUser(roleEmail, rawRole);
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
     const [nonAcademicEmployees, setNonAcademicEmployees] = useState<NonAcademicEmployee[]>([]);
     const [filteredAcademic, setFilteredAcademic] = useState<AcademicEmployee[]>([]);
@@ -161,6 +165,7 @@ export default function FacultiesStaffPage() {
     const [driveConnecting, setDriveConnecting] = useState(false);
     const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email?: string; ownerEmail?: string; error?: string } | null>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -171,14 +176,23 @@ export default function FacultiesStaffPage() {
     const [expiringDocsLoaded, setExpiringDocsLoaded] = useState(false);
 
     const fetchExpiringDocs = useCallback(async () => {
+        if (!hasSuperAccess) {
+            setExpiringDocs([]);
+            setExpiringDocsLoaded(true);
+            return;
+        }
         try {
             const res = await fetch("/api/staff/expiring-docs?days=30");
             const json = await res.json();
             if (json.ok) setExpiringDocs(json.expiringDocs || []);
         } catch { /* ignore */ } finally { setExpiringDocsLoaded(true); }
-    }, []);
+    }, [hasSuperAccess]);
 
     const handleBulkStatus = async (is_active: boolean) => {
+        if (!hasSuperAccess) {
+            showToast("Only Super Admin can bulk update statuses.", "error");
+            return;
+        }
         if (selectedIds.size === 0) return;
         setBulkUpdating(true);
         try {
@@ -460,20 +474,8 @@ export default function FacultiesStaffPage() {
         return true;
     };
 
-    const mergeEmployeeLists = useCallback(<T extends BaseEmployee>(primary: T[], fallback: T[]) => {
-        const keyOf = (employee: BaseEmployee) => (employee.clsu_email || employee.id).toLowerCase();
-        const merged = new Map<string, T>();
-        fallback.forEach((employee) => merged.set(keyOf(employee), employee));
-        primary.forEach((employee) => merged.set(keyOf(employee), employee));
-        return Array.from(merged.values()).sort((a, b) => {
-            const aTime = new Date(a.created_at || 0).getTime();
-            const bTime = new Date(b.created_at || 0).getTime();
-            return bTime - aTime;
-        });
-    }, []);
-
     const mapUnifiedToBaseEmployee = useCallback((profile: UnifiedProfileRow, user: UserLiteRow | undefined): BaseEmployee => ({
-        id: profile.source_employee_id || profile.user_id,
+        id: profile.user_id,
         full_name: user?.full_name || "",
         clsu_email: profile.clsu_email || "",
         clsu2_email: profile.clsu2_email || "",
@@ -635,53 +637,83 @@ export default function FacultiesStaffPage() {
 
     const fetchAcademicEmployees = useCallback(async () => {
         try {
-            const { data: legacyData, error: legacyError } = await supabase
-                .from("academic_employees")
-                .select("*")
-                .order("created_at", { ascending: false });
-
-            if (legacyError) throw legacyError;
-
-            let unifiedData: AcademicEmployee[] = [];
-            try {
-                unifiedData = (await loadUnifiedEmployees("academic")) as AcademicEmployee[];
-            } catch (unifiedError) {
-                console.warn("Falling back to legacy academic_employees source:", unifiedError);
-            }
-
-            const merged = mergeEmployeeLists(unifiedData, (legacyData || []) as AcademicEmployee[]);
-            setAcademicEmployees(merged);
+            const unifiedData = (await loadUnifiedEmployees("academic")) as AcademicEmployee[];
+            setAcademicEmployees(unifiedData);
         } catch (error) {
             console.error("Error fetching academic employees:", error);
         } finally {
             setLoading(false);
         }
-    }, [loadUnifiedEmployees, mergeEmployeeLists]);
+    }, [loadUnifiedEmployees]);
 
     const fetchNonAcademicEmployees = useCallback(async () => {
         try {
-            const { data: legacyData, error: legacyError } = await supabase
-                .from("non_academic_employees")
-                .select("*")
-                .order("created_at", { ascending: false });
-
-            if (legacyError) throw legacyError;
-
-            let unifiedData: NonAcademicEmployee[] = [];
-            try {
-                unifiedData = (await loadUnifiedEmployees("non_academic")) as NonAcademicEmployee[];
-            } catch (unifiedError) {
-                console.warn("Falling back to legacy non_academic_employees source:", unifiedError);
-            }
-
-            const merged = mergeEmployeeLists(unifiedData, (legacyData || []) as NonAcademicEmployee[]);
-            setNonAcademicEmployees(merged);
+            const unifiedData = (await loadUnifiedEmployees("non_academic")) as NonAcademicEmployee[];
+            setNonAcademicEmployees(unifiedData);
         } catch (error) {
             console.error("Error fetching non-academic employees:", error);
         } finally {
             setLoading(false);
         }
-    }, [loadUnifiedEmployees, mergeEmployeeLists]);
+    }, [loadUnifiedEmployees]);
+
+    const fetchSelfEmployee = useCallback(async () => {
+        if (!currentUserId) {
+            setAcademicEmployees([]);
+            setNonAcademicEmployees([]);
+            setLoading(false);
+            return;
+        }
+
+        try {
+            const [profileResult, userResult] = await Promise.all([
+                supabase
+                    .from("user_profiles")
+                    .select("user_id, employee_type, clsu_email, clsu2_email, division, phone, avatar_url, avatar_drive_meta, pds_url, pds_drive_meta, cv_url, cv_drive_meta, study_leave_doc_url, study_leave_drive_meta, faculty_workload_url, faculty_workload_drive_meta, idp_program, idp_school, idp_start_date, idp_end_date, idp_remarks, created_at, updated_at, source_employee_id")
+                    .eq("user_id", currentUserId)
+                    .maybeSingle(),
+                supabase
+                    .from("users")
+                    .select("id, full_name, is_active, created_at, updated_at")
+                    .eq("id", currentUserId)
+                    .maybeSingle(),
+            ]);
+
+            if (profileResult.error) throw profileResult.error;
+            if (userResult.error) throw userResult.error;
+
+            const profile = profileResult.data as UnifiedProfileRow | null;
+            const user = userResult.data as UserLiteRow | null;
+
+            if (!profile) {
+                setAcademicEmployees([]);
+                setNonAcademicEmployees([]);
+                return;
+            }
+
+            const mapped = {
+                ...mapUnifiedToBaseEmployee(profile, user || undefined),
+                faculty_workload_url: profile.faculty_workload_url || "",
+                faculty_workload_drive_meta: profile.faculty_workload_drive_meta || null,
+            } as AcademicEmployee;
+
+            if (profile.employee_type === "academic") {
+                setActiveTab("academic");
+                setAcademicEmployees([mapped]);
+                setNonAcademicEmployees([]);
+            } else {
+                setActiveTab("non-academic");
+                setAcademicEmployees([]);
+                setNonAcademicEmployees([mapped]);
+            }
+        } catch (error) {
+            console.error("Error fetching self profile:", error);
+            setAcademicEmployees([]);
+            setNonAcademicEmployees([]);
+        } finally {
+            setLoading(false);
+        }
+    }, [currentUserId, mapUnifiedToBaseEmployee]);
 
     const filterEmployees = useCallback(() => {
         const matchesSearch = (m: BaseEmployee) => {
@@ -713,9 +745,14 @@ export default function FacultiesStaffPage() {
     }, [academicEmployees, nonAcademicEmployees, searchTerm, divisionFilter, statusFilter]);
 
     useEffect(() => {
-        fetchAcademicEmployees();
-        fetchNonAcademicEmployees();
-    }, [fetchAcademicEmployees, fetchNonAcademicEmployees]);
+        if (roleLoading) return;
+        if (hasSuperAccess) {
+            fetchAcademicEmployees();
+            fetchNonAcademicEmployees();
+        } else {
+            fetchSelfEmployee();
+        }
+    }, [roleLoading, hasSuperAccess, fetchAcademicEmployees, fetchNonAcademicEmployees, fetchSelfEmployee]);
 
     useEffect(() => {
         fetchExpiringDocs();
@@ -726,6 +763,7 @@ export default function FacultiesStaffPage() {
             try {
                 const { data: { user } } = await supabase.auth.getUser();
                 setUserEmail(user?.email || null);
+                setCurrentUserId(user?.id || null);
             } catch (error) {
                 console.error("Error fetching user:", error);
             }
@@ -866,63 +904,9 @@ export default function FacultiesStaffPage() {
             }
             console.log("User authenticated:", user.email);
 
-            // Test database connection
-            const tableName = activeTab === "academic" ? "academic_employees" : "non_academic_employees";
-            const { error: testError } = await supabase
-                .from(tableName)
-                .select("id")
-                .limit(1);
-
-            if (testError) {
-                console.error("Database connection test failed:", testError);
-                throw new Error(`Database connection failed: ${testError.message}`);
-            }
-            console.log("Database connection test passed");
-
-            const userIdentifier = user.email || user.id;
-
             const employeeType = activeTab === "academic" ? "academic" : "non_academic";
 
             if (editingMember) {
-                const updateData = {
-                    full_name: formData.full_name.trim(),
-                    clsu_email: formData.clsu_email.trim(),
-                    clsu2_email: formData.clsu2_email.trim(),
-                    phone: formData.phone.trim(),
-                    avatar_url: formData.avatar_url.trim(),
-                    avatar_drive_meta: formData.avatar_drive_meta,
-                    division: formData.division.trim(),
-                    is_active: formData.is_active,
-                    pds_url: formData.pds_url.trim(),
-                    pds_drive_meta: formData.pds_drive_meta,
-                    cv_url: formData.cv_url.trim(),
-                    cv_drive_meta: formData.cv_drive_meta,
-                    study_leave_doc_url: formData.study_leave_doc_url.trim(),
-                    study_leave_drive_meta: formData.study_leave_drive_meta,
-                    idp_program: formData.idp_program.trim(),
-                    idp_school: formData.idp_school.trim(),
-                    idp_start_date: formData.idp_start_date || null,
-                    idp_end_date: formData.idp_end_date || null,
-                    idp_remarks: formData.idp_remarks.trim(),
-                    updated_at: new Date().toISOString(),
-                    updated_by: userIdentifier,
-                    ...(activeTab === "academic"
-                        ? {
-                            faculty_workload_url: formData.faculty_workload_url.trim(),
-                            faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
-                        }
-                        : {}),
-                };
-
-                console.log("Updating employee with data:", updateData);
-
-                const { error } = await supabase
-                    .from(tableName)
-                    .update(updateData)
-                    .eq("id", editingMember.id);
-
-                if (error) throw error;
-
                 await upsertUnifiedProfile({
                     employeeType,
                     full_name: formData.full_name.trim(),
@@ -956,43 +940,6 @@ export default function FacultiesStaffPage() {
                     targetId: editingMember.id,
                 });
             } else {
-                const insertData = {
-                    full_name: formData.full_name.trim(),
-                    clsu_email: formData.clsu_email.trim(),
-                    clsu2_email: formData.clsu2_email.trim(),
-                    phone: formData.phone.trim(),
-                    avatar_url: formData.avatar_url.trim(),
-                    avatar_drive_meta: formData.avatar_drive_meta,
-                    division: formData.division.trim(),
-                    is_active: formData.is_active,
-                    pds_url: formData.pds_url.trim(),
-                    pds_drive_meta: formData.pds_drive_meta,
-                    cv_url: formData.cv_url.trim(),
-                    cv_drive_meta: formData.cv_drive_meta,
-                    study_leave_doc_url: formData.study_leave_doc_url.trim(),
-                    study_leave_drive_meta: formData.study_leave_drive_meta,
-                    idp_program: formData.idp_program.trim(),
-                    idp_school: formData.idp_school.trim(),
-                    idp_start_date: formData.idp_start_date || null,
-                    idp_end_date: formData.idp_end_date || null,
-                    idp_remarks: formData.idp_remarks.trim(),
-                    created_by: userIdentifier,
-                    updated_by: userIdentifier,
-                    updated_at: new Date().toISOString(),
-                    ...(activeTab === "academic"
-                        ? {
-                            faculty_workload_url: formData.faculty_workload_url.trim(),
-                            faculty_workload_drive_meta: formData.faculty_workload_drive_meta,
-                        }
-                        : {}),
-                };
-
-                console.log("Inserting employee with data:", insertData);
-
-                const { error } = await supabase.from(tableName).insert(insertData);
-
-                if (error) throw error;
-
                 await upsertUnifiedProfile({
                     employeeType,
                     full_name: formData.full_name.trim(),
@@ -1026,8 +973,12 @@ export default function FacultiesStaffPage() {
                 });
             }
 
-            await fetchAcademicEmployees();
-            await fetchNonAcademicEmployees();
+            if (hasSuperAccess) {
+                await fetchAcademicEmployees();
+                await fetchNonAcademicEmployees();
+            } else {
+                await fetchSelfEmployee();
+            }
             closeModal();
             showToast("Employee saved successfully!", "success");
         } catch (error: any) {
@@ -1054,6 +1005,10 @@ export default function FacultiesStaffPage() {
     };
 
     const handleDelete = async (id: string, type: "academic" | "non-academic") => {
+        if (!hasSuperAccess) {
+            showToast("Only Super Admin can delete profiles.", "error");
+            return;
+        }
         setMemberToDelete(id);
         setMemberTypeToDelete(type);
         const sourceList = type === "academic" ? academicEmployees : nonAcademicEmployees;
@@ -1065,32 +1020,12 @@ export default function FacultiesStaffPage() {
         if (!memberToDelete || !memberTypeToDelete) return;
 
         try {
-            const tableName = memberTypeToDelete === "academic" ? "academic_employees" : "non_academic_employees";
-            const sourceList = memberTypeToDelete === "academic" ? academicEmployees : nonAcademicEmployees;
-            const member = sourceList.find((row) => row.id === memberToDelete);
+            const { error: deleteProfileError } = await supabase
+                .from("user_profiles")
+                .delete()
+                .eq("user_id", memberToDelete);
 
-            const { error } = await supabase.from(tableName).delete().eq("id", memberToDelete);
-
-            if (error) throw error;
-
-            if (member?.clsu_email) {
-                const { data: profile, error: profileLookupError } = await supabase
-                    .from("user_profiles")
-                    .select("user_id")
-                    .eq("clsu_email", member.clsu_email)
-                    .maybeSingle();
-
-                if (profileLookupError) throw profileLookupError;
-
-                if (profile?.user_id) {
-                    const { error: deleteProfileError } = await supabase
-                        .from("user_profiles")
-                        .delete()
-                        .eq("user_id", profile.user_id);
-
-                    if (deleteProfileError) throw deleteProfileError;
-                }
-            }
+            if (deleteProfileError) throw deleteProfileError;
 
             await fetchAcademicEmployees();
             await fetchNonAcademicEmployees();
@@ -1114,6 +1049,10 @@ export default function FacultiesStaffPage() {
     };
 
     const openModal = (member?: AcademicEmployee | NonAcademicEmployee, type: "academic" | "non-academic" = activeTab) => {
+        if (!hasSuperAccess && !member) {
+            showToast("You can only edit your own profile.", "error");
+            return;
+        }
         setActiveTab(type);
         if (member) {
             setEditingMember(member);
@@ -1194,6 +1133,10 @@ export default function FacultiesStaffPage() {
     };
 
     const handleImportCsv = async (file: File) => {
+        if (!hasSuperAccess) {
+            showToast("Only Super Admin can import CSV.", "error");
+            return;
+        }
         setImporting(true);
         try {
             const content = await file.text();
@@ -1209,11 +1152,9 @@ export default function FacultiesStaffPage() {
                 throw new Error("User not authenticated");
             }
 
-            const userIdentifier = user.email || user.id;
-            const tableName = activeTab === "academic" ? "academic_employees" : "non_academic_employees";
             const employeeType = activeTab === "academic" ? "academic" : "non_academic";
 
-            const inserts: any[] = [];
+            const inserts: Array<{ [key: string]: any }> = [];
             let skipped = 0;
 
             records.forEach((record) => {
@@ -1249,9 +1190,6 @@ export default function FacultiesStaffPage() {
                     idp_end_date: record.idp_end_date?.trim() || null,
                     idp_remarks: record.idp_remarks?.trim() || "",
                     ...(activeTab === "academic" ? { faculty_workload_url: record.faculty_workload_url?.trim() || "" } : {}),
-                    created_by: userIdentifier,
-                    updated_by: userIdentifier,
-                    updated_at: new Date().toISOString(),
                 });
             });
 
@@ -1260,7 +1198,7 @@ export default function FacultiesStaffPage() {
                 return;
             }
 
-            // Unified-first write path (Phase 5): update users + user_profiles before legacy insert.
+            // Unified-only write path (Phase 6).
             for (const row of inserts) {
                 await upsertUnifiedProfile({
                     employeeType,
@@ -1287,9 +1225,6 @@ export default function FacultiesStaffPage() {
                     faculty_workload_drive_meta: null,
                 });
             }
-
-            const { error } = await supabase.from(tableName).insert(inserts);
-            if (error) throw error;
 
             await fetchAcademicEmployees();
             await fetchNonAcademicEmployees();
@@ -1356,6 +1291,10 @@ export default function FacultiesStaffPage() {
     };
 
     const handleExport = (format: "excel" | "pdf") => {
+        if (!hasSuperAccess) {
+            showToast("Only Super Admin can export employee lists.", "error");
+            return;
+        }
         const dataToExport = activeTab === "academic" ? filteredAcademic : filteredNonAcademic;
         const exportCount = dataToExport.length;
 
@@ -1433,9 +1372,11 @@ export default function FacultiesStaffPage() {
                     <div className="flex items-center justify-between mb-6 animate-fade-in">
                         <div>
                             <h1 className="text-2xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                                Faculties & Staff
+                                {hasSuperAccess ? "Faculties & Staff" : "My Faculty/Staff Profile"}
                             </h1>
-                            <p className="text-gray-600">Manage academic and non-academic employees</p>
+                            <p className="text-gray-600">
+                                {hasSuperAccess ? "Manage academic and non-academic employees" : "View and update your own profile"}
+                            </p>
                         </div>
                         <div className="flex gap-2">
                             {driveStatus?.connected ? (
@@ -1462,7 +1403,7 @@ export default function FacultiesStaffPage() {
                                     {driveConnecting ? "Connecting..." : "Connect Google Drive"}
                                 </button>
                             )}
-                            <div>
+                            {hasSuperAccess && <div>
                                 <input
                                     ref={importInputRef}
                                     type="file"
@@ -1483,8 +1424,8 @@ export default function FacultiesStaffPage() {
                                     <Upload className="w-4 h-4" />
                                     {importing ? "Importing..." : "Import CSV"}
                                 </button>
-                            </div>
-                            <div className="relative">
+                            </div>}
+                            {hasSuperAccess && <div className="relative">
                                 <button
                                     onClick={() => setShowExportMenu(!showExportMenu)}
                                     className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-200"
@@ -1508,19 +1449,19 @@ export default function FacultiesStaffPage() {
                                         </button>
                                     </div>
                                 )}
-                            </div>
-                            <button
+                            </div>}
+                            {hasSuperAccess && <button
                                 onClick={() => openModal()}
                                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
                             >
                                 <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" />
                                 Add Member
-                            </button>
+                            </button>}
                         </div>
                     </div>
 
                     {/* Tabs */}
-                    <div className="mb-4 flex gap-2">
+                    {hasSuperAccess && <div className="mb-4 flex gap-2">
                         <button
                             onClick={() => {
                                 setActiveTab("academic");
@@ -1545,7 +1486,7 @@ export default function FacultiesStaffPage() {
                         >
                             Non-Academic Employees
                         </button>
-                    </div>
+                    </div>}
 
                         {/* Expiring Docs Banner */}
                         {expiringDocsLoaded && expiringDocs.length > 0 && (
@@ -1670,7 +1611,7 @@ export default function FacultiesStaffPage() {
                     </div>
 
                         {/* Bulk Actions Bar */}
-                        {selectedIds.size > 0 && (
+                        {hasSuperAccess && selectedIds.size > 0 && (
                             <div className="mb-3 flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                 <span className="text-sm font-semibold text-blue-800">{selectedIds.size} selected</span>
                                 <button
@@ -1832,12 +1773,14 @@ export default function FacultiesStaffPage() {
                                             >
                                                 <Edit2 className="w-4 h-4" />
                                             </button>
-                                            <button
-                                                onClick={() => handleDelete(member.id, activeTab)}
-                                                className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
+                                            {hasSuperAccess && (
+                                                <button
+                                                    onClick={() => handleDelete(member.id, activeTab)}
+                                                    className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -1849,14 +1792,14 @@ export default function FacultiesStaffPage() {
                                 <table className="min-w-full text-sm">
                                     <thead className="bg-gray-50 text-gray-600">
                                         <tr>
-                                            <th className="px-4 py-3 w-8">
+                                            {hasSuperAccess && <th className="px-4 py-3 w-8">
                                                 <input
                                                     type="checkbox"
                                                     checked={getPaginatedMembers().length > 0 && getPaginatedMembers().every(m => selectedIds.has(m.id))}
                                                     onChange={() => toggleSelectAll(getPaginatedMembers())}
                                                     className="rounded"
                                                 />
-                                            </th>
+                                            </th>}
                                             <th className="text-left px-4 py-3">Name</th>
                                             <th className="text-left px-4 py-3">Division</th>
                                             <th className="text-left px-4 py-3">Status</th>
@@ -1868,14 +1811,14 @@ export default function FacultiesStaffPage() {
                                     <tbody>
                                         {getPaginatedMembers().map((member) => (
                                             <tr key={member.id} className="border-t">
-                                                <td className="px-4 py-3 w-8">
+                                                {hasSuperAccess && <td className="px-4 py-3 w-8">
                                                     <input
                                                         type="checkbox"
                                                         checked={selectedIds.has(member.id)}
                                                         onChange={() => toggleSelectId(member.id)}
                                                         className="rounded"
                                                     />
-                                                </td>
+                                                </td>}
                                                 <td className="px-4 py-3 font-medium text-gray-900">{member.full_name}</td>
                                                 <td className="px-4 py-3 text-gray-600">{member.division}</td>
                                                 <td className="px-4 py-3">
@@ -1904,12 +1847,14 @@ export default function FacultiesStaffPage() {
                                                         >
                                                             <Edit2 className="w-4 h-4" />
                                                         </button>
-                                                        <button
-                                                            onClick={() => handleDelete(member.id, activeTab)}
-                                                            className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
+                                                        {hasSuperAccess && (
+                                                            <button
+                                                                onClick={() => handleDelete(member.id, activeTab)}
+                                                                className="text-red-600 hover:text-red-800 transition-colors p-1 hover:bg-red-50 rounded"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -1995,6 +1940,7 @@ export default function FacultiesStaffPage() {
                                         required
                                         value={formData.division}
                                         onChange={(e) => setFormData({ ...formData, division: e.target.value })}
+                                        disabled={!hasSuperAccess}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     >
                                         <option value="">Select division</option>
@@ -2061,6 +2007,7 @@ export default function FacultiesStaffPage() {
                                     <select
                                         value={formData.is_active ? "active" : "inactive"}
                                         onChange={(e) => setFormData({ ...formData, is_active: e.target.value === "active" })}
+                                        disabled={!hasSuperAccess}
                                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                                     >
                                         <option value="active">Active</option>

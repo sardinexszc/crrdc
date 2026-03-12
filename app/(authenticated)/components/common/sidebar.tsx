@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
-import { canAccessRoute } from "@/utils/auth/rbac";
+import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
 
 const navigation = [
@@ -30,12 +30,23 @@ export default function Sidebar() {
     closeMobileSidebar
   } = useSidebar();
 
+  const hasSuperAccess = isSuperUser(email, rawRole);
+
   const visibleNavigation = navigation.filter((item) => {
     if (isLoading) {
       return item.href === "/dashboard" || item.href === "/settings";
     }
     return canAccessRoute(role, item.href, email, rawRole);
   });
+
+  const combinedNavigation = hasSuperAccess
+    ? [
+        ...visibleNavigation.filter(
+          (item) => item.href !== "/faculties-staff" && item.href !== "/user-approvals"
+        ),
+        { name: "People Management", href: "/faculties-staff", icon: Users },
+      ]
+    : visibleNavigation;
 
   return (
     <>
@@ -100,8 +111,11 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
-          {visibleNavigation.map((item, index) => {
-            const isActive = pathname === item.href;
+          {combinedNavigation.map((item, index) => {
+            const isPeopleManagement = item.name === "People Management";
+            const isActive = isPeopleManagement
+              ? pathname === "/faculties-staff" || pathname === "/user-approvals"
+              : pathname === item.href;
             const Icon = item.icon;
 
             return (

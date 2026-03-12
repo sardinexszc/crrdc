@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
-import { AppRole, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
+import { AppRole, getEffectiveRoleForAccess } from "@/utils/auth/rbac";
 
 export function useUserRole() {
   const [role, setRole] = useState<AppRole>("pending");
@@ -25,16 +25,24 @@ export function useUserRole() {
 
       setEmail(user.email || null);
 
-      const { data } = await supabase
+      const { data: userData } = await supabase
         .from("users")
         .select("role")
         .eq("id", user.id)
         .maybeSingle();
 
-      setRawRole(data?.role || null);
-      const effectiveRole: AppRole = isSuperUser(user.email, data?.role)
-        ? "administrative"
-        : normalizeUserRole(data?.role);
+      const { data: profileData } = await supabase
+        .from("user_profiles")
+        .select("employee_type")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      setRawRole(userData?.role || null);
+      const effectiveRole: AppRole = getEffectiveRoleForAccess(
+        userData?.role,
+        profileData?.employee_type,
+        user.email
+      );
       setRole(effectiveRole);
     } catch {
       setRole("pending");

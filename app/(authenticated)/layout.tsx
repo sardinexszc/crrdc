@@ -6,7 +6,7 @@ import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
-import { canAccessRoute, getDefaultRouteForRole, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
+import { canAccessRoute, getDefaultRouteForRole, getEffectiveRoleForAccess, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 import { SidebarProvider } from "./contexts/SidebarContext";
 
 export default function AuthenticatedLayout({
@@ -35,12 +35,19 @@ export default function AuthenticatedLayout({
           .eq("id", user.id)
           .maybeSingle();
 
-        const role = normalizeUserRole(profileData?.role);
+        const { data: employeeProfile } = await supabase
+          .from("user_profiles")
+          .select("employee_type")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        const role = getEffectiveRoleForAccess(profileData?.role, employeeProfile?.employee_type, user.email);
+        const normalizedRole = normalizeUserRole(profileData?.role);
         const hasRouteAccess = canAccessRoute(role, pathname, user.email, profileData?.role);
 
         if (!hasRouteAccess) {
           setIsAuthorized(false);
-          if (role === "pending" && !isSuperUser(user.email, profileData?.role)) {
+          if (normalizedRole === "pending" && !isSuperUser(user.email, profileData?.role)) {
             await supabase.auth.signOut();
             router.replace("/login?pending=1");
             return;

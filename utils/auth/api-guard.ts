@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canAccessRoute, normalizeUserRole } from "@/utils/auth/rbac";
+import { canAccessRoute, getEffectiveRoleForAccess, normalizeUserRole } from "@/utils/auth/rbac";
 
 export async function requireModuleAccess(moduleRoute: string) {
   const cookieStore = await cookies();
@@ -39,10 +39,17 @@ export async function requireModuleAccess(moduleRoute: string) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const role = normalizeUserRole(profile?.role);
+  const { data: employeeProfile } = await supabase
+    .from("user_profiles")
+    .select("employee_type")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const role = getEffectiveRoleForAccess(profile?.role, employeeProfile?.employee_type, user.email);
+  const normalizedRole = normalizeUserRole(profile?.role);
   const isActive = Boolean(profile?.is_active);
 
-  if (!isActive && role === "pending") {
+  if (!isActive && normalizedRole === "pending") {
     return {
       ok: false,
       response: NextResponse.json({ ok: false, error: "Account pending approval" }, { status: 403 }),

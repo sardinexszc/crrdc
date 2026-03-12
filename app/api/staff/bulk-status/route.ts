@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireModuleAccess } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
+import { isSuperUser } from "@/utils/auth/rbac";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,16 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
   const actor = guard.user;
+
+  const { data: actorProfile } = await supabaseAdmin
+    .from("users")
+    .select("role")
+    .eq("id", actor.id)
+    .maybeSingle();
+
+  if (!isSuperUser(actor.email, actorProfile?.role)) {
+    return NextResponse.json({ ok: false, error: "Super Admin only" }, { status: 403 });
+  }
 
   const body = await req.json();
   const { ids, employeeType, is_active } = body as {
@@ -32,41 +43,17 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const table = employeeType === "academic" ? "academic_employees" : "non_academic_employees";
+  const { data: profileRows, error: profilesError } = await supabaseAdmin
+    .from("user_profiles")
+    .select("user_id")
+    .eq("employee_type", employeeType)
+    .in("user_id", ids);
 
-  const { error: legacyError } = await supabaseAdmin
-    .from(table)
-    .update({ is_active, updated_at: new Date().toISOString() })
-    .in("id", ids);
-
-  if (legacyError) {
-    return NextResponse.json({ ok: false, error: legacyError.message }, { status: 500 });
+  if (profilesError) {
+    return NextResponse.json({ ok: false, error: profilesError.message }, { status: 500 });
   }
 
-  const [bySourceResult, byUserResult] = await Promise.all([
-    supabaseAdmin
-      .from("user_profiles")
-      .select("user_id, source_employee_id")
-      .eq("employee_type", employeeType)
-      .in("source_employee_id", ids),
-    supabaseAdmin
-      .from("user_profiles")
-      .select("user_id")
-      .eq("employee_type", employeeType)
-      .in("user_id", ids),
-  ]);
-
-  if (bySourceResult.error) {
-    return NextResponse.json({ ok: false, error: bySourceResult.error.message }, { status: 500 });
-  }
-  if (byUserResult.error) {
-    return NextResponse.json({ ok: false, error: byUserResult.error.message }, { status: 500 });
-  }
-
-  const unifiedUserIds = Array.from(new Set([
-    ...(bySourceResult.data || []).map((row) => row.user_id),
-    ...(byUserResult.data || []).map((row) => row.user_id),
-  ]));
+  const unifiedUserIds = Array.from(new Set((profileRows || []).map((row) => row.user_id)));
 
   if (unifiedUserIds.length > 0) {
     const { error: usersUpdateError } = await supabaseAdmin
@@ -83,7 +70,7 @@ export async function PATCH(req: NextRequest) {
     user_id: actor.id,
     actor_email: actor.email,
     action: "bulk_status_update",
-    table_name: table,
+    table_name: "user_profiles",
     module: "faculties-staff",
     details: { ids, is_active, unified_user_ids: unifiedUserIds },
   });
