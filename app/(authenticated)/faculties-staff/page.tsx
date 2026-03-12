@@ -1211,6 +1211,7 @@ export default function FacultiesStaffPage() {
 
             const userIdentifier = user.email || user.id;
             const tableName = activeTab === "academic" ? "academic_employees" : "non_academic_employees";
+            const employeeType = activeTab === "academic" ? "academic" : "non_academic";
 
             const inserts: any[] = [];
             let skipped = 0;
@@ -1257,6 +1258,34 @@ export default function FacultiesStaffPage() {
             if (inserts.length === 0) {
                 showToast("No valid rows to import", "error");
                 return;
+            }
+
+            // Unified-first write path (Phase 5): update users + user_profiles before legacy insert.
+            for (const row of inserts) {
+                await upsertUnifiedProfile({
+                    employeeType,
+                    full_name: row.full_name,
+                    clsu_email: row.clsu_email,
+                    clsu2_email: row.clsu2_email,
+                    division: row.division,
+                    is_active: row.is_active,
+                    phone: row.phone,
+                    avatar_url: row.avatar_url,
+                    avatar_drive_meta: null,
+                    pds_url: row.pds_url,
+                    pds_drive_meta: null,
+                    cv_url: row.cv_url,
+                    cv_drive_meta: null,
+                    study_leave_doc_url: row.study_leave_doc_url,
+                    study_leave_drive_meta: null,
+                    idp_program: row.idp_program,
+                    idp_school: row.idp_school,
+                    idp_start_date: row.idp_start_date,
+                    idp_end_date: row.idp_end_date,
+                    idp_remarks: row.idp_remarks,
+                    faculty_workload_url: row.faculty_workload_url,
+                    faculty_workload_drive_meta: null,
+                });
             }
 
             const { error } = await supabase.from(tableName).insert(inserts);

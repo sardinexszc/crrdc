@@ -9,7 +9,10 @@ export const runtime = "nodejs";
 export async function PATCH(req: NextRequest) {
   const guard = await requireModuleAccess("/faculties-staff");
   if (!guard.ok) return guard.response;
-  const actor = guard.user!;
+  if (!guard.user) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+  const actor = guard.user;
 
   const body = await req.json();
   const { ids, employeeType, is_active } = body as {
@@ -31,13 +34,49 @@ export async function PATCH(req: NextRequest) {
 
   const table = employeeType === "academic" ? "academic_employees" : "non_academic_employees";
 
-  const { error } = await supabaseAdmin
+  const { error: legacyError } = await supabaseAdmin
     .from(table)
     .update({ is_active, updated_at: new Date().toISOString() })
     .in("id", ids);
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (legacyError) {
+    return NextResponse.json({ ok: false, error: legacyError.message }, { status: 500 });
+  }
+
+  const [bySourceResult, byUserResult] = await Promise.all([
+    supabaseAdmin
+      .from("user_profiles")
+      .select("user_id, source_employee_id")
+      .eq("employee_type", employeeType)
+      .in("source_employee_id", ids),
+    supabaseAdmin
+      .from("user_profiles")
+      .select("user_id")
+      .eq("employee_type", employeeType)
+      .in("user_id", ids),
+  ]);
+
+  if (bySourceResult.error) {
+    return NextResponse.json({ ok: false, error: bySourceResult.error.message }, { status: 500 });
+  }
+  if (byUserResult.error) {
+    return NextResponse.json({ ok: false, error: byUserResult.error.message }, { status: 500 });
+  }
+
+  const unifiedUserIds = Array.from(new Set([
+    ...(bySourceResult.data || []).map((row) => row.user_id),
+    ...(byUserResult.data || []).map((row) => row.user_id),
+  ]));
+
+  if (unifiedUserIds.length > 0) {
+    const { error: usersUpdateError } = await supabaseAdmin
+      .from("users")
+      .update({ is_active, updated_at: new Date().toISOString() })
+      .in("id", unifiedUserIds);
+
+    if (usersUpdateError) {
+      return NextResponse.json({ ok: false, error: usersUpdateError.message }, { status: 500 });
+    }
   }
 
   await supabaseAdmin.from("activity_logs").insert({
@@ -46,8 +85,8 @@ export async function PATCH(req: NextRequest) {
     action: "bulk_status_update",
     table_name: table,
     module: "faculties-staff",
-    details: { ids, is_active },
+    details: { ids, is_active, unified_user_ids: unifiedUserIds },
   });
 
-  return NextResponse.json({ ok: true, updated: ids.length });
+  return NextResponse.json({ ok: true, updated: ids.length, unifiedUpdated: unifiedUserIds.length });
 }
