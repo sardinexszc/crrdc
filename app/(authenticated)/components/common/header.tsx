@@ -192,6 +192,10 @@ export default function Header() {
     router.push("/user-approvals");
   };
 
+  const effectiveRole = isSuperUser(user?.email, user?.role)
+    ? "administrative"
+    : normalizeUserRole(user?.role);
+
   return (
     <header className="h-16 bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm backdrop-blur-sm bg-white/95">
       <div className="h-full px-4 lg:px-6 flex items-center justify-between">
@@ -318,7 +322,7 @@ export default function Header() {
                   {user?.full_name || "Admin"}
                 </p>
                 <div className="flex items-center gap-2">
-                  <p className="text-xs text-gray-500">{getRoleDisplayName(normalizeUserRole(user?.role))}</p>
+                  <p className="text-xs text-gray-500">{getRoleDisplayName(effectiveRole)}</p>
                   <span
                     onClick={handleOpenUserManagement}
                     className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${
