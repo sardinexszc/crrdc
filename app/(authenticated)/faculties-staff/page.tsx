@@ -70,6 +70,41 @@ interface AcademicEmployee extends BaseEmployee {
 
 type NonAcademicEmployee = BaseEmployee;
 
+type UnifiedProfileRow = {
+    user_id: string;
+    employee_type: string;
+    clsu_email: string | null;
+    clsu2_email: string | null;
+    division: string | null;
+    phone: string | null;
+    avatar_url: string | null;
+    avatar_drive_meta?: DriveFileMeta | null;
+    pds_url: string | null;
+    pds_drive_meta?: DriveFileMeta | null;
+    cv_url: string | null;
+    cv_drive_meta?: DriveFileMeta | null;
+    study_leave_doc_url: string | null;
+    study_leave_drive_meta?: DriveFileMeta | null;
+    faculty_workload_url?: string | null;
+    faculty_workload_drive_meta?: DriveFileMeta | null;
+    idp_program: string | null;
+    idp_school: string | null;
+    idp_start_date: string | null;
+    idp_end_date: string | null;
+    idp_remarks: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+    source_employee_id?: string | null;
+};
+
+type UserLiteRow = {
+    id: string;
+    full_name: string | null;
+    is_active: boolean | null;
+    created_at: string | null;
+    updated_at: string | null;
+};
+
 export default function FacultiesStaffPage() {
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
     const [nonAcademicEmployees, setNonAcademicEmployees] = useState<NonAcademicEmployee[]>([]);
@@ -400,42 +435,131 @@ export default function FacultiesStaffPage() {
         return true;
     };
 
+    const mergeEmployeeLists = useCallback(<T extends BaseEmployee>(primary: T[], fallback: T[]) => {
+        const keyOf = (employee: BaseEmployee) => (employee.clsu_email || employee.id).toLowerCase();
+        const merged = new Map<string, T>();
+        fallback.forEach((employee) => merged.set(keyOf(employee), employee));
+        primary.forEach((employee) => merged.set(keyOf(employee), employee));
+        return Array.from(merged.values()).sort((a, b) => {
+            const aTime = new Date(a.created_at || 0).getTime();
+            const bTime = new Date(b.created_at || 0).getTime();
+            return bTime - aTime;
+        });
+    }, []);
+
+    const mapUnifiedToBaseEmployee = useCallback((profile: UnifiedProfileRow, user: UserLiteRow | undefined): BaseEmployee => ({
+        id: profile.source_employee_id || profile.user_id,
+        full_name: user?.full_name || "",
+        clsu_email: profile.clsu_email || "",
+        clsu2_email: profile.clsu2_email || "",
+        phone: profile.phone || "",
+        avatar_url: profile.avatar_url || "",
+        avatar_drive_meta: profile.avatar_drive_meta || null,
+        division: profile.division || "",
+        is_active: Boolean(user?.is_active),
+        pds_url: profile.pds_url || "",
+        pds_drive_meta: profile.pds_drive_meta || null,
+        cv_url: profile.cv_url || "",
+        cv_drive_meta: profile.cv_drive_meta || null,
+        study_leave_doc_url: profile.study_leave_doc_url || "",
+        study_leave_drive_meta: profile.study_leave_drive_meta || null,
+        idp_program: profile.idp_program || "",
+        idp_school: profile.idp_school || "",
+        idp_start_date: profile.idp_start_date || "",
+        idp_end_date: profile.idp_end_date || "",
+        idp_remarks: profile.idp_remarks || "",
+        created_at: profile.created_at || user?.created_at || new Date(0).toISOString(),
+        updated_at: profile.updated_at || user?.updated_at || null,
+    }), []);
+
+    const loadUnifiedEmployees = useCallback(async (employeeType: "academic" | "non_academic") => {
+        const { data: profilesData, error: profilesError } = await supabase
+            .from("user_profiles")
+            .select("user_id, employee_type, clsu_email, clsu2_email, division, phone, avatar_url, avatar_drive_meta, pds_url, pds_drive_meta, cv_url, cv_drive_meta, study_leave_doc_url, study_leave_drive_meta, faculty_workload_url, faculty_workload_drive_meta, idp_program, idp_school, idp_start_date, idp_end_date, idp_remarks, created_at, updated_at, source_employee_id")
+            .eq("employee_type", employeeType)
+            .order("created_at", { ascending: false });
+
+        if (profilesError) throw profilesError;
+
+        const profiles = (profilesData || []) as UnifiedProfileRow[];
+        if (profiles.length === 0) {
+            return [] as UnifiedProfileRow[];
+        }
+
+        const userIds = profiles.map((profile) => profile.user_id);
+        const { data: usersData, error: usersError } = await supabase
+            .from("users")
+            .select("id, full_name, is_active, created_at, updated_at")
+            .in("id", userIds);
+
+        if (usersError) throw usersError;
+
+        const userMap = new Map<string, UserLiteRow>();
+        ((usersData || []) as UserLiteRow[]).forEach((user) => {
+            userMap.set(user.id, user);
+        });
+
+        return profiles.map((profile) => ({
+            ...mapUnifiedToBaseEmployee(profile, userMap.get(profile.user_id)),
+            faculty_workload_url: profile.faculty_workload_url || "",
+            faculty_workload_drive_meta: profile.faculty_workload_drive_meta || null,
+        }));
+    }, [mapUnifiedToBaseEmployee]);
+
     const openProfileModal = (member: AcademicEmployee | NonAcademicEmployee) => {
         setProfileMember(member);
         setShowProfileModal(true);
     };
 
-    const fetchAcademicEmployees = async () => {
+    const fetchAcademicEmployees = useCallback(async () => {
         try {
-            const { data, error } = await supabase
+            const { data: legacyData, error: legacyError } = await supabase
                 .from("academic_employees")
                 .select("*")
                 .order("created_at", { ascending: false });
 
-            if (error) throw error;
-            setAcademicEmployees(data || []);
+            if (legacyError) throw legacyError;
+
+            let unifiedData: AcademicEmployee[] = [];
+            try {
+                unifiedData = (await loadUnifiedEmployees("academic")) as AcademicEmployee[];
+            } catch (unifiedError) {
+                console.warn("Falling back to legacy academic_employees source:", unifiedError);
+            }
+
+            const merged = mergeEmployeeLists(unifiedData, (legacyData || []) as AcademicEmployee[]);
+            setAcademicEmployees(merged);
         } catch (error) {
             console.error("Error fetching academic employees:", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [loadUnifiedEmployees, mergeEmployeeLists]);
 
-    const fetchNonAcademicEmployees = async () => {
+    const fetchNonAcademicEmployees = useCallback(async () => {
         try {
-            const { data, error } = await supabase
+            const { data: legacyData, error: legacyError } = await supabase
                 .from("non_academic_employees")
                 .select("*")
                 .order("created_at", { ascending: false });
 
-            if (error) throw error;
-            setNonAcademicEmployees(data || []);
+            if (legacyError) throw legacyError;
+
+            let unifiedData: NonAcademicEmployee[] = [];
+            try {
+                unifiedData = (await loadUnifiedEmployees("non_academic")) as NonAcademicEmployee[];
+            } catch (unifiedError) {
+                console.warn("Falling back to legacy non_academic_employees source:", unifiedError);
+            }
+
+            const merged = mergeEmployeeLists(unifiedData, (legacyData || []) as NonAcademicEmployee[]);
+            setNonAcademicEmployees(merged);
         } catch (error) {
             console.error("Error fetching non-academic employees:", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [loadUnifiedEmployees, mergeEmployeeLists]);
 
     const filterEmployees = useCallback(() => {
         const matchesSearch = (m: BaseEmployee) => {
@@ -469,7 +593,7 @@ export default function FacultiesStaffPage() {
     useEffect(() => {
         fetchAcademicEmployees();
         fetchNonAcademicEmployees();
-    }, []);
+    }, [fetchAcademicEmployees, fetchNonAcademicEmployees]);
 
     useEffect(() => {
         fetchExpiringDocs();
