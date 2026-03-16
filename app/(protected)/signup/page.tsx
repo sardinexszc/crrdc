@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/utils/supabase/client";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
+import { getClsuEmailError, isClsuEmail, normalizeEmail } from "@/utils/auth/email-domain";
 
 export default function SignupPageWrapper() {
   const router = useRouter();
@@ -66,12 +67,24 @@ function SignupForm() {
       newErrors.email = "Email is required";
     } else if (!emailRegex.test(formData.email)) {
       newErrors.email = "Please enter a valid email address";
+    } else if (!isClsuEmail(formData.email)) {
+      newErrors.email = getClsuEmailError();
     }
 
     if (!formData.clsuEmail.trim()) {
       newErrors.clsuEmail = "CLSU email is required";
     } else if (!emailRegex.test(formData.clsuEmail)) {
       newErrors.clsuEmail = "Please enter a valid CLSU email address";
+    } else if (!isClsuEmail(formData.clsuEmail)) {
+      newErrors.clsuEmail = getClsuEmailError();
+    }
+
+    if (
+      formData.email.trim() &&
+      formData.clsuEmail.trim() &&
+      normalizeEmail(formData.email) !== normalizeEmail(formData.clsuEmail)
+    ) {
+      newErrors.clsuEmail = "CLSU Email must match your login email.";
     }
 
     if (!formData.division.trim()) {
@@ -120,13 +133,21 @@ function SignupForm() {
     setErrors({});
 
     try {
+      const normalizedEmail = normalizeEmail(formData.email);
+      const normalizedClsuEmail = normalizeEmail(formData.clsuEmail);
+
+      if (!isClsuEmail(normalizedEmail) || !isClsuEmail(normalizedClsuEmail)) {
+        setErrors({ submit: getClsuEmailError() });
+        return;
+      }
+
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: formData.email.trim(),
+        email: normalizedEmail,
         password: formData.password,
         options: {
           data: {
             full_name: formData.fullName.trim(),
-            clsu_email: formData.clsuEmail.trim(),
+            clsu_email: normalizedClsuEmail,
             division: formData.division.trim(),
             employee_type: formData.employeeType,
           },
@@ -140,43 +161,23 @@ function SignupForm() {
       }
 
       if (authData.user) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        const provisionResponse = await fetch("/api/auth/provision-user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: authData.user.id,
+            email: normalizedEmail,
+            fullName: formData.fullName.trim(),
+            clsuEmail: normalizedClsuEmail,
+            division: formData.division.trim(),
+            employeeType: formData.employeeType,
+          }),
+        });
 
-        const { error: userUpsertError } = await supabase
-          .from("users")
-          .upsert(
-            {
-              id: authData.user.id,
-              email: formData.email.trim(),
-              full_name: formData.fullName.trim(),
-              role: "pending",
-              is_active: false,
-            },
-            { onConflict: "id" }
-          );
-
-        if (userUpsertError) {
-          console.error("Error creating/updating users profile:", userUpsertError);
-          setErrors({ submit: "Account created but users profile setup failed. Please contact administrator." });
-          setTimeout(() => router.push("/login"), 3000);
-          return;
-        }
-
-        const { error: unifiedProfileUpsertError } = await supabase
-          .from("user_profiles")
-          .upsert(
-            {
-              user_id: authData.user.id,
-              clsu_email: formData.clsuEmail.trim(),
-              division: formData.division.trim(),
-              employee_type: formData.employeeType,
-            },
-            { onConflict: "user_id" }
-          );
-
-        if (unifiedProfileUpsertError) {
-          console.error("Error creating/updating user_profiles:", unifiedProfileUpsertError);
-          setErrors({ submit: "Account created but unified profile setup failed. Please contact administrator." });
+        const provisionResult = await provisionResponse.json();
+        if (!provisionResponse.ok || !provisionResult?.ok) {
+          console.error("Error provisioning pending user:", provisionResult?.error);
+          setErrors({ submit: provisionResult?.error || "Account created but approval setup failed. Please contact administrator." });
           setTimeout(() => router.push("/login"), 3000);
           return;
         }
@@ -191,6 +192,32 @@ function SignupForm() {
       console.error("Signup error:", err);
       setErrors({ submit: err.message || "An unexpected error occurred. Please try again." });
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    setErrors({});
+    setIsLoading(true);
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          queryParams: {
+            hd: "clsu.edu.ph",
+            prompt: "select_account",
+          },
+        },
+      });
+
+      if (oauthError) {
+        setErrors({ submit: oauthError.message || "Unable to start Google sign-up." });
+        setIsLoading(false);
+      }
+    } catch (error: any) {
+      setErrors({ submit: error?.message || "Unable to start Google sign-up." });
       setIsLoading(false);
     }
   };
@@ -244,6 +271,29 @@ function SignupForm() {
           </div>
         )}
 
+        <div className="space-y-4 mb-6">
+          <button
+            type="button"
+            onClick={handleGoogleSignup}
+            disabled={isLoading}
+            className="w-full py-3 border-2 border-gray-200 bg-white text-gray-800 font-semibold rounded-xl hover:border-[#1e6508] hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z" />
+            </svg>
+            Continue with Google
+          </button>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-200"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="px-4 bg-white text-gray-500">or continue with email</span>
+            </div>
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-2">
@@ -270,7 +320,7 @@ function SignupForm() {
               type="email"
               value={formData.email}
               onChange={(e) => handleChange("email", e.target.value)}
-              placeholder="your.email@example.com"
+              placeholder="your.name@clsu.edu.ph"
               className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all text-gray-900 ${errors.email ? "border-red-500" : "border-gray-300 focus:border-[#1e6508] focus:ring-4 focus:ring-green-100"}`}
               disabled={isLoading}
             />
@@ -286,7 +336,7 @@ function SignupForm() {
               type="email"
               value={formData.clsuEmail}
               onChange={(e) => handleChange("clsuEmail", e.target.value)}
-              placeholder="your.name@clsu2.edu.ph"
+              placeholder="Must match your @clsu.edu.ph login email"
               className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all text-gray-900 ${errors.clsuEmail ? "border-red-500" : "border-gray-300 focus:border-[#1e6508] focus:ring-4 focus:ring-green-100"}`}
               disabled={isLoading}
             />

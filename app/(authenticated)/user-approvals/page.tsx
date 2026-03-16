@@ -28,6 +28,7 @@ export default function UserApprovalsPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [workingId, setWorkingId] = useState<string | null>(null);
+  const [repairingUsers, setRepairingUsers] = useState(false);
   const [roleSelections, setRoleSelections] = useState<
     Record<string, "administrative" | "information_communication" | "super_admin">
   >({});
@@ -219,6 +220,32 @@ export default function UserApprovalsPage() {
     }
   };
 
+  const repairMissingUsers = async () => {
+    setRepairingUsers(true);
+    try {
+      const response = await fetch("/api/users/repair-pending", {
+        method: "POST",
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result?.ok) {
+        throw new Error(result?.error || "Repair failed.");
+      }
+
+      if (result.repairedCount > 0) {
+        showToast(`Recovered ${result.repairedCount} missing account(s) into the approval queue.`, "success");
+      } else {
+        showToast("No missing auth users were found to repair.", "info");
+      }
+
+      await fetchUsers();
+    } catch (error: any) {
+      showToast(error?.message || "Failed to repair missing users.", "error");
+    } finally {
+      setRepairingUsers(false);
+    }
+  };
+
   const filteredUsers = users.filter((user) => {
     const query = searchTerm.trim().toLowerCase();
     const matchesSearch =
@@ -266,6 +293,19 @@ export default function UserApprovalsPage() {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
             <p className="text-gray-600">Super-account controls: approve, activate/deactivate, role assignment, delete.</p>
+          </div>
+
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <button
+              onClick={repairMissingUsers}
+              disabled={repairingUsers}
+              className="bg-[#1e6508] text-white px-4 py-2 rounded-lg hover:bg-[#154a06] disabled:opacity-60"
+            >
+              {repairingUsers ? "Repairing..." : "Repair Missing Pending Users"}
+            </button>
+            <p className="text-sm text-gray-600">
+              Sync existing Supabase Auth accounts into public.users so they reappear for approval.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">

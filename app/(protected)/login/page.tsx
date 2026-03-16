@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 import { isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
+import { getClsuEmailError, isClsuEmail, normalizeEmail } from "@/utils/auth/email-domain";
 
 export default function LoginPageWrapper() {
   const router = useRouter();
@@ -29,11 +30,34 @@ export default function LoginPageWrapper() {
 
 function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("pending") === "1") {
+      setError("Your account is pending approval. Please contact the super administrator.");
+      return;
+    }
+
+    const oauthError = searchParams.get("error");
+    if (oauthError === "domain") {
+      setError(getClsuEmailError());
+      return;
+    }
+
+    if (oauthError === "provisioning") {
+      setError("Google sign-in succeeded, but your portal account could not be prepared. Please contact the administrator.");
+      return;
+    }
+
+    if (oauthError === "oauth") {
+      setError("Google sign-in failed. Please try again.");
+    }
+  }, [searchParams]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,8 +65,14 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
+      const normalizedEmail = normalizeEmail(email);
+      if (!isClsuEmail(normalizedEmail)) {
+        setError(getClsuEmailError());
+        return;
+      }
+
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: normalizedEmail,
         password,
       });
 
@@ -52,6 +82,12 @@ function LoginForm() {
       }
 
       if (data.user) {
+        if (!isClsuEmail(data.user.email)) {
+          await supabase.auth.signOut();
+          setError(getClsuEmailError());
+          return;
+        }
+
         const { data: profile } = await supabase
           .from("users")
           .select("role, is_active")
@@ -81,6 +117,32 @@ function LoginForm() {
     } catch {
       setError("An unexpected error occurred. Please try again.");
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          queryParams: {
+            hd: "clsu.edu.ph",
+            prompt: "select_account",
+          },
+        },
+      });
+
+      if (oauthError) {
+        setError(oauthError.message || "Unable to start Google sign-in.");
+        setIsLoading(false);
+      }
+    } catch {
+      setError("Unable to start Google sign-in.");
       setIsLoading(false);
     }
   };
@@ -125,6 +187,18 @@ function LoginForm() {
 
         {/* Login Form */}
         <div className="space-y-4">
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={isLoading}
+            className="w-full py-3 border-2 border-gray-200 bg-white text-gray-800 font-semibold rounded-xl hover:border-[#1e6508] hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z" />
+            </svg>
+            Continue with Google
+          </button>
+
           {/* Email Input */}
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
@@ -141,7 +215,7 @@ function LoginForm() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="your.email@example.com"
+                placeholder="your.name@clsu.edu.ph"
                 className="w-full pl-12 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:border-[#1e6508] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200 text-gray-900 placeholder:text-gray-400"
                 required
                 disabled={isLoading}
