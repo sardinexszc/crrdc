@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireModuleAccess } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
+import { isSuperUser } from "@/utils/auth/rbac";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,29 @@ export async function PATCH(
       { ok: false, error: `stage must be one of: ${VALID_STAGES.join(", ")}` },
       { status: 400 }
     );
+  }
+
+  const hasSuperAccess = isSuperUser(actor.email, null);
+
+  const { data: targetProject, error: targetLookupError } = await supabaseAdmin
+    .from("projects")
+    .select("id, created_by")
+    .eq("id", id)
+    .maybeSingle();
+
+  const missingCreatedByColumn = targetLookupError && String(targetLookupError.message || "").toLowerCase().includes("created_by");
+  if (targetLookupError && !missingCreatedByColumn) {
+    return NextResponse.json({ ok: false, error: targetLookupError.message }, { status: 500 });
+  }
+
+  if (!missingCreatedByColumn && !hasSuperAccess) {
+    if (!targetProject) {
+      return NextResponse.json({ ok: false, error: "Project not found." }, { status: 404 });
+    }
+
+    if (!targetProject.created_by || targetProject.created_by !== actor.id) {
+      return NextResponse.json({ ok: false, error: "You can only edit your own records." }, { status: 403 });
+    }
   }
 
   const { error } = await supabaseAdmin

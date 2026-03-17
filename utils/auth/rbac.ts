@@ -10,7 +10,6 @@ const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
   administrative: ["/document-management", "/faculties-staff"],
   information_communication: [
     "/faculties-staff",
-    "/content-management",
     "/project-management",
     "/services-management",
     "/extension-activities-management",
