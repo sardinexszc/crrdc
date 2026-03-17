@@ -691,7 +691,7 @@ export default function FacultiesStaffPage() {
             const { data: pendingRows, error: pendingError } = await supabase
                 .from("users")
                 .select("id, full_name, email, created_at")
-                .eq("role", "pending")
+                .in("role", ["pending", "user"])
                 .order("created_at", { ascending: false });
 
             if (pendingError) throw pendingError;

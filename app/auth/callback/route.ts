@@ -90,11 +90,20 @@ export async function GET(request: NextRequest) {
     }
   } else {
     const nextFullName = existingUser.full_name || displayName;
+    const shouldNormalizeLegacyUserRole =
+      !isSuperUser(normalizedEmail, existingUser.role) && normalizeUserRole(existingUser.role) === "pending";
+
     const { error: syncUserError } = await supabase
       .from("users")
       .update({
         email: normalizedEmail,
         full_name: nextFullName,
+        ...(shouldNormalizeLegacyUserRole
+          ? {
+              role: "pending",
+              is_active: false,
+            }
+          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", user.id);
