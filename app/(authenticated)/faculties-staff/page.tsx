@@ -137,7 +137,7 @@ type PendingPortalUser = {
     full_name: string;
     email: string;
     created_at: string;
-    employee_type: string | null;
+    employee_type: "faculty" | "staff" | null;
     division: string | null;
 };
 
@@ -147,6 +147,7 @@ type PendingApprovalBanner = {
 };
 
 export default function FacultiesStaffPage() {
+    const SUPER_ADMIN_EMAIL = "crrdc@clsu.edu.ph";
     const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
     const hasSuperAccess = isSuperUser(roleEmail, rawRole);
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
@@ -261,6 +262,33 @@ export default function FacultiesStaffPage() {
         "Information and Communication Division",
         "Plant Breeding and Genetic Resources Division",
     ];
+
+    const normalizePendingEmployeeType = (value: string | null): "faculty" | "staff" | null => {
+        const normalized = (value || "").trim().toLowerCase();
+        if (normalized === "academic" || normalized === "faculty") return "faculty";
+        if (normalized === "non_academic" || normalized === "staff") return "staff";
+        return null;
+    };
+
+    const normalizePendingDivision = (value: string | null): string | null => {
+        if (!value) return null;
+        const normalized = value.trim().toLowerCase();
+        const divisionMap: Record<string, string> = {
+            "information and communication division": "Information and Communication Division",
+            "information and communcation divistion": "Information and Communication Division",
+            "farm resources and post-harvest division": "Farm Resources and Post-Harvest Division",
+            "crop management division": "Crop Management Division",
+            "crops management division": "Crop Management Division",
+            "plant breeding and genetic resources division": "Plant Breeding and Genetic Resources Division",
+        };
+        return divisionMap[normalized] || null;
+    };
+
+    const formatPendingEmployeeType = (value: PendingPortalUser["employee_type"]) => {
+        if (value === "faculty") return "Faculty";
+        if (value === "staff") return "Staff";
+        return "Not set";
+    };
 
     const [formData, setFormData] = useState({
         full_name: "",
@@ -703,13 +731,18 @@ export default function FacultiesStaffPage() {
                 created_at: string;
             }>;
 
-            if (baseRows.length === 0) {
+            const filteredRows = baseRows.filter((row) => {
+                const email = row.email.trim().toLowerCase();
+                return email.endsWith("@clsu.edu.ph") && email !== SUPER_ADMIN_EMAIL;
+            });
+
+            if (filteredRows.length === 0) {
                 setPendingUsers([]);
                 setPendingRoleSelections({});
                 return;
             }
 
-            const userIds = baseRows.map((row) => row.id);
+            const userIds = filteredRows.map((row) => row.id);
             const { data: profileRows, error: profileError } = await supabase
                 .from("user_profiles")
                 .select("user_id, employee_type, division")
@@ -717,15 +750,15 @@ export default function FacultiesStaffPage() {
 
             if (profileError) throw profileError;
 
-            const profileMap = new Map<string, { employee_type: string | null; division: string | null }>();
+            const profileMap = new Map<string, { employee_type: "faculty" | "staff" | null; division: string | null }>();
             (profileRows || []).forEach((row: any) => {
                 profileMap.set(row.user_id, {
-                    employee_type: row.employee_type || null,
-                    division: row.division || null,
+                    employee_type: normalizePendingEmployeeType(row.employee_type || null),
+                    division: normalizePendingDivision(row.division || null),
                 });
             });
 
-            const mappedUsers: PendingPortalUser[] = baseRows.map((row) => {
+            const mappedUsers: PendingPortalUser[] = filteredRows.map((row) => {
                 const profile = profileMap.get(row.id);
                 return {
                     id: row.id,
@@ -742,7 +775,7 @@ export default function FacultiesStaffPage() {
                 const next = { ...prev };
                 mappedUsers.forEach((user) => {
                     if (next[user.id]) return;
-                    next[user.id] = user.employee_type === "academic" ? "information_communication" : "administrative";
+                    next[user.id] = user.employee_type === "faculty" ? "information_communication" : "administrative";
                 });
                 return next;
             });
@@ -1594,7 +1627,7 @@ export default function FacultiesStaffPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     userId: user.id,
-                    role: pendingRoleSelections[user.id] || (user.employee_type === "academic" ? "information_communication" : "administrative"),
+                    role: pendingRoleSelections[user.id] || (user.employee_type === "faculty" ? "information_communication" : "administrative"),
                 }),
             });
 
@@ -2028,11 +2061,11 @@ export default function FacultiesStaffPage() {
                                             <tr key={user.id} className="border-b border-gray-100">
                                                 <td className="px-4 py-3 font-medium text-gray-900">{user.full_name}</td>
                                                 <td className="px-4 py-3 text-gray-700">{user.email}</td>
-                                                <td className="px-4 py-3 text-gray-700">{user.employee_type || "Not set"}</td>
+                                                <td className="px-4 py-3 text-gray-700">{formatPendingEmployeeType(user.employee_type)}</td>
                                                 <td className="px-4 py-3 text-gray-700">{user.division || "Not set"}</td>
                                                 <td className="px-4 py-3">
                                                     <select
-                                                        className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                                                        className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
                                                         value={pendingRoleSelections[user.id] || "information_communication"}
                                                         onChange={(event) =>
                                                             setPendingRoleSelections((prev) => ({
@@ -2041,9 +2074,9 @@ export default function FacultiesStaffPage() {
                                                             }))
                                                         }
                                                     >
-                                                        <option value="administrative">Administrative</option>
-                                                        <option value="information_communication">Information & Communication</option>
-                                                        <option value="super_admin">Super Admin</option>
+                                                        <option className="text-gray-900" value="administrative">Administrative</option>
+                                                        <option className="text-gray-900" value="information_communication">Information & Communication</option>
+                                                        <option className="text-gray-900" value="super_admin">Super Admin</option>
                                                     </select>
                                                 </td>
                                                 <td className="px-4 py-3 text-gray-600">{new Date(user.created_at).toLocaleString()}</td>
