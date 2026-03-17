@@ -189,7 +189,7 @@ export default function Header() {
     }
     setShowDropdown(false);
     setShowNotifications(false);
-    router.push("/user-approvals");
+    router.push("/faculties-staff");
   };
 
   const effectiveRole = isSuperUser(user?.email, user?.role)

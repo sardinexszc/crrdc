@@ -247,10 +247,9 @@ export default function DashboardPage() {
     { label: "Web Content", route: "/content-management" },
     { label: "Documents", route: "/document-management" },
     { label: "Projects", route: "/project-management" },
-    { label: "Faculty & Staff", route: "/faculties-staff" },
+    { label: "People Management", route: "/faculties-staff" },
     { label: "Services", route: "/services-management" },
     { label: "Extension Activities", route: "/extension-activities-management" },
-    { label: "User Management", route: "/user-approvals" },
   ];
 
   const visibleModules = moduleAccessMap.filter((item) => canAccessRoute(role, item.route, email));

@@ -132,6 +132,20 @@ type UserLiteRow = {
     updated_at: string | null;
 };
 
+type PendingPortalUser = {
+    id: string;
+    full_name: string;
+    email: string;
+    created_at: string;
+    employee_type: string | null;
+    division: string | null;
+};
+
+type PendingApprovalBanner = {
+    type: "success" | "warning";
+    message: string;
+};
+
 export default function FacultiesStaffPage() {
     const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
     const hasSuperAccess = isSuperUser(roleEmail, rawRole);
@@ -170,6 +184,11 @@ export default function FacultiesStaffPage() {
     const [newPassword, setNewPassword] = useState("");
     const [confirmNewPassword, setConfirmNewPassword] = useState("");
     const [passwordSaving, setPasswordSaving] = useState(false);
+    const [pendingUsers, setPendingUsers] = useState<PendingPortalUser[]>([]);
+    const [pendingRoleSelections, setPendingRoleSelections] = useState<Record<string, "administrative" | "information_communication" | "super_admin">>({});
+    const [approvalWorkingId, setApprovalWorkingId] = useState<string | null>(null);
+    const [repairingPendingUsers, setRepairingPendingUsers] = useState(false);
+    const [pendingApprovalBanner, setPendingApprovalBanner] = useState<PendingApprovalBanner | null>(null);
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -661,6 +680,77 @@ export default function FacultiesStaffPage() {
         }
     }, [loadUnifiedEmployees]);
 
+    const fetchPendingUsers = useCallback(async () => {
+        if (!hasSuperAccess) {
+            setPendingUsers([]);
+            setPendingRoleSelections({});
+            return;
+        }
+
+        try {
+            const { data: pendingRows, error: pendingError } = await supabase
+                .from("users")
+                .select("id, full_name, email, created_at")
+                .eq("role", "pending")
+                .order("created_at", { ascending: false });
+
+            if (pendingError) throw pendingError;
+
+            const baseRows = (pendingRows || []) as Array<{
+                id: string;
+                full_name: string | null;
+                email: string;
+                created_at: string;
+            }>;
+
+            if (baseRows.length === 0) {
+                setPendingUsers([]);
+                setPendingRoleSelections({});
+                return;
+            }
+
+            const userIds = baseRows.map((row) => row.id);
+            const { data: profileRows, error: profileError } = await supabase
+                .from("user_profiles")
+                .select("user_id, employee_type, division")
+                .in("user_id", userIds);
+
+            if (profileError) throw profileError;
+
+            const profileMap = new Map<string, { employee_type: string | null; division: string | null }>();
+            (profileRows || []).forEach((row: any) => {
+                profileMap.set(row.user_id, {
+                    employee_type: row.employee_type || null,
+                    division: row.division || null,
+                });
+            });
+
+            const mappedUsers: PendingPortalUser[] = baseRows.map((row) => {
+                const profile = profileMap.get(row.id);
+                return {
+                    id: row.id,
+                    full_name: row.full_name || row.email,
+                    email: row.email,
+                    created_at: row.created_at,
+                    employee_type: profile?.employee_type || null,
+                    division: profile?.division || null,
+                };
+            });
+
+            setPendingUsers(mappedUsers);
+            setPendingRoleSelections((prev) => {
+                const next = { ...prev };
+                mappedUsers.forEach((user) => {
+                    if (next[user.id]) return;
+                    next[user.id] = user.employee_type === "academic" ? "information_communication" : "administrative";
+                });
+                return next;
+            });
+        } catch (error: any) {
+            showToast(error?.message || "Failed to load pending approvals.", "error");
+        }
+    }, [hasSuperAccess, showToast]);
+
     const fetchSelfEmployee = useCallback(async () => {
         if (!currentUserId) {
             setAcademicEmployees([]);
@@ -799,10 +889,11 @@ export default function FacultiesStaffPage() {
         if (hasSuperAccess) {
             fetchAcademicEmployees();
             fetchNonAcademicEmployees();
+            fetchPendingUsers();
         } else {
             fetchSelfEmployee();
         }
-    }, [roleLoading, hasSuperAccess, fetchAcademicEmployees, fetchNonAcademicEmployees, fetchSelfEmployee]);
+    }, [roleLoading, hasSuperAccess, fetchAcademicEmployees, fetchNonAcademicEmployees, fetchPendingUsers, fetchSelfEmployee]);
 
     useEffect(() => {
         fetchExpiringDocs();
@@ -1494,6 +1585,72 @@ export default function FacultiesStaffPage() {
         }
     };
 
+    const approvePendingPortalUser = async (user: PendingPortalUser) => {
+        setApprovalWorkingId(user.id);
+        setPendingApprovalBanner(null);
+        try {
+            const response = await fetch("/api/users/approve", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    userId: user.id,
+                    role: pendingRoleSelections[user.id] || (user.employee_type === "academic" ? "information_communication" : "administrative"),
+                }),
+            });
+
+            const result = await response.json();
+            if (!response.ok || !result?.ok) {
+                throw new Error(result?.error || "Approval failed.");
+            }
+
+            showToast(`${user.full_name} has been approved.`, "success");
+            if (result.emailWarning) {
+                showToast(`Approval email not sent: ${result.emailWarning}`, "warning");
+                setPendingApprovalBanner({
+                    type: "warning",
+                    message: `Account approved, but approval email was skipped: ${result.emailWarning}`,
+                });
+            } else {
+                setPendingApprovalBanner({
+                    type: "success",
+                    message: `Account approved and notification email sent to ${user.email}.`,
+                });
+            }
+
+            await fetchPendingUsers();
+        } catch (error: any) {
+            showToast(error?.message || "Failed to approve user.", "error");
+        } finally {
+            setApprovalWorkingId(null);
+        }
+    };
+
+    const repairMissingPendingUsers = async () => {
+        setRepairingPendingUsers(true);
+        try {
+            const response = await fetch("/api/users/repair-pending", {
+                method: "POST",
+            });
+
+            const result = await response.json();
+            if (!response.ok || !result?.ok) {
+                throw new Error(result?.error || "Repair failed.");
+            }
+
+            if (result.repairedCount > 0) {
+                showToast(`Recovered ${result.repairedCount} missing account(s) into the approval queue.`, "success");
+            } else {
+                showToast("No missing auth users were found to repair.", "info");
+            }
+
+            await fetchPendingUsers();
+        } catch (error: any) {
+            showToast(error?.message || "Failed to repair missing users.", "error");
+        } finally {
+            setRepairingPendingUsers(false);
+        }
+    };
+
     if (loading || roleLoading) {
         return (
             <div className="flex h-screen items-center justify-center bg-gray-50">
@@ -1723,10 +1880,10 @@ export default function FacultiesStaffPage() {
                     <div className="flex items-center justify-between mb-6 animate-fade-in">
                         <div>
                             <h1 className="text-2xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                                {hasSuperAccess ? "Faculties & Staff" : "My Faculty/Staff Profile"}
+                                {hasSuperAccess ? "People Management" : "My Faculty/Staff Profile"}
                             </h1>
                             <p className="text-gray-600">
-                                {hasSuperAccess ? "Manage academic and non-academic employees" : "View and update your own profile"}
+                                {hasSuperAccess ? "Review pending Google sign-ins, approve portal access, and manage employee profiles." : "View and update your own profile"}
                             </p>
                         </div>
                         <div className="flex gap-2">
@@ -1809,6 +1966,102 @@ export default function FacultiesStaffPage() {
                                 Add Member
                             </button>}
                         </div>
+                    </div>
+
+                    <div className="mb-6 bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
+                            <div>
+                                <h2 className="text-lg font-semibold text-gray-900">Pending Portal Access</h2>
+                                <p className="text-sm text-gray-600 mt-1">
+                                    New Google users are intentionally blocked until the super admin approves them. Once approved, they can sign in with Google and access the dashboard.
+                                </p>
+                            </div>
+                            <button
+                                onClick={repairMissingPendingUsers}
+                                disabled={repairingPendingUsers}
+                                className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-60"
+                            >
+                                {repairingPendingUsers ? "Repairing..." : "Repair Missing Pending Users"}
+                            </button>
+                        </div>
+
+                        {pendingApprovalBanner && (
+                            <div
+                                className={`mb-4 rounded-lg border p-4 text-sm ${pendingApprovalBanner.type === "warning"
+                                        ? "bg-amber-50 border-amber-200 text-amber-900"
+                                        : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                                    }`}
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <p>{pendingApprovalBanner.message}</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPendingApprovalBanner(null)}
+                                        className="text-xs font-semibold underline underline-offset-2"
+                                    >
+                                        Dismiss
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {pendingUsers.length === 0 ? (
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800">
+                                No users are waiting for approval right now.
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full text-sm">
+                                    <thead className="bg-gray-50 border-b border-gray-200">
+                                        <tr>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Name</th>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Email</th>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Employee Type</th>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Division</th>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Grant Role</th>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Created</th>
+                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {pendingUsers.map((user) => (
+                                            <tr key={user.id} className="border-b border-gray-100">
+                                                <td className="px-4 py-3 font-medium text-gray-900">{user.full_name}</td>
+                                                <td className="px-4 py-3 text-gray-700">{user.email}</td>
+                                                <td className="px-4 py-3 text-gray-700">{user.employee_type || "Not set"}</td>
+                                                <td className="px-4 py-3 text-gray-700">{user.division || "Not set"}</td>
+                                                <td className="px-4 py-3">
+                                                    <select
+                                                        className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                                                        value={pendingRoleSelections[user.id] || "information_communication"}
+                                                        onChange={(event) =>
+                                                            setPendingRoleSelections((prev) => ({
+                                                                ...prev,
+                                                                [user.id]: event.target.value as "administrative" | "information_communication" | "super_admin",
+                                                            }))
+                                                        }
+                                                    >
+                                                        <option value="administrative">Administrative</option>
+                                                        <option value="information_communication">Information & Communication</option>
+                                                        <option value="super_admin">Super Admin</option>
+                                                    </select>
+                                                </td>
+                                                <td className="px-4 py-3 text-gray-600">{new Date(user.created_at).toLocaleString()}</td>
+                                                <td className="px-4 py-3">
+                                                    <button
+                                                        onClick={() => approvePendingPortalUser(user)}
+                                                        disabled={approvalWorkingId === user.id}
+                                                        className="bg-[#1e6508] text-white px-3 py-2 rounded-lg hover:bg-[#154a06] disabled:opacity-60"
+                                                    >
+                                                        {approvalWorkingId === user.id ? "Approving..." : "Approve and Notify"}
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
 
                     {/* Tabs */}

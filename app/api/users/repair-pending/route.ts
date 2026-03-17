@@ -3,16 +3,27 @@ import { requireModuleAccess } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { isClsuEmail } from "@/utils/auth/email-domain";
 import { provisionPendingUser } from "@/utils/auth/provision-user";
+import { isSuperUser } from "@/utils/auth/rbac";
 
 export const runtime = "nodejs";
 
 export async function POST() {
-  const guard = await requireModuleAccess("/user-approvals");
-  if (!guard.ok) {
+  const guard = await requireModuleAccess("/faculties-staff");
+  if (!guard.ok || !guard.user) {
     return guard.response;
   }
 
   try {
+    const { data: actorProfile } = await supabaseAdmin
+      .from("users")
+      .select("role")
+      .eq("id", guard.user.id)
+      .maybeSingle();
+
+    if (!isSuperUser(guard.user.email, actorProfile?.role)) {
+      return NextResponse.json({ ok: false, error: "Only the super admin can repair pending users." }, { status: 403 });
+    }
+
     const existingUsersResult = await supabaseAdmin
       .from("users")
       .select("id,email");
