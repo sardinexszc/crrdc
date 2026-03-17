@@ -187,6 +187,8 @@ export default function FacultiesStaffPage() {
     const [passwordSaving, setPasswordSaving] = useState(false);
     const [pendingUsers, setPendingUsers] = useState<PendingPortalUser[]>([]);
     const [pendingRoleSelections, setPendingRoleSelections] = useState<Record<string, "administrative" | "information_communication" | "super_admin">>({});
+    const [pendingEmployeeTypeSelections, setPendingEmployeeTypeSelections] = useState<Record<string, "faculty" | "staff">>({});
+    const [pendingDivisionSelections, setPendingDivisionSelections] = useState<Record<string, string>>({});
     const [approvalWorkingId, setApprovalWorkingId] = useState<string | null>(null);
     const [repairingPendingUsers, setRepairingPendingUsers] = useState(false);
     const [pendingApprovalBanner, setPendingApprovalBanner] = useState<PendingApprovalBanner | null>(null);
@@ -263,6 +265,13 @@ export default function FacultiesStaffPage() {
         "Plant Breeding and Genetic Resources Division",
     ];
 
+    const pendingDivisionOptions = [
+        "Information and Communication Division",
+        "Farm Resources and Post-Harvest Division",
+        "Crop Management Division",
+        "Plant Breeding and Genetic Resources Division",
+    ];
+
     const normalizePendingEmployeeType = (value: string | null): "faculty" | "staff" | null => {
         const normalized = (value || "").trim().toLowerCase();
         if (normalized === "academic" || normalized === "faculty") return "faculty";
@@ -282,12 +291,6 @@ export default function FacultiesStaffPage() {
             "plant breeding and genetic resources division": "Plant Breeding and Genetic Resources Division",
         };
         return divisionMap[normalized] || null;
-    };
-
-    const formatPendingEmployeeType = (value: PendingPortalUser["employee_type"]) => {
-        if (value === "faculty") return "Faculty";
-        if (value === "staff") return "Staff";
-        return "Not set";
     };
 
     const [formData, setFormData] = useState({
@@ -712,6 +715,8 @@ export default function FacultiesStaffPage() {
         if (!hasSuperAccess) {
             setPendingUsers([]);
             setPendingRoleSelections({});
+            setPendingEmployeeTypeSelections({});
+            setPendingDivisionSelections({});
             return;
         }
 
@@ -739,6 +744,8 @@ export default function FacultiesStaffPage() {
             if (filteredRows.length === 0) {
                 setPendingUsers([]);
                 setPendingRoleSelections({});
+                setPendingEmployeeTypeSelections({});
+                setPendingDivisionSelections({});
                 return;
             }
 
@@ -776,6 +783,24 @@ export default function FacultiesStaffPage() {
                 mappedUsers.forEach((user) => {
                     if (next[user.id]) return;
                     next[user.id] = user.employee_type === "faculty" ? "information_communication" : "administrative";
+                });
+                return next;
+            });
+
+            setPendingEmployeeTypeSelections((prev) => {
+                const next = { ...prev };
+                mappedUsers.forEach((user) => {
+                    if (next[user.id]) return;
+                    next[user.id] = user.employee_type || "staff";
+                });
+                return next;
+            });
+
+            setPendingDivisionSelections((prev) => {
+                const next = { ...prev };
+                mappedUsers.forEach((user) => {
+                    if (next[user.id]) return;
+                    next[user.id] = user.division || "";
                 });
                 return next;
             });
@@ -1628,6 +1653,8 @@ export default function FacultiesStaffPage() {
                 body: JSON.stringify({
                     userId: user.id,
                     role: pendingRoleSelections[user.id] || (user.employee_type === "faculty" ? "information_communication" : "administrative"),
+                    employeeType: pendingEmployeeTypeSelections[user.id] || user.employee_type || "staff",
+                    division: pendingDivisionSelections[user.id] || user.division || "",
                 }),
             });
 
@@ -2061,8 +2088,38 @@ export default function FacultiesStaffPage() {
                                             <tr key={user.id} className="border-b border-gray-100">
                                                 <td className="px-4 py-3 font-medium text-gray-900">{user.full_name}</td>
                                                 <td className="px-4 py-3 text-gray-700">{user.email}</td>
-                                                <td className="px-4 py-3 text-gray-700">{formatPendingEmployeeType(user.employee_type)}</td>
-                                                <td className="px-4 py-3 text-gray-700">{user.division || "Not set"}</td>
+                                                <td className="px-4 py-3">
+                                                    <select
+                                                        className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
+                                                        value={pendingEmployeeTypeSelections[user.id] || user.employee_type || "staff"}
+                                                        onChange={(event) =>
+                                                            setPendingEmployeeTypeSelections((prev) => ({
+                                                                ...prev,
+                                                                [user.id]: event.target.value as "faculty" | "staff",
+                                                            }))
+                                                        }
+                                                    >
+                                                        <option className="text-gray-900" value="faculty">Faculty</option>
+                                                        <option className="text-gray-900" value="staff">Staff</option>
+                                                    </select>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <select
+                                                        className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
+                                                        value={pendingDivisionSelections[user.id] || user.division || ""}
+                                                        onChange={(event) =>
+                                                            setPendingDivisionSelections((prev) => ({
+                                                                ...prev,
+                                                                [user.id]: event.target.value,
+                                                            }))
+                                                        }
+                                                    >
+                                                        <option className="text-gray-500" value="">Select division</option>
+                                                        {pendingDivisionOptions.map((division) => (
+                                                            <option className="text-gray-900" key={division} value={division}>{division}</option>
+                                                        ))}
+                                                    </select>
+                                                </td>
                                                 <td className="px-4 py-3">
                                                     <select
                                                         className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
@@ -2081,9 +2138,12 @@ export default function FacultiesStaffPage() {
                                                 </td>
                                                 <td className="px-4 py-3 text-gray-600">{new Date(user.created_at).toLocaleString()}</td>
                                                 <td className="px-4 py-3">
+                                                    {(!pendingDivisionSelections[user.id] && !user.division) && (
+                                                        <p className="text-xs text-amber-700 mb-2">Select division before approval.</p>
+                                                    )}
                                                     <button
                                                         onClick={() => approvePendingPortalUser(user)}
-                                                        disabled={approvalWorkingId === user.id}
+                                                        disabled={approvalWorkingId === user.id || !(pendingDivisionSelections[user.id] || user.division)}
                                                         className="bg-[#1e6508] text-white px-3 py-2 rounded-lg hover:bg-[#154a06] disabled:opacity-60"
                                                     >
                                                         {approvalWorkingId === user.id ? "Approving..." : "Approve and Notify"}
