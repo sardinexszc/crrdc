@@ -70,6 +70,12 @@ function LoginPage() {
       ? configuredAppUrl.replace(/\/$/, "")
       : window.location.origin;
 
+    // Ensure PKCE cookies and callback happen on the same canonical domain.
+    if (window.location.origin !== oauthBaseUrl) {
+      window.location.href = `${oauthBaseUrl}/login`;
+      return;
+    }
+
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
