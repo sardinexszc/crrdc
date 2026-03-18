@@ -21,21 +21,5 @@ export const supabase = (() => {
     ) as ReturnType<typeof createBrowserClient>;
   }
 
-  const browserStorage =
-    typeof window !== "undefined"
-      ? {
-          getItem: (key: string) => window.localStorage.getItem(key),
-          setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
-          removeItem: (key: string) => window.localStorage.removeItem(key),
-        }
-      : undefined;
-
-  return createBrowserClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      flowType: "pkce",
-      persistSession: true,
-      detectSessionInUrl: false,
-      storage: browserStorage,
-    },
-  });
+  return createBrowserClient(supabaseUrl, supabaseAnonKey);
 })();

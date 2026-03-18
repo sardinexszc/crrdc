@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/utils/supabase/client";
-import { getClsuEmailError } from "@/utils/auth/email-domain";
-import { getGoogleOAuthErrorMessage } from "@/utils/auth/google-oauth";
 
 export default function LoginPageWrapper() {
   const router = useRouter();
@@ -29,72 +25,55 @@ export default function LoginPageWrapper() {
 
 function LoginPage() {
   const searchParams = useSearchParams();
+  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [pendingNotice, setPendingNotice] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (searchParams.get("pending") === "1") {
-      setPendingNotice("Your Google account was recognized, but portal access is still waiting for super-admin approval. You will be able to sign in after approval, and the system can notify you by email once the approval email service is configured.");
+      setPendingNotice("Your account was recognized, but portal access is still waiting for super-admin approval. You will be able to sign in after approval, and the system can notify you by email once approval is granted.");
       setError("");
       return;
     }
 
     setPendingNotice("");
-
-    const oauthError = searchParams.get("error");
-    if (oauthError === "domain") {
-      setError(getClsuEmailError());
-      return;
-    }
-
-    if (oauthError === "provisioning") {
-      setError("Google sign-in succeeded, but your portal account could not be prepared. Please contact the administrator.");
-      return;
-    }
-
-    if (oauthError === "oauth") {
-      const rawMessage = searchParams.get("message");
-      setError(rawMessage ? decodeURIComponent(rawMessage) : "Google sign-in failed. Please try again.");
-      return;
-    }
-
     setError("");
   }, [searchParams]);
 
-  const handleGoogleAuth = async () => {
-    setError("");
-    setIsLoading(true);
-
-    const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-    const oauthBaseUrl = configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
-      ? configuredAppUrl.replace(/\/$/, "")
-      : window.location.origin;
-
-    // Ensure PKCE cookies and callback happen on the same canonical domain.
-    if (window.location.origin !== oauthBaseUrl) {
-      window.location.href = `${oauthBaseUrl}/login`;
+  const handleMagicLinkSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!email || !email.includes("@")) {
+      setError("Please enter a valid email address.");
       return;
     }
 
+    setError("");
+    setSuccessMessage("");
+    setIsLoading(true);
+
     try {
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${oauthBaseUrl}/auth/finish?next=/dashboard`,
-          queryParams: {
-            hd: "clsu.edu.ph",
-            prompt: "select_account",
-          },
-        },
+      const response = await fetch("/api/auth/send-magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
       });
 
-      if (oauthError) {
-        setError(getGoogleOAuthErrorMessage(oauthError.message));
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Failed to send sign-in link. Please try again.");
         setIsLoading(false);
+        return;
       }
+
+      setSuccessMessage(`Sign-in link sent to ${email}. Check your email and click the link to sign in.`);
+      setEmail("");
+      setIsLoading(false);
     } catch (error: any) {
-      setError(getGoogleOAuthErrorMessage(error?.message));
+      setError(error?.message || "An error occurred. Please try again.");
       setIsLoading(false);
     }
   };
@@ -115,7 +94,7 @@ function LoginPage() {
 
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Sign In</h1>
-          <p className="text-sm text-gray-600">Use your official CLSU Google account to access the portal.</p>
+          <p className="text-sm text-gray-600">Enter your email to receive a secure sign-in link.</p>
         </div>
 
         {pendingNotice && (
@@ -140,43 +119,59 @@ function LoginPage() {
           </div>
         )}
 
-        <div className="space-y-4">
+        {successMessage && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg animate-[fadeIn_0.3s_ease-out]">
+            <div className="flex items-start gap-3">
+              <svg className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <p className="text-sm text-green-800">{successMessage}</p>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleMagicLinkSignIn} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+              Email Address
+            </label>
+            <input
+              type="email"
+              id="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="employee@organization.com"
+              disabled={isLoading || !!successMessage}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1e6508] focus:border-transparent outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+            />
+          </div>
+
           <button
-            type="button"
-            onClick={handleGoogleAuth}
-            disabled={isLoading}
-            className="w-full py-3 border-2 border-gray-200 bg-white text-gray-800 font-semibold rounded-xl hover:border-[#1e6508] hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+            type="submit"
+            disabled={isLoading || !!successMessage}
+            className="w-full py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-xl hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z" />
-            </svg>
-            {isLoading ? "Redirecting to Google..." : "Continue with Google"}
+            {isLoading ? "Sending..." : "Send Sign-In Link"}
           </button>
 
           <div className="rounded-xl bg-gray-50 border border-gray-200 p-4 text-sm text-gray-600">
-            Only CLSU employee accounts under `@clsu.edu.ph` are allowed. First-time users will be added to the approval queue automatically.
+            Only employee emails are allowed. Check your email for a secure sign-in link. The link expires in 24 hours.
           </div>
-        </div>
+        </form>
 
         <div className="relative my-6">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-gray-200"></div>
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="px-4 bg-white text-gray-500">Need access?</span>
+            <span className="px-4 bg-white text-gray-500">Don't have access?</span>
           </div>
         </div>
 
         <div className="text-center">
-          <Link
-            href="/access?redirect=signup"
-            className="inline-flex items-center gap-2 text-[#1e6508] hover:text-[#2a8f0c] font-semibold transition-colors group"
-          >
-            Request access with Google
-            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </Link>
+          <p className="text-sm text-gray-600">
+            Contact your administrator to request access.
+          </p>
         </div>
       </div>
     </div>

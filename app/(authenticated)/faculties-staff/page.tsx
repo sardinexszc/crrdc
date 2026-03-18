@@ -193,6 +193,9 @@ export default function FacultiesStaffPage() {
     const [deletePendingWorkingId, setDeletePendingWorkingId] = useState<string | null>(null);
     const [repairingPendingUsers, setRepairingPendingUsers] = useState(false);
     const [pendingApprovalBanner, setPendingApprovalBanner] = useState<PendingApprovalBanner | null>(null);
+    const [showInviteModal, setShowInviteModal] = useState(false);
+    const [inviteFormData, setInviteFormData] = useState({ email: "", fullName: "", division: "", employeeType: "faculty" });
+    const [inviteSending, setInviteSending] = useState(false);
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -237,6 +240,46 @@ export default function FacultiesStaffPage() {
                 showToast(json.error || "Bulk update failed", "error");
             }
         } catch { showToast("Request failed", "error"); } finally { setBulkUpdating(false); }
+    };
+
+    const handleInviteEmployee = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!inviteFormData.email || !inviteFormData.email.includes("@")) {
+            showToast("Please enter a valid email address.", "error");
+            return;
+        }
+
+        setInviteSending(true);
+
+        try {
+            const res = await fetch("/api/auth/invite-employee", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: inviteFormData.email,
+                    fullName: inviteFormData.fullName || inviteFormData.email.split("@")[0],
+                    division: inviteFormData.division || null,
+                    employeeType: inviteFormData.employeeType || null,
+                }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                showToast(data.error || "Failed to send invitation.", "error");
+                setInviteSending(false);
+                return;
+            }
+
+            showToast(`Invitation sent to ${inviteFormData.email}. They will receive an email with a sign-in link.`, "success");
+            setInviteFormData({ email: "", fullName: "", division: "", employeeType: "faculty" });
+            setShowInviteModal(false);
+            setInviteSending(false);
+        } catch (error: any) {
+            showToast(error?.message || "An error occurred.", "error");
+            setInviteSending(false);
+        }
     };
 
     const toggleSelectId = (id: string) => {
@@ -2046,6 +2089,13 @@ export default function FacultiesStaffPage() {
                                 )}
                             </div>}
                             {hasSuperAccess && <button
+                                onClick={() => setShowInviteModal(true)}
+                                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
+                            >
+                                <Mail className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
+                                Invite Employee
+                            </button>}
+                            {hasSuperAccess && <button
                                 onClick={() => openModal()}
                                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
                             >
@@ -2974,6 +3024,94 @@ export default function FacultiesStaffPage() {
                                 <button
                                     type="button"
                                     onClick={closeModal}
+                                    className="flex-1 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Invite Employee Modal */}
+            {showInviteModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-xl shadow-xl p-8 max-w-md w-full mx-4 animate-[slideUp_0.3s_ease-out]">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-1">Invite Employee</h2>
+                        <p className="text-gray-600 text-sm mb-6">Send a magic link sign-in invitation to a new employee.</p>
+
+                        <form onSubmit={handleInviteEmployee} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                                <input
+                                    type="email"
+                                    value={inviteFormData.email}
+                                    onChange={(e) => setInviteFormData({ ...inviteFormData, email: e.target.value })}
+                                    placeholder="employee@clsu.edu.ph"
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                    required
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name (Optional)</label>
+                                <input
+                                    type="text"
+                                    value={inviteFormData.fullName}
+                                    onChange={(e) => setInviteFormData({ ...inviteFormData, fullName: e.target.value })}
+                                    placeholder="Employee Name"
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Employee Type (Optional)</label>
+                                <select
+                                    value={inviteFormData.employeeType}
+                                    onChange={(e) => setInviteFormData({ ...inviteFormData, employeeType: e.target.value as "faculty" | "staff" })}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                >
+                                    <option value="faculty">Faculty</option>
+                                    <option value="staff">Staff</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Division (Optional)</label>
+                                <select
+                                    value={inviteFormData.division}
+                                    onChange={(e) => setInviteFormData({ ...inviteFormData, division: e.target.value })}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                                >
+                                    <option value="">Select a division</option>
+                                    {divisionOptions.map((div) => (
+                                        <option key={div} value={div}>{div}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
+                                <p className="font-medium mb-1">How it works:</p>
+                                <ul className="list-disc list-inside space-y-1 text-xs">
+                                    <li>Employee receives a sign-in link via email</li>
+                                    <li>They click the link and are authenticated</li>
+                                    <li>Account starts in "pending" status until approved</li>
+                                    <li>After approval, they can access the dashboard</li>
+                                </ul>
+                            </div>
+
+                            <div className="flex gap-3 pt-4">
+                                <button
+                                    type="submit"
+                                    disabled={inviteSending}
+                                    className="flex-1 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-60"
+                                >
+                                    {inviteSending ? "Sending..." : "Send Invitation"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowInviteModal(false)}
                                     className="flex-1 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-all"
                                 >
                                     Cancel

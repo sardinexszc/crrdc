@@ -16,27 +16,39 @@ export default function OAuthFinishPage() {
 
     const finalizeOAuth = async () => {
       const params = new URLSearchParams(window.location.search);
-      const code = params.get("code");
       const nextParam = params.get("next") || "/dashboard";
       const safeNextPath = nextParam.startsWith("/") ? nextParam : "/dashboard";
+      const oauthError = params.get("error_description") || params.get("error");
 
-      if (!code) {
-        router.replace("/login?error=oauth");
+      if (oauthError) {
+        router.replace(`/login?error=oauth&message=${encodeURIComponent(oauthError)}`);
         return;
       }
 
-      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-      if (exchangeError) {
-        router.replace(`/login?error=oauth&message=${encodeURIComponent(exchangeError.message || "Google sign-in failed.")}`);
-        return;
-      }
+      let user = null;
+      let sessionErrorMessage = "";
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const {
+          data: { user: currentUser },
+          error,
+        } = await supabase.auth.getUser();
+
+        if (currentUser?.email) {
+          user = currentUser;
+          break;
+        }
+
+        if (error?.message) {
+          sessionErrorMessage = error.message;
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+      }
 
       if (!user?.email) {
-        router.replace("/login?error=oauth");
+        const fallbackMessage = sessionErrorMessage || "Google sign-in failed.";
+        router.replace(`/login?error=oauth&message=${encodeURIComponent(fallbackMessage)}`);
         return;
       }
 
