@@ -10,7 +10,7 @@ type DeletePayload = {
 };
 
 export async function POST(request: Request) {
-  const guard = await requireModuleAccess("/user-approvals");
+  const guard = await requireModuleAccess("/faculties-staff");
   if (!guard.ok) {
     return guard.response;
   }

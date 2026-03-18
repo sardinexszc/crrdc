@@ -190,6 +190,7 @@ export default function FacultiesStaffPage() {
     const [pendingEmployeeTypeSelections, setPendingEmployeeTypeSelections] = useState<Record<string, "faculty" | "staff">>({});
     const [pendingDivisionSelections, setPendingDivisionSelections] = useState<Record<string, string>>({});
     const [approvalWorkingId, setApprovalWorkingId] = useState<string | null>(null);
+    const [deletePendingWorkingId, setDeletePendingWorkingId] = useState<string | null>(null);
     const [repairingPendingUsers, setRepairingPendingUsers] = useState(false);
     const [pendingApprovalBanner, setPendingApprovalBanner] = useState<PendingApprovalBanner | null>(null);
     const { toasts, showToast, removeToast } = useToast();
@@ -1711,6 +1712,32 @@ export default function FacultiesStaffPage() {
         }
     };
 
+    const deletePendingPortalUser = async (user: PendingPortalUser) => {
+        const confirmed = window.confirm(`Delete pending account for ${user.full_name} (${user.email})?`);
+        if (!confirmed) return;
+
+        setDeletePendingWorkingId(user.id);
+        try {
+            const response = await fetch("/api/users/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: user.id }),
+            });
+
+            const result = await response.json();
+            if (!response.ok || !result?.ok) {
+                throw new Error(result?.error || "Delete failed.");
+            }
+
+            showToast(`${user.full_name} has been deleted from pending access requests.`, "success");
+            await fetchPendingUsers();
+        } catch (error: any) {
+            showToast(error?.message || "Failed to delete pending user.", "error");
+        } finally {
+            setDeletePendingWorkingId(null);
+        }
+    };
+
     if (loading || roleLoading) {
         return (
             <div className="flex h-screen items-center justify-center bg-gray-50">
@@ -2141,13 +2168,22 @@ export default function FacultiesStaffPage() {
                                                     {(!pendingDivisionSelections[user.id] && !user.division) && (
                                                         <p className="text-xs text-amber-700 mb-2">Select division before approval.</p>
                                                     )}
-                                                    <button
-                                                        onClick={() => approvePendingPortalUser(user)}
-                                                        disabled={approvalWorkingId === user.id || !(pendingDivisionSelections[user.id] || user.division)}
-                                                        className="bg-[#1e6508] text-white px-3 py-2 rounded-lg hover:bg-[#154a06] disabled:opacity-60"
-                                                    >
-                                                        {approvalWorkingId === user.id ? "Approving..." : "Approve and Notify"}
-                                                    </button>
+                                                    <div className="flex items-center gap-2">
+                                                        <button
+                                                            onClick={() => approvePendingPortalUser(user)}
+                                                            disabled={approvalWorkingId === user.id || deletePendingWorkingId === user.id || !(pendingDivisionSelections[user.id] || user.division)}
+                                                            className="bg-[#1e6508] text-white px-3 py-2 rounded-lg hover:bg-[#154a06] disabled:opacity-60"
+                                                        >
+                                                            {approvalWorkingId === user.id ? "Approving..." : "Approve and Notify"}
+                                                        </button>
+                                                        <button
+                                                            onClick={() => deletePendingPortalUser(user)}
+                                                            disabled={approvalWorkingId === user.id || deletePendingWorkingId === user.id}
+                                                            className="bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 disabled:opacity-60"
+                                                        >
+                                                            {deletePendingWorkingId === user.id ? "Deleting..." : "Delete"}
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
