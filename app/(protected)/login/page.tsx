@@ -80,7 +80,7 @@ function LoginPage() {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${oauthBaseUrl}/auth/callback?next=/dashboard`,
+          redirectTo: `${oauthBaseUrl}/auth/finish?next=/dashboard`,
           queryParams: {
             hd: "clsu.edu.ph",
             prompt: "select_account",
