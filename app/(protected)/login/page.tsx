@@ -54,7 +54,8 @@ function LoginPage() {
     }
 
     if (oauthError === "oauth") {
-      setError("Google sign-in failed. Please try again.");
+      const rawMessage = searchParams.get("message");
+      setError(rawMessage ? decodeURIComponent(rawMessage) : "Google sign-in failed. Please try again.");
       return;
     }
 
