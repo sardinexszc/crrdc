@@ -5,6 +5,21 @@ import { isSuperUser } from "@/utils/auth/rbac";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+function resolveCanonicalAppUrl(request: NextRequest) {
+  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)) {
+    return configuredAppUrl.replace(/\/$/, "");
+  }
+
+  // In Vercel previews, this ensures auth links still return to the production domain.
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (productionHost) {
+    return `https://${productionHost.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
+  }
+
+  return request.nextUrl.origin;
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Verify super-admin access
@@ -139,15 +154,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Send magic link via Supabase
-    const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-    const appUrl = configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
-      ? configuredAppUrl.replace(/\/$/, "")
-      : `https://${request.headers.get("host")}`;
+    const appUrl = resolveCanonicalAppUrl(request);
 
     const { error: magicLinkError } = await supabaseAdmin.auth.signInWithOtp({
       email: normalizedEmail,
       options: {
-        emailRedirectTo: `${appUrl}/auth/callback`,
+        emailRedirectTo: `${appUrl}/auth/finish?next=/dashboard`,
       },
     });
 
