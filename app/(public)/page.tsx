@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 import Header from "./components/common/header";
 import Footer from "./components/common/footer";
@@ -23,6 +24,7 @@ interface ContentData {
 }
 
 export default function HomePage() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [contentData, setContentData] = useState<ContentData>({
     hero: null,
@@ -35,8 +37,18 @@ export default function HomePage() {
   });
 
   useEffect(() => {
+    const currentSearch = typeof window !== "undefined" ? window.location.search : "";
+    const params = new URLSearchParams(currentSearch);
+
+    if (params.get("code")) {
+      const query = params.toString();
+      const separator = query ? "?" : "";
+      router.replace(`/auth/callback${separator}${query}`);
+      return;
+    }
+
     fetchAllContent();
-  }, []);
+  }, [router]);
 
   const fetchAllContent = async () => {
     try {
