@@ -11,11 +11,25 @@ type DeletePayload = {
 
 export async function POST(request: Request) {
   const guard = await requireModuleAccess("/faculties-staff");
-  if (!guard.ok) {
+  if (!guard.ok || !guard.user) {
     return guard.response;
   }
 
   try {
+    const { data: actorProfile, error: actorProfileError } = await supabaseAdmin
+      .from("users")
+      .select("role")
+      .eq("id", guard.user.id)
+      .maybeSingle();
+
+    if (actorProfileError) {
+      throw actorProfileError;
+    }
+
+    if (!isSuperUser(guard.user.email, actorProfile?.role)) {
+      return NextResponse.json({ ok: false, error: "Only the super admin can delete users." }, { status: 403 });
+    }
+
     const payload = (await request.json()) as DeletePayload;
     const userId = String(payload?.userId || "").trim();
 
@@ -33,21 +47,40 @@ export async function POST(request: Request) {
       throw targetError;
     }
 
-    if (!targetUser) {
-      return NextResponse.json({ ok: false, error: "User not found." }, { status: 404 });
+    const { data: authLookup, error: authLookupError } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const targetAuthUser = authLookup?.user || null;
+    const authLookupNotFound = authLookupError && /not found|user not found/i.test(String(authLookupError.message || ""));
+    if (authLookupError && !authLookupNotFound) {
+      throw authLookupError;
     }
 
-    if (isSuperUser(targetUser.email, targetUser.role)) {
+    if (!targetUser && !targetAuthUser) {
+      return NextResponse.json({ ok: false, error: "User not found in auth or profile table." }, { status: 404 });
+    }
+
+    const targetEmail = String(targetUser?.email || targetAuthUser?.email || "").trim().toLowerCase();
+    const targetRole = targetUser?.role || null;
+
+    if (isSuperUser(targetEmail, targetRole)) {
       return NextResponse.json({ ok: false, error: "Super account cannot be deleted." }, { status: 403 });
     }
 
-    if (guard.user && targetUser.id === guard.user.id) {
+    if (userId === guard.user.id) {
       return NextResponse.json({ ok: false, error: "You cannot delete your own account." }, { status: 403 });
     }
 
-    const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (deleteAuthError) {
-      throw deleteAuthError;
+    let deletedAuthUser = false;
+    let deletedProfileRow = false;
+
+    if (targetAuthUser) {
+      const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(userId);
+      const deleteAuthNotFound = deleteAuthError && /not found|user not found/i.test(String(deleteAuthError.message || ""));
+      if (deleteAuthError && !deleteAuthNotFound) {
+        throw deleteAuthError;
+      }
+      if (!deleteAuthError) {
+        deletedAuthUser = true;
+      }
     }
 
     const { error: deleteProfileError } = await supabaseAdmin
@@ -59,7 +92,13 @@ export async function POST(request: Request) {
       throw deleteProfileError;
     }
 
-    return NextResponse.json({ ok: true });
+    deletedProfileRow = Boolean(targetUser);
+
+    return NextResponse.json({
+      ok: true,
+      deletedAuthUser,
+      deletedProfileRow,
+    });
   } catch (error: any) {
     return NextResponse.json(
       { ok: false, error: error?.message || "Failed to delete user." },
