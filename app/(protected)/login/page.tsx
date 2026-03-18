@@ -65,11 +65,16 @@ function LoginPage() {
     setError("");
     setIsLoading(true);
 
+    const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    const oauthBaseUrl = configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
+      ? configuredAppUrl.replace(/\/$/, "")
+      : window.location.origin;
+
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          redirectTo: `${oauthBaseUrl}/auth/callback?next=/dashboard`,
           queryParams: {
             hd: "clsu.edu.ph",
             prompt: "select_account",
