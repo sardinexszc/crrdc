@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, Eye, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
@@ -31,13 +31,32 @@ export default function OrdersPage() {
 
   const statuses = ["all", "pending", "processing", "shipped", "completed", "cancelled"];
 
+  const filterOrders = useCallback(() => {
+    let filtered = orders;
+
+    if (selectedStatus !== "all") {
+      filtered = filtered.filter((o) => o.status === selectedStatus);
+    }
+
+    if (searchTerm) {
+      filtered = filtered.filter(
+        (o) =>
+          o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          o.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          o.customer_email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    setFilteredOrders(filtered);
+  }, [orders, searchTerm, selectedStatus]);
+
   useEffect(() => {
     fetchOrders();
   }, []);
 
   useEffect(() => {
     filterOrders();
-  }, [searchTerm, selectedStatus, orders]);
+  }, [filterOrders]);
 
   // Reset to first page when filters change
   useEffect(() => {
@@ -58,25 +77,6 @@ export default function OrdersPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const filterOrders = () => {
-    let filtered = orders;
-
-    if (selectedStatus !== "all") {
-      filtered = filtered.filter((o) => o.status === selectedStatus);
-    }
-
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (o) =>
-          o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          o.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          o.customer_email.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    setFilteredOrders(filtered);
   };
 
   // Get paginated orders

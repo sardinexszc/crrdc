@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Edit2, Save } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Save, History, RotateCcw } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
@@ -10,11 +10,108 @@ import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 
 type Section = "hero" | "about" | "activities" | "contact" | "mission" | "cta" | "impact";
+type EditorialStatus = "draft" | "in_review" | "approved" | "published";
+
+const DEFAULT_EDITORIAL_STATUSES: Record<Section, EditorialStatus> = {
+  hero: "draft",
+  about: "draft",
+  activities: "draft",
+  contact: "draft",
+  mission: "draft",
+  cta: "draft",
+  impact: "draft",
+};
+
+const DEFAULT_EDITORIAL_NOTES: Record<Section, string> = {
+  hero: "",
+  about: "",
+  activities: "",
+  contact: "",
+  mission: "",
+  cta: "",
+  impact: "",
+};
+
+const EDITORIAL_STATUS_LABELS: Record<EditorialStatus, string> = {
+  draft: "Draft",
+  in_review: "In Review",
+  approved: "Approved",
+  published: "Published",
+};
 
 export default function ContentManagementPage() {
   const [activeSection, setActiveSection] = useState<Section>("hero");
   const [loading, setLoading] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
+  const [editorialStatuses, setEditorialStatuses] = useState<Record<Section, EditorialStatus>>(DEFAULT_EDITORIAL_STATUSES);
+  const [editorialNotes, setEditorialNotes] = useState<Record<Section, string>>(DEFAULT_EDITORIAL_NOTES);
+
+  // Version history
+  const [versionPanelOpen, setVersionPanelOpen] = useState(false);
+  const [versions, setVersions] = useState<any[]>([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [saveVersionLoading, setSaveVersionLoading] = useState(false);
+  const [rollbackLoadingId, setRollbackLoadingId] = useState<string | null>(null);
+  const [versionsError, setVersionsError] = useState<string | null>(null);
+
+  const fetchVersions = useCallback(async (section: Section) => {
+    setVersionsLoading(true);
+    setVersionsError(null);
+    try {
+      const res = await fetch(`/api/content/${section}/versions`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Failed to load versions");
+      setVersions(json.versions || []);
+    } catch (error: any) {
+      setVersions([]);
+      setVersionsError(error?.message || "Failed to load versions");
+    } finally { setVersionsLoading(false); }
+  }, []);
+
+  const handleSaveVersion = async () => {
+    const snapshot: Record<string, any> = {
+      hero: heroData,
+      about: aboutData,
+      mission: missionData,
+      impact: impactData,
+      activities: activitiesData,
+      cta: ctaData,
+      contact: contactData,
+    };
+    setSaveVersionLoading(true);
+    try {
+      const res = await fetch(`/api/content/${activeSection}/versions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ snapshot: snapshot[activeSection] }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Failed to save version");
+      showToast("Version snapshot saved", "success");
+      if (versionPanelOpen) fetchVersions(activeSection);
+    } catch { showToast("Failed to save version", "error"); }
+    finally { setSaveVersionLoading(false); }
+  };
+
+  const handleRollback = async (versionId: string) => {
+    if (!confirm("Rollback to this version? Current content will be overwritten.")) return;
+    setRollbackLoadingId(versionId);
+    try {
+      const res = await fetch(`/api/content/${activeSection}/rollback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ versionId }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        showToast("Rolled back successfully — reload to see changes", "success");
+        setVersionPanelOpen(false);
+      } else {
+        showToast(json.error || "Rollback failed", "error");
+      }
+    } catch { showToast("Rollback request failed", "error"); }
+    finally { setRollbackLoadingId(null); }
+  };
 
   const [heroData, setHeroData] = useState({
     main_heading: "",
@@ -114,28 +211,7 @@ export default function ContentManagementPage() {
     map_embed_url: "",
   });
 
-  useEffect(() => {
-    // Test database connection
-    const testConnection = async () => {
-      try {
-        const { data, error } = await supabase.from("hero_section").select("count").limit(1);
-        if (error) {
-          console.error("Database connection test failed:", error);
-          showToast(`Database connection error: ${error.message}`, "error");
-        } else {
-          console.log("Database connection successful");
-        }
-      } catch (err) {
-        console.error("Database connection test error:", err);
-        showToast("Failed to connect to database", "error");
-      }
-    };
-
-    testConnection();
-    fetchSectionData();
-  }, [activeSection]);
-
-  const fetchSectionData = async () => {
+  const fetchSectionData = useCallback(async () => {
     try {
       setLoading(true);
       console.log("Fetching data for section:", activeSection);
@@ -262,7 +338,15 @@ export default function ContentManagementPage() {
 
           if (activitiesList && activitiesList.length > 0) {
             setActivitiesData({
-              activities: activitiesList.map(activity => ({
+              activities: activitiesList.map((activity: {
+                id?: number;
+                category_tag?: string | null;
+                card_title?: string | null;
+                description?: string | null;
+                image_url?: string | null;
+                learn_more_link?: string | null;
+                display_order?: number | null;
+              }) => ({
                 id: activity.id,
                 category_tag: activity.category_tag || "",
                 card_title: activity.card_title || "",
@@ -323,14 +407,119 @@ export default function ContentManagementPage() {
           }
           break;
       }
+
+      const { data: editorialData, error: editorialError } = await supabase
+        .from("content_editorial_status")
+        .select("status, notes")
+        .eq("section_key", activeSection)
+        .maybeSingle();
+
+      if (editorialError) {
+        const isMissingTable = editorialError.code === "42P01";
+        if (!isMissingTable) {
+          console.error("Error fetching editorial status:", editorialError);
+        }
+      } else if (editorialData?.status) {
+        const status = editorialData.status as EditorialStatus;
+        if (status in EDITORIAL_STATUS_LABELS) {
+          setEditorialStatuses((prev) => ({ ...prev, [activeSection]: status }));
+          setEditorialNotes((prev) => ({ ...prev, [activeSection]: editorialData.notes || "" }));
+        }
+      }
     } catch (error) {
       console.error("Error fetching section data:", error);
     } finally {
       setLoading(false);
     }
+  }, [activeSection]);
+
+  useEffect(() => {
+    // Test database connection
+    const testConnection = async () => {
+      try {
+        const { error } = await supabase.from("hero_section").select("count").limit(1);
+        if (error) {
+          console.error("Database connection test failed:", error);
+          showToast(`Database connection error: ${error.message}`, "error");
+        } else {
+          console.log("Database connection successful");
+        }
+      } catch (err) {
+        console.error("Database connection test error:", err);
+        showToast("Failed to connect to database", "error");
+      }
+    };
+
+    testConnection();
+    fetchSectionData();
+  }, [activeSection, fetchSectionData, showToast]);
+
+  useEffect(() => {
+    if (versionPanelOpen) {
+      fetchVersions(activeSection);
+    }
+  }, [activeSection, versionPanelOpen, fetchVersions]);
+
+  const isValidLink = (value: string) => {
+    if (!value || !value.trim()) return true;
+    return /^(\/|#|https?:\/\/)/.test(value.trim());
+  };
+
+  const validateActiveSection = () => {
+    switch (activeSection) {
+      case "hero":
+        if (!heroData.main_heading.trim()) return "Hero main heading is required.";
+        if (!heroData.subtitle.trim()) return "Hero subtitle is required.";
+        if (!isValidLink(heroData.primary_button_link) || !isValidLink(heroData.secondary_button_link)) {
+          return "Hero button links must start with /, #, or http(s)://.";
+        }
+        return null;
+      case "about":
+        if (!aboutData.section_title.trim()) return "About section title is required.";
+        if (!aboutData.first_paragraph.trim()) return "About first paragraph is required.";
+        return null;
+      case "mission":
+        if (!missionData.section_title.trim()) return "Mission section title is required.";
+        if (!missionData.mission_statement.trim()) return "Mission statement is required.";
+        if (!missionData.vision_statement.trim()) return "Vision statement is required.";
+        return null;
+      case "impact":
+        if (!impactData.section_title.trim()) return "Impact section title is required.";
+        if (!impactData.section_description.trim()) return "Impact section description is required.";
+        if (!isValidLink(impactData.stats_section.button_link)) {
+          return "Impact button link must start with /, #, or http(s)://.";
+        }
+        return null;
+      case "activities": {
+        const validActivities = activitiesData.activities.filter((activity) => activity.card_title.trim() && activity.description.trim());
+        if (validActivities.length === 0) return "Add at least one activity with title and description.";
+        const hasInvalidLink = validActivities.some((activity) => !isValidLink(activity.learn_more_link));
+        if (hasInvalidLink) return "Activities links must start with /, #, or http(s)://.";
+        return null;
+      }
+      case "cta":
+        if (!ctaData.main_heading.trim()) return "CTA heading is required.";
+        if (!ctaData.description.trim()) return "CTA description is required.";
+        if (!isValidLink(ctaData.button1_link) || !isValidLink(ctaData.button2_link) || !isValidLink(ctaData.button3_link)) {
+          return "CTA button links must start with /, #, or http(s)://.";
+        }
+        return null;
+      case "contact":
+        if (!contactData.section_title.trim()) return "Contact section title is required.";
+        if (!contactData.email_address.trim()) return "Contact email is required.";
+        return null;
+      default:
+        return null;
+    }
   };
 
   const handleSave = async () => {
+    const validationError = validateActiveSection();
+    if (validationError) {
+      showToast(validationError, "error");
+      return;
+    }
+
     setLoading(true);
     try {
       console.log("Saving section:", activeSection);
@@ -515,6 +704,22 @@ export default function ContentManagementPage() {
           break;
       }
 
+      const { error: editorialSaveError } = await supabase
+        .from("content_editorial_status")
+        .upsert(
+          {
+            section_key: activeSection,
+            status: editorialStatuses[activeSection],
+            notes: editorialNotes[activeSection] || null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "section_key" }
+        );
+
+      if (editorialSaveError && editorialSaveError.code !== "42P01") {
+        throw editorialSaveError;
+      }
+
       showToast("Content updated successfully!", "success");
     } catch (error: any) {
       console.error("Error saving content:", error);
@@ -626,14 +831,70 @@ export default function ContentManagementPage() {
                           {activeSection === "contact" && "Manage contact information and form settings"}
                         </p>
                       </div>
-                      <button
-                        onClick={handleSave}
-                        disabled={loading}
-                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Save className="w-5 h-5" />
-                        {loading ? "Saving..." : "Save Changes"}
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <div className="hidden md:flex items-center gap-2">
+                          <select
+                            value={editorialStatuses[activeSection]}
+                            onChange={(e) =>
+                              setEditorialStatuses((prev) => ({
+                                ...prev,
+                                [activeSection]: e.target.value as EditorialStatus,
+                              }))
+                            }
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                          >
+                            {(Object.keys(EDITORIAL_STATUS_LABELS) as EditorialStatus[]).map((status) => (
+                              <option key={status} value={status}>
+                                {EDITORIAL_STATUS_LABELS[status]}
+                              </option>
+                            ))}
+                          </select>
+
+                          <input
+                            type="text"
+                            value={editorialNotes[activeSection] || ""}
+                            onChange={(e) =>
+                              setEditorialNotes((prev) => ({
+                                ...prev,
+                                [activeSection]: e.target.value,
+                              }))
+                            }
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                            placeholder="Editorial note (optional)"
+                          />
+                        </div>
+
+                        <button
+                          onClick={handleSave}
+                          disabled={loading}
+                          className="h-10 flex items-center gap-2 px-4 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white text-sm font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Save className="w-5 h-5" />
+                          {loading ? "Saving..." : "Save Changes"}
+                        </button>
+
+                        <button
+                          onClick={handleSaveVersion}
+                          disabled={loading || saveVersionLoading}
+                          title="Save a snapshot of the current section content"
+                          className="h-10 flex items-center gap-2 px-3 border border-[#1e6508] text-[#1e6508] text-sm font-semibold rounded-lg hover:bg-green-50 transition-all disabled:opacity-50"
+                        >
+                          <History className={`w-4 h-4 ${saveVersionLoading ? "animate-spin" : ""}`} />
+                          {saveVersionLoading ? "Saving..." : "Save Version"}
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            const next = !versionPanelOpen;
+                            setVersionPanelOpen(next);
+                            if (next) fetchVersions(activeSection);
+                          }}
+                          className="h-10 flex items-center gap-2 px-3 border border-gray-300 text-gray-600 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-all"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                          History
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -2637,6 +2898,57 @@ export default function ContentManagementPage() {
 
         <Footer />
       </div>
+
+      {/* Version History Panel */}
+      {versionPanelOpen && (
+        <div className="fixed inset-y-0 right-0 z-40 flex">
+          <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setVersionPanelOpen(false)} />
+          <div className="relative ml-auto w-[400px] bg-white shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50">
+              <div className="flex items-center gap-2">
+                <History className="w-5 h-5 text-[#1e6508]" />
+                <h3 className="font-semibold text-gray-900 text-sm">Version History - {activeSection}</h3>
+              </div>
+              <button onClick={() => setVersionPanelOpen(false)} className="text-gray-400 hover:text-gray-600">x</button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              {versionsLoading && (
+                <p className="text-sm text-gray-400">Loading versions...</p>
+              )}
+              {!versionsLoading && versionsError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                  <p className="text-xs text-red-700">{versionsError}</p>
+                </div>
+              )}
+              {!versionsLoading && !versionsError && versions.length === 0 && (
+                <div className="p-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
+                  <p className="text-sm text-gray-500 italic">No saved versions yet.</p>
+                  <p className="text-xs text-gray-400 mt-1">Click Save Version to create your first snapshot.</p>
+                </div>
+              )}
+              <div className="space-y-3">
+                {versions.map((v) => (
+                  <div key={v.id} className="p-3 border border-gray-200 rounded-lg bg-gray-50">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-gray-700">{new Date(v.created_at).toLocaleString()}</span>
+                      <button
+                        onClick={() => handleRollback(v.id)}
+                        disabled={rollbackLoadingId === v.id}
+                        className="flex items-center gap-1 px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-white text-xs rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <RotateCcw className={`w-3 h-3 ${rollbackLoadingId === v.id ? "animate-spin" : ""}`} />
+                        {rollbackLoadingId === v.id ? "Rolling back..." : "Rollback"}
+                      </button>
+                    </div>
+                    {v.saved_by_email && <p className="text-xs text-gray-400">by {v.saved_by_email}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Container */}
       <ToastContainer toasts={toasts} onClose={removeToast} />

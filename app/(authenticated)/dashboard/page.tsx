@@ -1,218 +1,341 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Package, ShoppingCart, DollarSign, Users, TrendingUp, TrendingDown, ArrowUpRight } from "lucide-react";
+import { FileText, FolderOpen, Users, AlertTriangle } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
+import { canAccessRoute, getRoleDisplayName } from "@/utils/auth/rbac";
+import { useUserRole } from "@/utils/hooks/use-user-role";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
 
-interface Stats {
-  totalProducts: number;
-  totalOrders: number;
-  totalRevenue: number;
-  totalStaff: number;
+interface DocumentStats {
+  totalDocuments: number;
+  isoDocuments: number;
+  procurementIn: number;
+  procurementOut: number;
+  pendingDocuments: number;
+  approvedDocuments: number;
+  archivedDocuments: number;
 }
 
-interface PreviousStats {
-  totalProducts: number;
-  totalOrders: number;
-  totalRevenue: number;
-  totalStaff: number;
+interface ProjectStats {
+  totalProjects: number;
+  completedProjects: number;
+  inWritingProjects: number;
+  submittedProjects: number;
+  deferredProjects: number;
+  cancelledProjects: number;
+  internallyFunded: number;
+  externallyFunded: number;
+  ipSubmitted: number;
+  ipOnReview: number;
+  ipGranted: number;
+  patentsCount: number;
+  umCount: number;
+  trademarkCount: number;
+  copyrightCount: number;
+  industrialDesignCount: number;
 }
 
-interface RecentOrder {
-  id: string;
-  order_number: string;
-  customer_name: string;
-  total_amount: number;
-  status: string;
-  created_at: string;
+interface FacultyStats {
+  totalEmployees: number;
+  activeEmployees: number;
+  onStudyLeave: number;
 }
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [stats, setStats] = useState<Stats>({
-    totalProducts: 0,
-    totalOrders: 0,
-    totalRevenue: 0,
-    totalStaff: 0,
+  const { role, email, isLoading: accessLoading } = useUserRole();
+  const [activeModule, setActiveModule] = useState<"documents" | "staff" | "projects">("documents");
+  const [documentStats, setDocumentStats] = useState<DocumentStats>({
+    totalDocuments: 0,
+    isoDocuments: 0,
+    procurementIn: 0,
+    procurementOut: 0,
+    pendingDocuments: 0,
+    approvedDocuments: 0,
+    archivedDocuments: 0,
   });
-  const [previousStats, setPreviousStats] = useState<PreviousStats>({
-    totalProducts: 0,
-    totalOrders: 0,
-    totalRevenue: 0,
-    totalStaff: 0,
+
+  const [projectStats, setProjectStats] = useState<ProjectStats>({
+    totalProjects: 0,
+    completedProjects: 0,
+    inWritingProjects: 0,
+    submittedProjects: 0,
+    deferredProjects: 0,
+    cancelledProjects: 0,
+    internallyFunded: 0,
+    externallyFunded: 0,
+    ipSubmitted: 0,
+    ipOnReview: 0,
+    ipGranted: 0,
+    patentsCount: 0,
+    umCount: 0,
+    trademarkCount: 0,
+    copyrightCount: 0,
+    industrialDesignCount: 0,
   });
-  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
+
+  const [facultyStats, setFacultyStats] = useState<FacultyStats>({
+    totalEmployees: 0,
+    activeEmployees: 0,
+    onStudyLeave: 0,
+  });
+
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    checkAuth();
-    fetchDashboardData();
-  }, []);
+  // Date-range KPI state
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [kpiLoading, setKpiLoading] = useState(false);
+  const [kpiData, setKpiData] = useState<any | null>(null);
 
-  const checkAuth = async () => {
+  const fetchKPIs = async () => {
+    if (!dateFrom || !dateTo) return;
+    setKpiLoading(true);
+    try {
+      const res = await fetch(`/api/dashboard/kpis?from=${dateFrom}&to=${dateTo}`);
+      const json = await res.json();
+      if (json.ok) setKpiData(json.kpis);
+    } catch {
+      // silently ignore
+    } finally {
+      setKpiLoading(false);
+    }
+  };
+
+  const checkAuth = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       router.push("/login");
     }
-  };
+  }, [router]);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
-      // Current period data (last 30 days)
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      // Fetch documents
+      const { data: documents } = await supabase
+        .from("documents")
+        .select("category, status, document_type");
 
-      // Previous period data (30-60 days ago)
-      const sixtyDaysAgo = new Date();
-      sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+      if (documents) {
+        const documentsList = documents as Array<{
+          category?: string | null;
+          status?: string | null;
+          document_type?: string | null;
+        }>;
+        const isoCount = documentsList.filter(d => d.category === "ISO Documents").length;
+        const procurementDocuments = documentsList.filter(d => d.category === "Procurement");
+        const procurementInCount = procurementDocuments.filter(d => d.document_type?.includes("in")).length || 0;
+        const procurementOutCount = procurementDocuments.filter(d => d.document_type?.includes("out")).length || procurementDocuments.length;
+        const pendingCount = documentsList.filter(d => d.status === "pending").length;
+        const approvedCount = documentsList.filter(d => d.status === "approved").length;
+        const archivedCount = documentsList.filter(d => d.status === "archived").length;
 
-      // Fetch current products count
-      const { count: productsCount } = await supabase
-        .from("products")
-        .select("*", { count: "exact", head: true });
+        setDocumentStats({
+          totalDocuments: documentsList.length,
+          isoDocuments: isoCount,
+          procurementIn: procurementInCount,
+          procurementOut: procurementOutCount,
+          pendingDocuments: pendingCount,
+          approvedDocuments: approvedCount,
+          archivedDocuments: archivedCount,
+        });
+      }
 
-      // Fetch current orders count and revenue (last 30 days)
-      const { data: orders, count: ordersCount } = await supabase
-        .from("orders")
-        .select("total_amount, created_at, status", { count: "exact" })
-        .gte("created_at", thirtyDaysAgo.toISOString());
+      // Fetch projects
+      const { data: projects } = await supabase
+        .from("projects")
+        .select("project_status, agency_status, ip_status, ip_category");
 
-      // Calculate revenue only from completed orders
-      const completedOrders = orders?.filter(order => order.status === "completed") || [];
-      const totalRevenue = completedOrders.reduce((sum, order) => sum + Number(order.total_amount), 0);
+      if (projects) {
+        const projectsList = projects as Array<{
+          project_status?: string | null;
+          agency_status?: string | null;
+          ip_status?: string | null;
+          ip_category?: string | null;
+        }>;
+        const completedCount = projectsList.filter(p => p.project_status === "completed").length;
+        const inWritingCount = projectsList.filter(p => p.project_status === "proposal in writing").length;
+        const submittedCount = projectsList.filter(p => p.project_status === "submitted").length;
+        const deferredCount = projectsList.filter(p => p.project_status === "deferred").length;
+        const cancelledCount = projectsList.filter(p => p.project_status === "canceled").length;
+        const internalCount = projectsList.filter(p => p.agency_status === "internally").length;
+        const externalCount = projectsList.filter(p => p.agency_status === "externally").length;
+        const ipSubmittedCount = projectsList.filter(p => p.ip_status === "submitted application").length;
+        const ipOnReviewCount = projectsList.filter(p => p.ip_status === "on review").length;
+        const ipGrantedCount = projectsList.filter(p => p.ip_status === "granted").length;
+        const patentsCount = projectsList.filter(p => p.ip_category === "patent").length;
+        const umCount = projectsList.filter(p => p.ip_category === "UM").length;
+        const trademarkCount = projectsList.filter(p => p.ip_category === "trademark").length;
+        const copyrightCount = projectsList.filter(p => p.ip_category === "copyright").length;
+        const industrialCount = projectsList.filter(p => p.ip_category === "Industrial Design").length;
 
-      // Fetch current staff count
-      const { count: staffCount } = await supabase
-        .from("team_members")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "active");
+        setProjectStats({
+          totalProjects: projectsList.length,
+          completedProjects: completedCount,
+          inWritingProjects: inWritingCount,
+          submittedProjects: submittedCount,
+          deferredProjects: deferredCount,
+          cancelledProjects: cancelledCount,
+          internallyFunded: internalCount,
+          externallyFunded: externalCount,
+          ipSubmitted: ipSubmittedCount,
+          ipOnReview: ipOnReviewCount,
+          ipGranted: ipGrantedCount,
+          patentsCount,
+          umCount,
+          trademarkCount,
+          copyrightCount,
+          industrialDesignCount: industrialCount,
+        });
+      }
 
-      // Fetch previous period orders for comparison (30-60 days ago)
-      const { data: previousOrders, count: previousOrdersCount } = await supabase
-        .from("orders")
-        .select("total_amount, status", { count: "exact" })
-        .gte("created_at", sixtyDaysAgo.toISOString())
-        .lt("created_at", thirtyDaysAgo.toISOString());
+      // Fetch faculty/staff
+      const { data: academicEmployees } = await supabase
+        .from("academic_employees")
+        .select("is_active");
 
-      // Calculate previous revenue only from completed orders
-      const previousCompletedOrders = previousOrders?.filter(order => order.status === "completed") || [];
-      const previousRevenue = previousCompletedOrders.reduce((sum, order) => sum + Number(order.total_amount), 0);
+      const { data: nonAcademicEmployees } = await supabase
+        .from("non_academic_employees")
+        .select("is_active");
 
-      // Fetch previous period products count (assuming products are created over time)
-      const { count: previousProductsCount } = await supabase
-        .from("products")
-        .select("*", { count: "exact", head: true })
-        .lt("created_at", thirtyDaysAgo.toISOString());
+      const academicList = academicEmployees || [];
+      const nonAcademicList = nonAcademicEmployees || [];
+      const combined = [...academicList, ...nonAcademicList];
 
-      // Fetch previous period staff count
-      const { count: previousStaffCount } = await supabase
-        .from("team_members")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "active")
-        .lt("created_at", thirtyDaysAgo.toISOString());
+      const totalEmployees = combined.length;
+      const activeEmployees = combined.filter(m => m.is_active === true).length;
+      const onStudyLeave = combined.filter(m => m.is_active === false).length;
 
-      // Fetch recent orders (max 5)
-      const { data: recentOrdersData } = await supabase
-        .from("orders")
-        .select("id, order_number, customer_name, total_amount, status, created_at")
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      setStats({
-        totalProducts: productsCount || 0,
-        totalOrders: ordersCount || 0,
-        totalRevenue,
-        totalStaff: staffCount || 0,
+      setFacultyStats({
+        totalEmployees,
+        activeEmployees,
+        onStudyLeave,
       });
-
-      setPreviousStats({
-        totalProducts: previousProductsCount || 0,
-        totalOrders: previousOrdersCount || 0,
-        totalRevenue: previousRevenue,
-        totalStaff: previousStaffCount || 0,
-      });
-
-      setRecentOrders(recentOrdersData || []);
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  // Get recent orders (already limited to 5)
-  const getRecentOrders = () => {
-    return recentOrders.slice(0, 5);
-  };
-
-  // Calculate percentage change
-  const calculatePercentageChange = (current: number, previous: number): string => {
-    if (previous === 0) {
-      return current > 0 ? "+100%" : "0%";
-    }
-    const change = ((current - previous) / previous) * 100;
-    const sign = change >= 0 ? "+" : "";
-    return `${sign}${Math.round(change)}%`;
-  };
-
-  const statCards = [
-    {
-      title: "Total Products",
-      value: stats.totalProducts,
-      icon: Package,
-      color: "blue",
-      change: calculatePercentageChange(stats.totalProducts, previousStats.totalProducts),
-    },
-    {
-      title: "Total Orders",
-      value: stats.totalOrders,
-      icon: ShoppingCart,
-      color: "green",
-      change: calculatePercentageChange(stats.totalOrders, previousStats.totalOrders),
-    },
-    {
-      title: "Total Revenue",
-      value: `₱${stats.totalRevenue.toLocaleString()}`,
-      icon: DollarSign,
-      color: "yellow",
-      change: calculatePercentageChange(stats.totalRevenue, previousStats.totalRevenue),
-    },
-    {
-      title: "Team Members",
-      value: stats.totalStaff,
-      icon: Users,
-      color: "purple",
-      change: calculatePercentageChange(stats.totalStaff, previousStats.totalStaff),
-    },
-  ];
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "completed":
-        return "bg-green-100 text-green-700";
-      case "pending":
-        return "bg-yellow-100 text-yellow-700";
-      case "processing":
-        return "bg-blue-100 text-blue-700";
-      default:
-        return "bg-gray-100 text-gray-700";
-    }
-  };
+  useEffect(() => {
+    checkAuth();
+    fetchDashboardData();
+  }, [checkAuth, fetchDashboardData]);
 
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-500 border-t-transparent mx-auto mb-4"></div>
           <p className="text-gray-600 font-medium">Loading dashboard...</p>
         </div>
       </div>
     );
   }
+
+  const pendingActions =
+    documentStats.pendingDocuments +
+    projectStats.inWritingProjects +
+    projectStats.ipOnReview;
+
+  const moduleAccessMap = [
+    { label: "Web Content", route: "/content-management" },
+    { label: "Documents", route: "/document-management" },
+    { label: "Projects", route: "/project-management" },
+    { label: "People Management", route: "/faculties-staff" },
+    { label: "Services", route: "/services-management" },
+    { label: "Extension Activities", route: "/extension-activities-management" },
+  ];
+
+  const visibleModules = moduleAccessMap.filter((item) => canAccessRoute(role, item.route, email));
+  const hiddenModules = moduleAccessMap.filter((item) => !canAccessRoute(role, item.route, email));
+
+  const KpiCard = ({
+    title,
+    value,
+    icon: Icon,
+    trend,
+  }: {
+    title: string;
+    value: number;
+    icon: any;
+    trend?: string;
+  }) => (
+    <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold">{title}</p>
+          <p className="mt-2 text-3xl font-bold text-gray-900">{value}</p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-100 px-2 py-1 rounded-full">
+          <Icon className="w-4 h-4" />
+          <span>{trend || "Stable"}</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  const MiniBar = ({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) => {
+    const width = max > 0 ? Math.round((value / max) * 100) : 0;
+    return (
+      <div className="flex items-center gap-3">
+        <span className="w-24 text-xs text-gray-500">{label}</span>
+        <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+          <div className={`h-full ${tone}`} style={{ width: `${width}%` }} />
+        </div>
+        <span className="w-10 text-xs text-gray-600 text-right">{value}</span>
+      </div>
+    );
+  };
+
+  const Donut = ({
+    title,
+    segments,
+  }: {
+    title: string;
+    segments: Array<{ label: string; value: number; color: string }>;
+  }) => {
+    const total = segments.reduce((sum, item) => sum + item.value, 0) || 1;
+    const stops = segments.reduce<number[]>((acc, item, index) => {
+      const prev = acc[index - 1] || 0;
+      acc.push(prev + (item.value / total) * 100);
+      return acc;
+    }, []);
+
+    const gradient = segments
+      .map((segment, index) => {
+        const start = index === 0 ? 0 : stops[index - 1];
+        const end = stops[index];
+        return `${segment.color} ${start}% ${end}%`;
+      })
+      .join(", ");
+
+    return (
+      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+        <p className="text-sm font-semibold text-gray-800 mb-3">{title}</p>
+        <div className="flex items-center gap-4">
+          <div
+            className="w-16 h-16 rounded-full"
+            style={{ background: `conic-gradient(${gradient})` }}
+          />
+          <div className="space-y-1">
+            {segments.map((segment) => (
+              <div key={segment.label} className="flex items-center gap-2 text-xs text-gray-600">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: segment.color }} />
+                <span className="w-20">{segment.label}</span>
+                <span className="font-semibold text-gray-800">{segment.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -222,123 +345,321 @@ export default function DashboardPage() {
         <Header />
 
         <main className="flex-1 overflow-y-auto p-6">
-          {/* Welcome Section */}
-          <div className="mb-8 animate-fade-in">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-              Welcome back!
-            </h1>
-            <p className="text-gray-600">Here's what's happening with your store today.</p>
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard</h1>
+            <p className="text-gray-600">Quick insights and focused module views</p>
           </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {statCards.map((stat, index) => (
-              <div
-                key={stat.title}
-                className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-fade-in group"
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`p-3 rounded-lg bg-${stat.color}-100 group-hover:scale-110 transition-transform duration-200`}>
-                    <stat.icon className={`w-6 h-6 text-${stat.color}-600`} />
-                  </div>
-                  <span className={`flex items-center text-sm font-medium transition-colors duration-200 ${stat.change.startsWith('+') || stat.change === '0%'
-                    ? 'text-green-600 group-hover:text-green-700'
-                    : 'text-red-600 group-hover:text-red-700'
-                    }`}>
-                    {stat.change.startsWith('+') || stat.change === '0%' ? (
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                    ) : (
-                      <TrendingDown className="w-4 h-4 mr-1" />
-                    )}
-                    {stat.change}
+          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm mb-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 className="text-sm font-semibold text-gray-900">Current Effective Access</h2>
+              {!accessLoading && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500">Role</span>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      role === "administrative"
+                        ? "bg-blue-100 text-blue-800"
+                        : role === "information_communication"
+                        ? "bg-purple-100 text-purple-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {getRoleDisplayName(role)}
                   </span>
                 </div>
-                <p className="text-sm text-gray-600 mb-1 group-hover:text-gray-700 transition-colors duration-200">{stat.title}</p>
-                <p className="text-2xl font-bold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">{stat.value}</p>
+              )}
+            </div>
+
+            {accessLoading ? (
+              <p className="text-sm text-gray-500">Resolving your access profile...</p>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-green-700 font-semibold mb-2">Visible Modules</p>
+                  <div className="flex flex-wrap gap-2">
+                    {visibleModules.map((module) => (
+                      <span
+                        key={module.route}
+                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700 border border-green-200"
+                      >
+                        {module.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold mb-2">Hidden Modules</p>
+                  <div className="flex flex-wrap gap-2">
+                    {hiddenModules.map((module) => (
+                      <span
+                        key={module.route}
+                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-50 text-gray-600 border border-gray-200"
+                      >
+                        {module.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
-            ))}
+            )}
           </div>
 
-          {/* Recent Orders & Quick Actions */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Recent Orders */}
-            <div className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 animate-fade-in">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold text-gray-900">Recent Orders</h2>
+            {/* Date-range KPI filter */}
+            <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm mb-6">
+              <h2 className="text-sm font-semibold text-gray-900 mb-3">Date-Range KPI Overview</h2>
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">From</label>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    onChange={e => setDateFrom(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">To</label>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={e => setDateTo(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                  />
+                </div>
                 <button
-                  onClick={() => router.push("/orders")}
-                  className="text-sm text-[#1e6508] hover:text-[#2a8f0c] font-medium flex items-center gap-1 hover:scale-105 transition-all duration-200 group"
+                  onClick={fetchKPIs}
+                  disabled={!dateFrom || !dateTo || kpiLoading}
+                  className="px-5 py-2 bg-[#1e6508] text-white text-sm font-semibold rounded-lg hover:bg-[#154a06] transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  View All
-                  <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform duration-200" />
+                  {kpiLoading ? "Loading..." : "Load KPIs"}
                 </button>
-              </div>
-
-              <div className="space-y-4">
-                {recentOrders.length > 0 ? (
-                  getRecentOrders().map((order, index) => (
-                    <div
-                      key={order.id}
-                      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-all duration-200 hover:scale-[1.02] animate-fade-in"
-                      style={{ animationDelay: `${index * 50}ms` }}
-                    >
-                      <div>
-                        <p className="font-semibold text-gray-900">{order.order_number}</p>
-                        <p className="text-sm text-gray-600">{order.customer_name}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-gray-900">₱{Number(order.total_amount).toLocaleString()}</p>
-                        <span className={`text-xs px-2 py-1 rounded-full ${getStatusColor(order.status)}`}>
-                          {order.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-center text-gray-500 py-8">No orders yet</p>
+                {kpiData && (
+                  <button onClick={() => setKpiData(null)} className="text-xs text-gray-500 hover:text-gray-700 underline">
+                    Clear
+                  </button>
                 )}
               </div>
+
+              {kpiData && (
+                <div className="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {[
+                    { label: "Documents", value: kpiData.documents?.total ?? 0, sub: `${kpiData.documents?.pending ?? 0} pending` },
+                    { label: "Projects", value: kpiData.projects?.total ?? 0, sub: `${kpiData.projects?.completed ?? 0} completed` },
+                    { label: "Ext. Activities", value: kpiData.extensionActivities?.total ?? 0, sub: `${kpiData.extensionActivities?.published ?? 0} published` },
+                    { label: "Services", value: kpiData.services?.total ?? 0, sub: `${kpiData.services?.active ?? 0} active` },
+                    { label: "Staff", value: kpiData.staff?.total ?? 0, sub: `${kpiData.staff?.active ?? 0} active` },
+                    { label: "Backups", value: kpiData.backups?.total ?? 0, sub: `${kpiData.backups?.thisMonth ?? 0} this month` },
+                  ].map(card => (
+                    <div key={card.label} className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <p className="text-xs text-gray-500 font-medium">{card.label}</p>
+                      <p className="text-2xl font-bold text-gray-900">{card.value}</p>
+                      <p className="text-xs text-gray-400">{card.sub}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Quick Actions */}
-            <div className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 animate-fade-in">
-              <h2 className="text-lg font-bold text-gray-900 mb-6">Quick Actions</h2>
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  onClick={() => router.push("/products-management")}
-                  className="p-6 bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-xl transition-all duration-300 flex flex-col items-center gap-3 hover:scale-105 group"
-                >
-                  <Package className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
-                  <span className="font-semibold">Add Product</span>
-                </button>
+          <div className="grid grid-cols-1 xl:grid-cols-[2fr,1fr] gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <KpiCard title="Total Documents" value={documentStats.totalDocuments} icon={FileText} trend="Updated" />
+              <KpiCard title="Active Employees" value={facultyStats.activeEmployees} icon={Users} trend="Stable" />
+              <KpiCard title="Active Projects" value={projectStats.totalProjects} icon={FolderOpen} trend="Running" />
+              <KpiCard title="Pending Actions" value={pendingActions} icon={AlertTriangle} trend="Needs review" />
+            </div>
 
+            <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-semibold text-gray-900">Needs Attention</h2>
+                <span className="text-xs text-gray-500">Top priorities</span>
+              </div>
+              <div className="space-y-4">
                 <button
-                  onClick={() => router.push("/orders")}
-                  className="p-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg hover:shadow-xl transition-all duration-300 flex flex-col items-center gap-3 hover:scale-105 group"
+                  onClick={() => router.push("/document-management")}
+                  className="w-full text-left p-3 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50 transition"
                 >
-                  <ShoppingCart className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
-                  <span className="font-semibold">View Orders</span>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Pending documents</p>
+                      <p className="text-xs text-gray-500">Awaiting review</p>
+                    </div>
+                    <span className="text-sm font-bold text-green-700">{documentStats.pendingDocuments}</span>
+                  </div>
                 </button>
-
                 <button
-                  onClick={() => router.push("/faculties-staff")}
-                  className="p-6 bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-lg hover:shadow-xl transition-all duration-300 flex flex-col items-center gap-3 hover:scale-105 group"
+                  onClick={() => router.push("/project-management")}
+                  className="w-full text-left p-3 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50 transition"
                 >
-                  <Users className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
-                  <span className="font-semibold">Manage Staff</span>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Projects in writing</p>
+                      <p className="text-xs text-gray-500">Drafts awaiting submission</p>
+                    </div>
+                    <span className="text-sm font-bold text-green-700">{projectStats.inWritingProjects}</span>
+                  </div>
                 </button>
-
                 <button
-                  onClick={() => router.push("/content-management")}
-                  className="p-6 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-lg hover:shadow-xl transition-all duration-300 flex flex-col items-center gap-3 hover:scale-105 group"
+                  onClick={() => router.push("/project-management")}
+                  className="w-full text-left p-3 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50 transition"
                 >
-                  <TrendingUp className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
-                  <span className="font-semibold">Content</span>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">IP reviews</p>
+                      <p className="text-xs text-gray-500">On review status</p>
+                    </div>
+                    <span className="text-sm font-bold text-green-700">{projectStats.ipOnReview}</span>
+                  </div>
                 </button>
               </div>
             </div>
           </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-2 shadow-sm mb-6">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "documents", label: "Documents" },
+                { id: "staff", label: "Faculty & Staff" },
+                { id: "projects", label: "Projects" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveModule(tab.id as typeof activeModule)}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+                    activeModule === tab.id
+                      ? "bg-[#1e6508] text-white"
+                      : "text-gray-600 hover:bg-gray-100"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {activeModule === "documents" && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+              <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Document Overview</h3>
+                  <button
+                    onClick={() => router.push("/document-management")}
+                    className="text-sm text-[#1e6508] hover:text-[#154a06] font-semibold"
+                  >
+                    View details
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  <MiniBar label="Pending" value={documentStats.pendingDocuments} max={documentStats.totalDocuments} tone="bg-amber-400" />
+                  <MiniBar label="Approved" value={documentStats.approvedDocuments} max={documentStats.totalDocuments} tone="bg-green-500" />
+                  <MiniBar label="Archived" value={documentStats.archivedDocuments} max={documentStats.totalDocuments} tone="bg-gray-400" />
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-4">
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">ISO Documents</p>
+                    <p className="text-xl font-semibold text-gray-900">{documentStats.isoDocuments}</p>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Procurement</p>
+                    <p className="text-xl font-semibold text-gray-900">{documentStats.procurementIn + documentStats.procurementOut}</p>
+                  </div>
+                </div>
+              </div>
+              <Donut
+                title="Document Status"
+                segments={[
+                  { label: "Pending", value: documentStats.pendingDocuments, color: "#F59E0B" },
+                  { label: "Approved", value: documentStats.approvedDocuments, color: "#22C55E" },
+                  { label: "Archived", value: documentStats.archivedDocuments, color: "#9CA3AF" },
+                ]}
+              />
+            </div>
+          )}
+
+          {activeModule === "staff" && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+              <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Faculty & Staff Snapshot</h3>
+                  <button
+                    onClick={() => router.push("/faculties-staff")}
+                    className="text-sm text-[#1e6508] hover:text-[#154a06] font-semibold"
+                  >
+                    View details
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Total Employees</p>
+                    <p className="text-2xl font-semibold text-gray-900">{facultyStats.totalEmployees}</p>
+                  </div>
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Active</p>
+                    <p className="text-2xl font-semibold text-gray-900">{facultyStats.activeEmployees}</p>
+                  </div>
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">On Study Leave</p>
+                    <p className="text-2xl font-semibold text-gray-900">{facultyStats.onStudyLeave}</p>
+                  </div>
+                  <div className="p-4 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Active Ratio</p>
+                    <p className="text-2xl font-semibold text-gray-900">
+                      {facultyStats.totalEmployees > 0
+                        ? Math.round((facultyStats.activeEmployees / facultyStats.totalEmployees) * 100)
+                        : 0}%
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <Donut
+                title="Staff Status"
+                segments={[
+                  { label: "Active", value: facultyStats.activeEmployees, color: "#22C55E" },
+                  { label: "Study Leave", value: facultyStats.onStudyLeave, color: "#F59E0B" },
+                ]}
+              />
+            </div>
+          )}
+
+          {activeModule === "projects" && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+              <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Project Health</h3>
+                  <button
+                    onClick={() => router.push("/project-management")}
+                    className="text-sm text-[#1e6508] hover:text-[#154a06] font-semibold"
+                  >
+                    View details
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  <MiniBar label="Completed" value={projectStats.completedProjects} max={projectStats.totalProjects} tone="bg-green-500" />
+                  <MiniBar label="Submitted" value={projectStats.submittedProjects} max={projectStats.totalProjects} tone="bg-blue-500" />
+                  <MiniBar label="In Writing" value={projectStats.inWritingProjects} max={projectStats.totalProjects} tone="bg-amber-400" />
+                  <MiniBar label="Deferred" value={projectStats.deferredProjects} max={projectStats.totalProjects} tone="bg-orange-400" />
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-4">
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Internally Funded</p>
+                    <p className="text-xl font-semibold text-gray-900">{projectStats.internallyFunded}</p>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100">
+                    <p className="text-xs text-gray-500">Externally Funded</p>
+                    <p className="text-xl font-semibold text-gray-900">{projectStats.externallyFunded}</p>
+                  </div>
+                </div>
+              </div>
+              <Donut
+                title="IP Status"
+                segments={[
+                  { label: "Submitted", value: projectStats.ipSubmitted, color: "#94A3B8" },
+                  { label: "On Review", value: projectStats.ipOnReview, color: "#F59E0B" },
+                  { label: "Granted", value: projectStats.ipGranted, color: "#22C55E" },
+                ]}
+              />
+            </div>
+          )}
         </main>
         <Footer />
       </div>

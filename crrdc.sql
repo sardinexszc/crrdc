@@ -217,3 +217,45 @@ CREATE TABLE public.users (
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT users_pkey PRIMARY KEY (id)
 );
+CREATE TABLE public.documents (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  document_name character varying NOT NULL,
+  document_type character varying NOT NULL,
+  category character varying NOT NULL,
+  status character varying DEFAULT 'pending'::character varying,
+  file_link text,
+  submitted_by character varying,
+  uploader_info jsonb NOT NULL,
+  notes text,
+  hash character varying NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT documents_pkey PRIMARY KEY (id)
+);
+CREATE INDEX documents_category_idx ON public.documents(category);
+CREATE INDEX documents_status_idx ON public.documents(status);
+CREATE INDEX documents_hash_idx ON public.documents(hash);
+CREATE INDEX documents_created_at_idx ON public.documents(created_at);
+
+CREATE TABLE public.projects (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_title character varying NOT NULL,
+  project_summary text,
+  project_leader character varying NOT NULL,
+  project_staff jsonb DEFAULT '[]'::jsonb,
+  project_status character varying NOT NULL,
+  funding_agency_name character varying NOT NULL,
+  agency_status character varying NOT NULL,
+  funding_amount numeric DEFAULT 0,
+  terminal_report_status character varying DEFAULT 'not submitted'::character varying,
+  publication jsonb DEFAULT '{"is_published":false}'::jsonb,
+  ip_status character varying DEFAULT 'submitted application'::character varying,
+  ip_category character varying DEFAULT 'patent'::character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT projects_pkey PRIMARY KEY (id)
+);
+CREATE INDEX projects_project_status_idx ON public.projects(project_status);
+CREATE INDEX projects_agency_status_idx ON public.projects(agency_status);
+CREATE INDEX projects_ip_status_idx ON public.projects(ip_status);
+CREATE INDEX projects_created_at_idx ON public.projects(created_at);

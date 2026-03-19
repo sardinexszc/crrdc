@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Search, LogOut, User, Settings, X, Check, AlertCircle } from "lucide-react";
+import { Bell, LogOut, User, Settings } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
+import { getRoleDisplayName, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 
 // In-memory cache for user data
 let userCache: { data: any; timestamp: number } | null = null;
@@ -14,13 +15,90 @@ export default function Header() {
   const [user, setUser] = useState<any>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<Array<{
+    id: string;
+    title: string;
+    message: string;
+    type: string;
+    created_at: string;
+    read_at: string | null;
+  }>>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, title, message, type, created_at, read_at")
+        .gte("created_at", cutoff)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+
+      const rows = (data || []) as Array<{
+        id: string;
+        title: string;
+        message: string;
+        type: string;
+        created_at: string;
+        read_at: string | null;
+      }>;
+      setNotifications(rows);
+      setUnreadCount(rows.filter((n) => !n.read_at).length);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
+  }, []);
+
+  const getUser = useCallback(async () => {
+    const now = Date.now();
+    if (userCache && (now - userCache.timestamp) < CACHE_DURATION) {
+      setUser(userCache.data);
+      return;
+    }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: userData } = await supabase
+        .from("users")
+        .select("full_name, email, avatar_url, role")
+        .eq("id", user.id)
+        .single();
+
+      const userInfo = userData || { full_name: user.email, email: user.email, role: "administrative" };
+
+      userCache = {
+        data: userInfo,
+        timestamp: now
+      };
+
+      setUser(userInfo);
+    }
+  }, []);
 
   useEffect(() => {
     getUser();
     fetchNotifications();
-  }, []);
+  }, [getUser, fetchNotifications]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("notifications")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications" },
+        () => {
+          fetchNotifications();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchNotifications]);
 
   useEffect(() => {
     // Close dropdowns when clicking outside
@@ -40,109 +118,46 @@ export default function Header() {
     };
   }, [showDropdown, showNotifications]);
 
-  const getUser = async () => {
-    // Check if we have valid cached data
-    const now = Date.now();
-    if (userCache && (now - userCache.timestamp) < CACHE_DURATION) {
-      setUser(userCache.data);
-      return;
-    }
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      // Fetch user details from users table
-      const { data: userData } = await supabase
-        .from("users")
-        .select("full_name, email, avatar_url")
-        .eq("id", user.id)
-        .single();
-
-      const userInfo = userData || { full_name: user.email, email: user.email };
-      
-      // Cache the user data
-      userCache = {
-        data: userInfo,
-        timestamp: now
-      };
-      
-      setUser(userInfo);
-    }
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      // For now, we'll create some sample notifications
-      // In a real app, these would come from a notifications table
-      const sampleNotifications = [
-        {
-          id: 1,
-          title: "New Order Received",
-          message: "Order #12345 has been placed by John Doe",
-          type: "order",
-          read: false,
-          timestamp: new Date(Date.now() - 1000 * 60 * 5).toISOString(), // 5 minutes ago
-        },
-        {
-          id: 2,
-          title: "Low Stock Alert",
-          message: "Product 'Laptop' is running low on stock",
-          type: "inventory",
-          read: false,
-          timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30 minutes ago
-        },
-        {
-          id: 3,
-          title: "System Backup Completed",
-          message: "Daily backup has been successfully completed",
-          type: "system",
-          read: true,
-          timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2 hours ago
-        },
-        {
-          id: 4,
-          title: "New Team Member Added",
-          message: "Sarah Johnson has been added to the team",
-          type: "team",
-          read: true,
-          timestamp: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), // 4 hours ago
-        },
-      ];
-
-      setNotifications(sampleNotifications);
-      setUnreadCount(sampleNotifications.filter(n => !n.read).length);
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    }
-  };
-
-  const markAsRead = async (notificationId: number) => {
+  const markAsRead = async (notificationId: string) => {
     setNotifications(prev =>
       prev.map(notification =>
         notification.id === notificationId
-          ? { ...notification, read: true }
+          ? { ...notification, read_at: new Date().toISOString() }
           : notification
       )
     );
     setUnreadCount(prev => Math.max(0, prev - 1));
+    await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notificationId);
   };
 
   const markAllAsRead = async () => {
+    const now = new Date().toISOString();
     setNotifications(prev =>
-      prev.map(notification => ({ ...notification, read: true }))
+      prev.map(notification => ({ ...notification, read_at: now }))
     );
     setUnreadCount(0);
+    await supabase
+      .from("notifications")
+      .update({ read_at: now })
+      .is("read_at", null);
   };
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'order':
-        return '🛒';
-      case 'inventory':
-        return '📦';
+      case 'project':
+        return '📁';
+      case 'staff':
+        return '👥';
+      case 'document':
+        return '📄';
       case 'system':
         return '⚙️';
-      case 'team':
-        return '👥';
+      case 'backup':
+        return '🗄️';
       default:
         return '🔔';
     }
@@ -165,6 +180,21 @@ export default function Header() {
     await supabase.auth.signOut();
     router.push("/login");
   };
+
+  const handleOpenUserManagement = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isSuperUser(user?.email, user?.role)) {
+      return;
+    }
+    setShowDropdown(false);
+    setShowNotifications(false);
+    router.push("/faculties-staff");
+  };
+
+  const effectiveRole = isSuperUser(user?.email, user?.role)
+    ? "administrative"
+    : normalizeUserRole(user?.role);
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm backdrop-blur-sm bg-white/95">
@@ -220,7 +250,7 @@ export default function Header() {
                       notifications.map((notification) => (
                         <div
                           key={notification.id}
-                          className={`px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-l-4 ${notification.read ? 'border-transparent' : 'border-[#1e6508] bg-blue-50/30'
+                          className={`px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-l-4 ${notification.read_at ? 'border-transparent' : 'border-[#1e6508] bg-blue-50/30'
                             }`}
                           onClick={() => markAsRead(notification.id)}
                         >
@@ -229,7 +259,7 @@ export default function Header() {
                               {getNotificationIcon(notification.type)}
                             </span>
                             <div className="flex-1 min-w-0">
-                              <p className={`text-sm font-medium ${notification.read ? 'text-gray-700' : 'text-gray-900'
+                              <p className={`text-sm font-medium ${notification.read_at ? 'text-gray-700' : 'text-gray-900'
                                 }`}>
                                 {notification.title}
                               </p>
@@ -241,10 +271,10 @@ export default function Header() {
                                 {notification.message}
                               </p>
                               <p className="text-xs text-gray-400 mt-1">
-                                {formatTimeAgo(notification.timestamp)}
+                                {formatTimeAgo(notification.created_at)}
                               </p>
                             </div>
-                            {!notification.read && (
+                            {!notification.read_at && (
                               <div className="w-2 h-2 bg-[#1e6508] rounded-full mt-2 flex-shrink-0"></div>
                             )}
                           </div>
@@ -291,7 +321,19 @@ export default function Header() {
                 <p className="text-sm font-semibold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
                   {user?.full_name || "Admin"}
                 </p>
-                <p className="text-xs text-gray-500">Administrator</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-gray-500">{getRoleDisplayName(effectiveRole)}</p>
+                  <span
+                    onClick={handleOpenUserManagement}
+                    className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${
+                      isSuperUser(user?.email, user?.role)
+                        ? "bg-green-50 text-green-700 border-green-200 cursor-pointer hover:bg-green-100"
+                        : "bg-gray-50 text-gray-600 border-gray-200"
+                    }`}
+                  >
+                    Super Admin: {isSuperUser(user?.email, user?.role) ? "Yes" : "No"}
+                  </span>
+                </div>
               </div>
             </button>
 
@@ -310,6 +352,18 @@ export default function Header() {
                     <p className="text-xs text-gray-500 truncate">
                       {user?.email || "admin@crrdc.edu"}
                     </p>
+                    <div className="mt-2">
+                      <span
+                        onClick={handleOpenUserManagement}
+                        className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${
+                          isSuperUser(user?.email, user?.role)
+                            ? "bg-green-50 text-green-700 border-green-200 cursor-pointer hover:bg-green-100"
+                            : "bg-gray-50 text-gray-600 border-gray-200"
+                        }`}
+                      >
+                        Super Admin: {isSuperUser(user?.email, user?.role) ? "Yes" : "No"}
+                      </span>
+                    </div>
                   </div>
 
                   <button

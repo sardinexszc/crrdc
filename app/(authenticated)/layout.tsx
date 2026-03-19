@@ -1,9 +1,12 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
+import { canAccessRoute, getDefaultRouteForRole, getEffectiveRoleForAccess, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 import { SidebarProvider } from "./contexts/SidebarContext";
 
 export default function AuthenticatedLayout({
@@ -12,8 +15,57 @@ export default function AuthenticatedLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        setIsAuthorized(false);
+        router.push("/");
+      } else {
+        const { data: profileData } = await supabase
+          .from("users")
+          .select("role")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        const { data: employeeProfile } = await supabase
+          .from("user_profiles")
+          .select("employee_type")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        const role = getEffectiveRoleForAccess(profileData?.role, employeeProfile?.employee_type, user.email);
+        const normalizedRole = normalizeUserRole(profileData?.role);
+        const hasRouteAccess = canAccessRoute(role, pathname, user.email, profileData?.role);
+
+        if (!hasRouteAccess) {
+          setIsAuthorized(false);
+          if (normalizedRole === "pending" && !isSuperUser(user.email, profileData?.role)) {
+            await supabase.auth.signOut();
+            router.replace("/login?pending=1");
+            return;
+          }
+          router.replace(getDefaultRouteForRole(role));
+          return;
+        }
+
+        setIsAuthorized(true);
+      }
+    } catch (error) {
+      console.error("Auth check error:", error);
+      setIsAuthorized(false);
+      router.push("/");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router, pathname]);
 
   useEffect(() => {
     checkAuth();
@@ -21,7 +73,7 @@ export default function AuthenticatedLayout({
     // Set up auth state listener
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
       if (event === "SIGNED_OUT" || !session) {
         setIsAuthorized(false);
         router.push("/");
@@ -33,28 +85,7 @@ export default function AuthenticatedLayout({
     return () => {
       subscription.unsubscribe();
     };
-  }, [router]);
-
-  const checkAuth = async () => {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setIsAuthorized(false);
-        router.push("/");
-      } else {
-        setIsAuthorized(true);
-      }
-    } catch (error) {
-      console.error("Auth check error:", error);
-      setIsAuthorized(false);
-      router.push("/");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [checkAuth, router]);
 
   // Show loading state while checking authentication
   if (isLoading) {

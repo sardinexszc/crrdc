@@ -8,7 +8,7 @@ import Products from "../components/products/products";
 
 export default function ProductsPage() {
     const [loading, setLoading] = useState(true);
-    const [selectedCategory, setSelectedCategory] = useState("all");
+    const [selectedCategory] = useState("all");
 
     useEffect(() => {
         const timer = setTimeout(() => setLoading(false), 1500);

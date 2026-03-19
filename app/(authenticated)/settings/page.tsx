@@ -1,21 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { User, Lock, Bell, Settings, Database, Save, Download, Upload, Clock, AlertTriangle, CheckCircle, FileText, Monitor, Globe, Shield, Palette, Trash2, RefreshCw } from "lucide-react";
+import { User, Lock, Bell, Settings, Database, Save, Download, Upload, Clock, AlertTriangle, CheckCircle, FileText, Monitor, Globe, Shield, Trash2, RefreshCw } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import Sidebar from "../components/common/sidebar";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
+import { createNotification } from "@/utils/notifications";
+import { useUserRole } from "@/utils/hooks/use-user-role";
+import { isSuperUser } from "@/utils/auth/rbac";
 
 type Section = "profile" | "security" | "notifications" | "system" | "backup";
 
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
-  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
+  const { email, rawRole } = useUserRole();
+  const canSeeAdvancedSettings = isSuperUser(email, rawRole);
 
   const [profileData, setProfileData] = useState({
     full_name: "",
@@ -36,8 +40,17 @@ export default function SettingsPage() {
   });
 
   const [backupHistory, setBackupHistory] = useState<any[]>([]);
+  const [backupHistoryLoading, setBackupHistoryLoading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [backupStatus, setBackupStatus] = useState<'idle' | 'creating' | 'restoring' | 'completed' | 'error'>('idle');
+  const [runningAlerts, setRunningAlerts] = useState(false);
+  const [alertsRunSummary, setAlertsRunSummary] = useState<{
+    pendingUsers: number;
+    expiringDocs: number;
+    staleProjects: number;
+    created: number;
+    ranAt: string;
+  } | null>(null);
 
   const [systemSettings, setSystemSettings] = useState({
     siteName: "CRRDC",
@@ -73,6 +86,12 @@ export default function SettingsPage() {
     fetchBackupHistory();
     fetchSystemSettings();
   }, []);
+
+  useEffect(() => {
+    if (!canSeeAdvancedSettings && (activeSection === "system" || activeSection === "backup")) {
+      setActiveSection("profile");
+    }
+  }, [activeSection, canSeeAdvancedSettings]);
 
   const fetchSystemSettings = async () => {
     try {
@@ -172,7 +191,6 @@ export default function SettingsPage() {
           .single();
 
         if (userData) {
-          setUser(userData);
           setProfileData({
             full_name: userData.full_name || "",
             email: userData.email || "",
@@ -212,6 +230,11 @@ export default function SettingsPage() {
   };
 
   const handlePasswordChange = async () => {
+    if (!securityData.currentPassword) {
+      showToast("Current password is required!", "error");
+      return;
+    }
+
     if (securityData.newPassword !== securityData.confirmPassword) {
       showToast("Passwords do not match!", "error");
       return;
@@ -224,6 +247,21 @@ export default function SettingsPage() {
 
     setLoading(true);
     try {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      const emailToVerify = authUser?.email?.trim().toLowerCase();
+      if (!emailToVerify) {
+        throw new Error("Unable to verify account email. Please re-login.");
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: emailToVerify,
+        password: securityData.currentPassword,
+      });
+
+      if (verifyError) {
+        throw new Error("Current password is incorrect.");
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: securityData.newPassword,
       });
@@ -245,75 +283,70 @@ export default function SettingsPage() {
   };
 
   const fetchBackupHistory = async () => {
+    setBackupHistoryLoading(true);
     try {
-      // Get backup history from localStorage or could be stored in database
-      const history = localStorage.getItem('backupHistory');
-      if (history) {
-        setBackupHistory(JSON.parse(history));
-      }
+      const res = await fetch("/api/backups");
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.ok) setBackupHistory(json.backups || []);
     } catch (error) {
       console.error("Error fetching backup history:", error);
+    } finally {
+      setBackupHistoryLoading(false);
     }
   };
 
   const handleBackup = async () => {
     setBackupStatus('creating');
     try {
-      // Fetch all data from database tables
-      const [usersData, productsData, ordersData, teamMembersData] = await Promise.all([
-        supabase.from('users').select('*'),
-        supabase.from('products').select('*'),
-        supabase.from('orders').select('*'),
-        supabase.from('team_members').select('*')
-      ]);
-
-      const backupData = {
-        timestamp: new Date().toISOString(),
-        version: '1.0',
-        data: {
-          users: usersData.data || [],
-          products: productsData.data || [],
-          orders: ordersData.data || [],
-          team_members: teamMembersData.data || []
-        },
-        metadata: {
-          totalUsers: usersData.data?.length || 0,
-          totalProducts: productsData.data?.length || 0,
-          totalOrders: ordersData.data?.length || 0,
-          totalTeamMembers: teamMembersData.data?.length || 0
-        }
-      };
-
-      // Create and download backup file
-      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `backup_${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      // Save to backup history
-      const newBackup = {
-        id: Date.now(),
-        timestamp: backupData.timestamp,
-        filename: a.download,
-        size: blob.size,
-        records: backupData.metadata
-      };
-
-      const updatedHistory = [newBackup, ...backupHistory].slice(0, 10); // Keep last 10 backups
-      setBackupHistory(updatedHistory);
-      localStorage.setItem('backupHistory', JSON.stringify(updatedHistory));
+      const res = await fetch("/api/backups/run", { method: "POST" });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
 
       setBackupStatus('completed');
-      showToast("Backup created and downloaded successfully!", "success");
-    } catch (error) {
+      showToast(`Backup completed — ${json.totalRows} rows captured (${json.sizeMb} MB)`, "success");
+      await createNotification({
+        title: "Backup created",
+        message: `Backup "${json.backup.backup_name}" was created successfully.`,
+        type: "backup",
+        targetType: "backup",
+      });
+      fetchBackupHistory();
+    } catch (error: any) {
       console.error("Error creating backup:", error);
       setBackupStatus('error');
-      showToast("Error creating backup", "error");
+      showToast(error?.message || "Error creating backup", "error");
+      await createNotification({
+        title: "Backup failed",
+        message: "Error creating backup.",
+        type: "system",
+        targetType: "backup",
+      });
+    }
+  };
+
+  const handleRunAlerts = async () => {
+    setRunningAlerts(true);
+    try {
+      const res = await fetch("/api/jobs/alerts/run", { method: "POST" });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      const { pendingUsers, expiringDocs, staleProjects } = json.summary;
+      setAlertsRunSummary({
+        pendingUsers,
+        expiringDocs,
+        staleProjects,
+        created: (json.alertsCreated || []).length,
+        ranAt: new Date().toISOString(),
+      });
+      showToast(
+        `Alerts scanned — ${pendingUsers} pending users, ${expiringDocs} expiring docs, ${staleProjects} stale projects`,
+        json.alertsCreated.length > 0 ? "success" : "info"
+      );
+    } catch (err: any) {
+      showToast(err?.message || "Failed to run alerts", "error");
+    } finally {
+      setRunningAlerts(false);
     }
   };
 
@@ -356,19 +389,19 @@ export default function SettingsPage() {
       }
 
       // Restore data to database
-      const { data: users, error: usersError } = await supabase
+      const { error: usersError } = await supabase
         .from('users')
         .upsert(backupData.data.users, { onConflict: 'id' });
 
-      const { data: products, error: productsError } = await supabase
+      const { error: productsError } = await supabase
         .from('products')
         .upsert(backupData.data.products, { onConflict: 'id' });
 
-      const { data: orders, error: ordersError } = await supabase
+      const { error: ordersError } = await supabase
         .from('orders')
         .upsert(backupData.data.orders, { onConflict: 'id' });
 
-      const { data: teamMembers, error: teamMembersError } = await supabase
+      const { error: teamMembersError } = await supabase
         .from('team_members')
         .upsert(backupData.data.team_members, { onConflict: 'id' });
 
@@ -379,6 +412,12 @@ export default function SettingsPage() {
       setBackupStatus('completed');
       setSelectedFile(null);
       showToast("Data restored successfully!", "success");
+      await createNotification({
+        title: "Backup restored",
+        message: "Data restored from backup file.",
+        type: "backup",
+        targetType: "backup",
+      });
 
       // Clear file input
       const fileInput = document.getElementById('backup-file') as HTMLInputElement;
@@ -388,6 +427,12 @@ export default function SettingsPage() {
       console.error("Error restoring backup:", error);
       setBackupStatus('error');
       showToast("Error restoring backup", "error");
+      await createNotification({
+        title: "Restore failed",
+        message: "Error restoring backup.",
+        type: "system",
+        targetType: "backup",
+      });
     }
   };
 
@@ -403,8 +448,12 @@ export default function SettingsPage() {
     { id: "profile" as Section, name: "Profile Settings", icon: User },
     { id: "security" as Section, name: "Security", icon: Lock },
     { id: "notifications" as Section, name: "Notifications", icon: Bell },
-    { id: "system" as Section, name: "System Settings", icon: Settings },
-    { id: "backup" as Section, name: "Backup & Restore", icon: Database },
+    ...(canSeeAdvancedSettings
+      ? [
+        { id: "system" as Section, name: "System Settings", icon: Settings },
+        { id: "backup" as Section, name: "Backup & Restore", icon: Database },
+      ]
+      : []),
   ];
 
   return (
@@ -435,10 +484,26 @@ export default function SettingsPage() {
                         }`}
                     >
                       <section.icon className="w-5 h-5" />
-                      <span className="font-medium">{section.name}</span>
+                      <span className="font-medium inline-flex items-center gap-1.5">
+                        {section.name}
+                        {canSeeAdvancedSettings && (section.id === "system" || section.id === "backup") && (
+                          <span title="Super Admin only" aria-label="Super Admin only" className="inline-flex">
+                            <Lock className="w-3.5 h-3.5 opacity-80" />
+                          </span>
+                        )}
+                      </span>
                     </button>
                   ))}
                 </nav>
+
+                {!canSeeAdvancedSettings && (
+                  <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                    <p className="text-xs text-amber-800">
+                      <Shield className="w-4 h-4 inline mr-1" />
+                      System Settings and Backup &amp; Restore are Super Admin only.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -604,7 +669,7 @@ export default function SettingsPage() {
               )}
 
               {/* System Section */}
-              {activeSection === "system" && (
+              {canSeeAdvancedSettings && activeSection === "system" && (
                 <div className="space-y-6">
                   {/* General Settings */}
                   <div className="bg-white rounded-xl shadow-sm p-6">
@@ -1038,7 +1103,7 @@ export default function SettingsPage() {
               )}
 
               {/* Backup Section */}
-              {activeSection === "backup" && (
+              {canSeeAdvancedSettings && activeSection === "backup" && (
                 <div className="bg-white rounded-xl shadow-sm p-6">
                   <h2 className="text-xl font-bold text-gray-900 mb-6">Backup & Restore</h2>
 
@@ -1074,16 +1139,41 @@ export default function SettingsPage() {
                         Create Backup
                       </h3>
                       <p className="text-gray-600 mb-4">
-                        Export all your data including users, products, orders, and team members to a JSON file.
+                        Snapshot all key data tables (documents, projects, activities, services, staff, and more) and store it as a named backup in the system.
                       </p>
-                      <button
-                        onClick={handleBackup}
-                        disabled={backupStatus === 'creating'}
-                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Database className="w-5 h-5" />
-                        {backupStatus === 'creating' ? 'Creating...' : 'Create Backup'}
-                      </button>
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          onClick={handleBackup}
+                          disabled={backupStatus === 'creating'}
+                          className="h-11 flex items-center gap-2 px-5 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white text-sm font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Database className="w-5 h-5" />
+                          {backupStatus === 'creating' ? 'Creating...' : 'Create Backup Now'}
+                        </button>
+                        <button
+                          onClick={handleRunAlerts}
+                          disabled={runningAlerts}
+                          className="h-11 flex items-center gap-2 px-5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Bell className="w-5 h-5" />
+                          {runningAlerts ? 'Running Alerts...' : 'Run Alerts Now'}
+                        </button>
+                      </div>
+
+                      <div className="mt-4 px-4 py-3 rounded-lg border border-amber-200 bg-amber-50">
+                        <p className="text-sm font-semibold text-amber-800 leading-5">Alert Automation</p>
+                        {runningAlerts && (
+                          <p className="text-xs text-amber-700 mt-1">Running checks for pending users, expiring documents, and stale projects...</p>
+                        )}
+                        {!runningAlerts && !alertsRunSummary && (
+                          <p className="text-xs text-amber-700 mt-1">Run Alerts Now to generate actionable notifications from current system data.</p>
+                        )}
+                        {!runningAlerts && alertsRunSummary && (
+                          <p className="text-xs text-amber-700 mt-1">
+                            Last run: {new Date(alertsRunSummary.ranAt).toLocaleString()} • {alertsRunSummary.pendingUsers} pending users, {alertsRunSummary.expiringDocs} expiring docs, {alertsRunSummary.staleProjects} stale projects, {alertsRunSummary.created} notification(s) created.
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     {/* Restore Backup Section */}
@@ -1130,34 +1220,50 @@ export default function SettingsPage() {
                     </div>
 
                     {/* Backup History */}
-                    {backupHistory.length > 0 && (
-                      <div className="border border-gray-200 rounded-lg p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                          <Clock className="w-5 h-5 text-[#1e6508]" />
-                          Recent Backups
-                        </h3>
+                    <div className="border border-gray-200 rounded-lg p-6">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-[#1e6508]" />
+                        Recent Backups
+                      </h3>
+
+                      {backupHistoryLoading && (
+                        <p className="text-sm text-gray-500">Loading backup history...</p>
+                      )}
+
+                      {!backupHistoryLoading && backupHistory.length === 0 && (
+                        <div className="p-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
+                          <p className="text-sm text-gray-500 italic">No backups yet.</p>
+                          <p className="text-xs text-gray-400 mt-1">Use Create Backup Now to generate your first system snapshot.</p>
+                        </div>
+                      )}
+
+                      {!backupHistoryLoading && backupHistory.length > 0 && (
                         <div className="space-y-2">
                           {backupHistory.map((backup) => (
                             <div key={backup.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                               <div className="flex items-center gap-3">
                                 <FileText className="w-4 h-4 text-gray-500" />
                                 <div>
-                                  <p className="text-sm font-medium text-gray-900">{backup.filename}</p>
+                                  <p className="text-sm font-medium text-gray-900">{backup.backup_name}</p>
                                   <p className="text-xs text-gray-500">
-                                    {new Date(backup.timestamp).toLocaleString()} • {formatFileSize(backup.size)}
+                                    {new Date(backup.created_at).toLocaleString()} • {backup.backup_size_mb ? `${Number(backup.backup_size_mb).toFixed(2)} MB` : '—'}
                                   </p>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <p className="text-xs text-gray-500">
-                                  {backup.records.totalUsers + backup.records.totalProducts + backup.records.totalOrders + backup.records.totalTeamMembers} records
-                                </p>
+                                <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                  backup.status === 'completed' ? 'bg-green-100 text-green-700' :
+                                  backup.status === 'restore_requested' ? 'bg-amber-100 text-amber-700' :
+                                  'bg-gray-100 text-gray-600'
+                                }`}>
+                                  {backup.status ?? 'completed'}
+                                </span>
                               </div>
                             </div>
                           ))}
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

@@ -2,19 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Package, ShoppingCart, Users, FileText, Menu, X } from "lucide-react";
+import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
+import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
+import { useUserRole } from "@/utils/hooks/use-user-role";
 
-const navigation = [
+const superNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
-  { name: "Products", href: "/products-management", icon: Package },
-  { name: "Orders", href: "/orders", icon: ShoppingCart },
-  { name: "Faculties & Staff", href: "/faculties-staff", icon: Users },
-  { name: "Content", href: "/content-management", icon: FileText },
+  { name: "People Management", href: "/faculties-staff", icon: Users },
+  { name: "Web Content", href: "/content-management", icon: FileText },
+  { name: "Documents", href: "/document-management", icon: ClipboardList },
+  { name: "Projects", href: "/project-management", icon: Briefcase },
+  { name: "Services", href: "/services-management", icon: Wrench },
+  { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
+  { name: "System Settings", href: "/settings", icon: Settings },
+];
+
+const memberNavigation = [
+  { name: "Dashboard", href: "/dashboard", icon: Home },
+  { name: "My Profile", href: "/faculties-staff", icon: Users },
+  { name: "Web Content", href: "/content-management", icon: FileText },
+  { name: "Documents", href: "/document-management", icon: ClipboardList },
+  { name: "Projects", href: "/project-management", icon: Briefcase },
+  { name: "Services", href: "/services-management", icon: Wrench },
+  { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { role, rawRole, email, isLoading } = useUserRole();
   const {
     isCollapsed,
     isMobileOpen,
@@ -22,6 +38,16 @@ export default function Sidebar() {
     toggleSidebar,
     closeMobileSidebar
   } = useSidebar();
+
+  const hasSuperAccess = isSuperUser(email, rawRole);
+  const navigation = hasSuperAccess ? superNavigation : memberNavigation;
+
+  const visibleNavigation = navigation.filter((item) => {
+    if (isLoading) {
+      return item.href === "/dashboard" || item.href === "/faculties-staff";
+    }
+    return canAccessRoute(role, item.href, email, rawRole);
+  });
 
   return (
     <>
@@ -78,7 +104,7 @@ export default function Sidebar() {
           {/* Mobile Close Button */}
           <button
             onClick={closeMobileSidebar}
-            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg bg-white rounded-lg shadow-lg ransition-all duration-200 hover:scale-105"
+            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg bg-white rounded-lg shadow-lg transition-all duration-200 hover:scale-105"
           >
             <X className="w-5 h-5 text-gray-600" />
           </button>
@@ -86,8 +112,11 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
-          {navigation.map((item, index) => {
-            const isActive = pathname === item.href;
+          {visibleNavigation.map((item, index) => {
+            const isPeopleManagement = item.name === "People Management";
+            const isActive = isPeopleManagement
+              ? pathname === "/faculties-staff" || pathname === "/user-approvals"
+              : pathname === item.href;
             const Icon = item.icon;
 
             return (

@@ -60,6 +60,7 @@ export default function Footer() {
                 { label: "Home", link: "/" },
                 { label: "About Us", link: "/#about" },
                 { label: "Our Mission", link: "/#mission" },
+                { label: "Extension Activities", link: "/extension-activities" },
                 { label: "Products", link: "/products" },
                 { label: "Our Impact", link: "/#impact" },
                 { label: "Activities", link: "/#activities" },
@@ -94,19 +95,21 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="https://clsu.edu.ph/news/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-300 hover:text-[#fbd502] transition duration-300"
                 >
                   Blog
                 </a>
               </li>
               <li>
-                <a
-                  href="#"
+                <Link
+                  href="/#contact"
                   className="text-gray-300 hover:text-[#fbd502] transition duration-300"
                 >
                   FAQs
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -145,24 +148,24 @@ export default function Footer() {
             Center. All rights reserved.
           </p>
           <div className="flex flex-wrap justify-center space-x-6 text-sm">
-            <a
-              href="#"
+            <Link
+              href="/privacy"
               className="text-gray-300 hover:text-[#fbd502] transition duration-300"
             >
               Privacy Policy
-            </a>
-            <a
-              href="#"
+            </Link>
+            <Link
+              href="/terms"
               className="text-gray-300 hover:text-[#fbd502] transition duration-300"
             >
               Terms of Service
-            </a>
-            <a
-              href="#"
+            </Link>
+            <Link
+              href="/sitemap"
               className="text-gray-300 hover:text-[#fbd502] transition duration-300"
             >
               Sitemap
-            </a>
+            </Link>
           </div>
         </div>
       </div>

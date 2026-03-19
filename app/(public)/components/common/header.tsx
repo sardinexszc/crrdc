@@ -47,6 +47,8 @@ export default function Header() {
             <Link href="/#mission" className="nav-link">Mission</Link>
             <Link href="/#impact" className="nav-link">Impact</Link>
             <Link href="/#activities" className="nav-link">Activities</Link>
+            <Link href="/services" className="nav-link">Services</Link>
+            <Link href="/extension-activities" className="nav-link">Extension</Link>
           </div>
 
           {/* Right: Icon */}
@@ -93,6 +95,8 @@ export default function Header() {
             <Link href="/#mission" className="mobile-link" onClick={() => setIsOpen(false)}>Mission</Link>
             <Link href="/#impact" className="mobile-link" onClick={() => setIsOpen(false)}>Impact</Link>
             <Link href="/#activities" className="mobile-link" onClick={() => setIsOpen(false)}>Activities</Link>
+            <Link href="/services" className="mobile-link" onClick={() => setIsOpen(false)}>Services</Link>
+            <Link href="/extension-activities" className="mobile-link" onClick={() => setIsOpen(false)}>Extension</Link>
             <Link href="/#contact" className="btn-highlight-alt w-full justify-center flex items-center gap-2" onClick={() => setIsOpen(false)}>
               <i className="fas fa-envelope"></i> Contact
             </Link>
