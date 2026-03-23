@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (magicLinkError || !linkData?.properties?.action_link) {
+    if (magicLinkError || !linkData?.properties?.hashed_token) {
       console.error("Magic link generation error:", magicLinkError);
       return NextResponse.json(
         { error: "Unable to generate sign-in link. Please try again later." },
@@ -111,10 +111,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Build a direct link to our callback bypassing Supabase's verify page
+    const directLink = `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=email`;
+
     // Send the link via EmailJS
     const { sent, reason } = await sendMagicLinkEmail({
       toEmail: normalizedEmail,
-      magicLink: linkData.properties.action_link,
+      magicLink: directLink,
     });
 
     if (!sent) {

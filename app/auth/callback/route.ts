@@ -45,8 +45,9 @@ export async function GET(request: NextRequest) {
   );
 
   if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as any });
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
     if (error) {
+      console.error("verifyOtp error:", error);
       return NextResponse.redirect(new URL("/login?error=oauth", request.url));
     }
   } else if (code) {
