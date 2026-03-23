@@ -19,9 +19,11 @@ export async function GET(request: NextRequest) {
   let response = NextResponse.redirect(new URL(safeNextPath, request.url));
 
   const redirectWithSignOut = async (path: string) => {
-    response = NextResponse.redirect(new URL(path, request.url));
+    // IMPORTANT: Do NOT reuse 'response' here. supabase.auth.signOut() triggers
+    // setAll() which overwrites the outer 'response' variable. We await signOut
+    // to clear the session, then create a fresh redirect to the target path.
     await supabase.auth.signOut();
-    return response;
+    return NextResponse.redirect(new URL(path, request.url));
   };
 
   const supabase = createServerClient(
@@ -91,7 +93,8 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
 
   if (existingUserError) {
-    return redirectWithSignOut("/login?error=provisioning");
+    console.error("[callback] existingUser query error:", existingUserError.message);
+    return redirectWithSignOut(`/login?error=provisioning&msg=${encodeURIComponent(existingUserError.message)}`);
   }
 
   if (!existingUser) {
@@ -102,8 +105,9 @@ export async function GET(request: NextRequest) {
         fullName: displayName,
         clsuEmail: normalizedEmail,
       });
-    } catch {
-      return redirectWithSignOut("/login?error=provisioning");
+    } catch (e: any) {
+      console.error("[callback] provisionPendingUser threw:", e?.message);
+      return redirectWithSignOut(`/login?error=provisioning&msg=${encodeURIComponent(e?.message || "provision_failed")}`);
     }
   } else {
     const nextFullName = existingUser.full_name || displayName;
@@ -126,7 +130,8 @@ export async function GET(request: NextRequest) {
       .eq("id", user.id);
 
     if (syncUserError) {
-      return redirectWithSignOut("/login?error=provisioning");
+      console.error("[callback] syncUser error:", syncUserError.message);
+      return redirectWithSignOut(`/login?error=provisioning&msg=${encodeURIComponent(syncUserError.message)}`);
     }
   }
 
