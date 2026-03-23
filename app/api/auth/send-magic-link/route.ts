@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
     if (magicLinkError || !linkData?.properties?.action_link) {
       console.error("Magic link generation error:", magicLinkError);
       return NextResponse.json(
-        { error: `[generate] ${magicLinkError?.message || "no action_link returned"}` },
+        { error: "Unable to generate sign-in link. Please try again later." },
         { status: 500 }
       );
     }
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
     if (!sent) {
       console.error("Magic link email send error:", reason);
       return NextResponse.json(
-        { error: `[emailjs] ${reason}` },
+        { error: "Unable to send sign-in link. Please try again later." },
         { status: 500 }
       );
     }
