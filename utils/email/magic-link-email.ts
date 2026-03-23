@@ -16,6 +16,7 @@ export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<Ma
     process.env.EMAILJS_APPROVAL_TEMPLATE_ID ||
     process.env.NEXT_PUBLIC_EMAILJS_APPROVAL_TEMPLATE_ID;
   const publicKey = process.env.EMAILJS_PUBLIC_KEY || process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+  const privateKey = process.env.EMAILJS_PRIVATE_KEY || process.env.NEXT_PUBLIC_EMAILJS_PRIVATE_KEY;
 
   if (!serviceId || !templateId || !publicKey) {
     return {
@@ -33,6 +34,7 @@ export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<Ma
       service_id: serviceId,
       template_id: templateId,
       user_id: publicKey,
+      accessToken: privateKey,
       template_params: {
         to_email: input.toEmail,
         to_name: toName,
