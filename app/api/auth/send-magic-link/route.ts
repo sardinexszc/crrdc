@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { isClsuEmail, normalizeEmail } from "@/utils/auth/email-domain";
+import { sendMagicLinkEmail } from "@/utils/email/magic-link-email";
 
 function resolveCanonicalAppUrl(request: NextRequest) {
   const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
@@ -91,18 +92,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Send magic link via Supabase
+    // Generate magic link without Supabase sending the email
     const appUrl = resolveCanonicalAppUrl(request);
 
-    const { error: magicLinkError } = await supabaseAdmin.auth.signInWithOtp({
+    const { data: linkData, error: magicLinkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: "magiclink",
       email: normalizedEmail,
       options: {
-        emailRedirectTo: `${appUrl}/auth/finish?next=/dashboard`,
+        redirectTo: `${appUrl}/auth/finish?next=/dashboard`,
       },
     });
 
-    if (magicLinkError) {
-      console.error("Magic link error:", magicLinkError);
+    if (magicLinkError || !linkData?.properties?.action_link) {
+      console.error("Magic link generation error:", magicLinkError);
+      return NextResponse.json(
+        { error: "Unable to generate sign-in link. Please try again later." },
+        { status: 500 }
+      );
+    }
+
+    // Send the link via EmailJS
+    const { sent, reason } = await sendMagicLinkEmail({
+      toEmail: normalizedEmail,
+      magicLink: linkData.properties.action_link,
+    });
+
+    if (!sent) {
+      console.error("Magic link email send error:", reason);
       return NextResponse.json(
         { error: "Unable to send sign-in link. Please try again later." },
         { status: 500 }
