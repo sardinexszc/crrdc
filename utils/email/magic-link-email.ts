@@ -10,13 +10,17 @@ type MagicLinkEmailResult = {
 
 export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<MagicLinkEmailResult> {
   const serviceId = process.env.EMAILJS_SERVICE_ID || process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-  const templateId = process.env.EMAILJS_MAGIC_LINK_TEMPLATE_ID || process.env.NEXT_PUBLIC_EMAILJS_MAGIC_LINK_TEMPLATE_ID;
+  const templateId =
+    process.env.EMAILJS_MAGIC_LINK_TEMPLATE_ID ||
+    process.env.NEXT_PUBLIC_EMAILJS_MAGIC_LINK_TEMPLATE_ID ||
+    process.env.EMAILJS_APPROVAL_TEMPLATE_ID ||
+    process.env.NEXT_PUBLIC_EMAILJS_APPROVAL_TEMPLATE_ID;
   const publicKey = process.env.EMAILJS_PUBLIC_KEY || process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
 
   if (!serviceId || !templateId || !publicKey) {
     return {
       sent: false,
-      reason: "Magic link email is not configured. Set EMAILJS_MAGIC_LINK_TEMPLATE_ID.",
+      reason: "Magic link email is not configured. Set EMAILJS_SERVICE_ID, EMAILJS_MAGIC_LINK_TEMPLATE_ID (or EMAILJS_APPROVAL_TEMPLATE_ID), and EMAILJS_PUBLIC_KEY.",
     };
   }
 
