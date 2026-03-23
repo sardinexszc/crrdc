@@ -86,8 +86,8 @@ function AccessPageContent() {
     if (entered === process.env.NEXT_PUBLIC_SIGNUP_PASSCODE) {
       sessionStorage.setItem("accessGranted", "true");
       
-      if (redirectTo === "login") {
-        router.push("/login");
+      if (redirectTo === "login" || redirectTo.startsWith("login")) {
+        router.push(`/${redirectTo}`);
       } else {
         router.push("/signup");
       }

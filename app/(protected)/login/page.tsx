@@ -5,16 +5,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPageWrapper() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [hasAccess, setHasAccess] = useState(false);
 
   useEffect(() => {
     const access = sessionStorage.getItem("accessGranted");
     if (!access) {
-      router.replace("/access?redirect=login");
+      const currentParams = searchParams.toString();
+      const redirect = currentParams ? `login?${currentParams}` : "login";
+      router.replace(`/access?redirect=${encodeURIComponent(redirect)}`);
     } else {
       setHasAccess(true);
     }
-  }, [router]);
+  }, [router, searchParams]);
 
   if (!hasAccess) {
     return null;
