@@ -14,6 +14,8 @@ export async function GET(request: NextRequest) {
   const nextPath = requestUrl.searchParams.get("next") || "/dashboard";
   const safeNextPath = nextPath.startsWith("/") ? nextPath : "/dashboard";
 
+  console.log("[callback] params:", { code: !!code, tokenHash: !!tokenHash, type, url: request.url });
+
   let response = NextResponse.redirect(new URL(safeNextPath, request.url));
 
   const redirectWithSignOut = async (path: string) => {
@@ -47,14 +49,20 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
     if (error) {
-      console.error("verifyOtp error:", error);
-      return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+      console.error("[callback] verifyOtp error:", error.message);
+      return NextResponse.redirect(new URL(`/login?error=oauth&msg=${encodeURIComponent(error.message)}`, request.url));
     }
+    console.log("[callback] verifyOtp success");
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+      console.error("[callback] exchangeCode error:", error.message);
+      return NextResponse.redirect(new URL(`/login?error=oauth&msg=${encodeURIComponent(error.message)}`, request.url));
     }
+    console.log("[callback] exchangeCode success");
+  } else {
+    console.error("[callback] no token_hash or code in URL");
+    return NextResponse.redirect(new URL("/login?error=oauth&msg=no_token", request.url));
   }
 
   const {
@@ -62,7 +70,8 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
-    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+    console.error("[callback] no user after verify");
+    return NextResponse.redirect(new URL("/login?error=oauth&msg=no_user", request.url));
   }
 
   const normalizedEmail = normalizeEmail(user.email);
