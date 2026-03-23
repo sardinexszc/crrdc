@@ -32,7 +32,7 @@ export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<Ma
       template_params: {
         to_email: input.toEmail,
         to_name: toName,
-        magic_link: input.magicLink,
+        login_url: input.magicLink,
         app_name: "CRRDC Portal",
       },
     }),
