@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       type: "magiclink",
       email: normalizedEmail,
       options: {
-        redirectTo: `${appUrl}/auth/finish?next=/dashboard`,
+        redirectTo: `${appUrl}/auth/callback?next=/dashboard`,
       },
     });
 
