@@ -32,8 +32,14 @@ export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<Ma
       template_params: {
         to_email: input.toEmail,
         to_name: toName,
+        subject: "Your CRRDC Portal sign-in link",
+        headline: "Sign in to CRRDC Portal",
+        message: `Hello ${toName}, click the link below to sign in to the CRRDC Portal.`,
+        next_steps: "This link expires in 1 hour and can only be used once.",
         login_url: input.magicLink,
         app_name: "CRRDC Portal",
+        assigned_role: "",
+        support_note: "If you did not request this, you can ignore this email.",
       },
     }),
   });
