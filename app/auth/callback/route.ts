@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
           is_active: true,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: "id" }
+        { onConflict: "email" }
       );
     return response;
   }
@@ -103,7 +103,7 @@ export async function GET(request: NextRequest) {
         is_active: true,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "id" }
+      { onConflict: "email" }
     );
 
   if (userUpsertError) {
