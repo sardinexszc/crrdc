@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/utils/supabase/client";
-import { ToastContainer } from "@/components/ui/ToastContainer";
-import { useToast } from "@/utils/hooks/use-toast";
-import { getClsuEmailError } from "@/utils/auth/email-domain";
-import { getGoogleOAuthErrorMessage } from "@/utils/auth/google-oauth";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
+// Signup is no longer available. All users authenticate via Google OAuth from the login page.
 export default function SignupPageWrapper() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace("/login");
+  }, [router]);
+
+  return null;
+}
+
   const router = useRouter();
   const [hasAccess, setHasAccess] = useState(false);
 

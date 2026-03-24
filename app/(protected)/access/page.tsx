@@ -12,7 +12,7 @@ function AccessPageContent() {
   const [isShaking, setIsShaking] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const inputsRef = useRef<HTMLInputElement[]>([]);
-  const redirectTo = searchParams.get("redirect") || "signup";
+  const redirectTo = searchParams.get("redirect") || "login";
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -86,11 +86,7 @@ function AccessPageContent() {
     if (entered === process.env.NEXT_PUBLIC_SIGNUP_PASSCODE) {
       sessionStorage.setItem("accessGranted", "true");
       
-      if (redirectTo === "login" || redirectTo.startsWith("login")) {
-        router.push(`/${redirectTo}`);
-      } else {
-        router.push("/signup");
-      }
+      router.push(`/${redirectTo}`);
     } else {
       setError("Invalid passcode");
       setIsShaking(true);

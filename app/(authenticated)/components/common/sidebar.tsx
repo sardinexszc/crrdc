@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList } from "lucide-react";
+import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList, ShieldCheck } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
 import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
@@ -10,6 +10,7 @@ import { useUserRole } from "@/utils/hooks/use-user-role";
 const superNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "People Management", href: "/faculties-staff", icon: Users },
+  { name: "Portal Access", href: "/user-approvals", icon: ShieldCheck },
   { name: "Web Content", href: "/content-management", icon: FileText },
   { name: "Documents", href: "/document-management", icon: ClipboardList },
   { name: "Projects", href: "/project-management", icon: Briefcase },

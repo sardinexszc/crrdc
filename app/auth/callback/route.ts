@@ -1,30 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { isClsuEmail, normalizeEmail } from "@/utils/auth/email-domain";
-import { isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
-import { provisionPendingUser } from "@/utils/auth/provision-user";
+import { normalizeEmail } from "@/utils/auth/email-domain";
+import { isSuperUser } from "@/utils/auth/rbac";
+import { supabaseAdmin } from "@/utils/supabase/admin";
 
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const tokenHash = requestUrl.searchParams.get("token_hash");
-  const type = requestUrl.searchParams.get("type");
-  const nextPath = requestUrl.searchParams.get("next") || "/dashboard";
-  const safeNextPath = nextPath.startsWith("/") ? nextPath : "/dashboard";
 
-  console.log("[callback] params:", { code: !!code, tokenHash: !!tokenHash, type, url: request.url });
+  if (!code) {
+    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+  }
 
-  let response = NextResponse.redirect(new URL(safeNextPath, request.url));
-
-  const redirectWithSignOut = async (path: string) => {
-    // IMPORTANT: Do NOT reuse 'response' here. supabase.auth.signOut() triggers
-    // setAll() which overwrites the outer 'response' variable. We await signOut
-    // to clear the session, then create a fresh redirect to the target path.
-    await supabase.auth.signOut();
-    return NextResponse.redirect(new URL(path, request.url));
-  };
+  let response = NextResponse.redirect(new URL("/dashboard", request.url));
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -38,8 +28,7 @@ export async function GET(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
           });
-
-          response = NextResponse.redirect(new URL(safeNextPath, request.url));
+          response = NextResponse.redirect(new URL("/dashboard", request.url));
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
           });
@@ -48,23 +37,14 @@ export async function GET(request: NextRequest) {
     }
   );
 
-  if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
-    if (error) {
-      console.error("[callback] verifyOtp error:", error.message);
-      return NextResponse.redirect(new URL(`/login?error=oauth&msg=${encodeURIComponent(error.message)}`, request.url));
-    }
-    console.log("[callback] verifyOtp success");
-  } else if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) {
-      console.error("[callback] exchangeCode error:", error.message);
-      return NextResponse.redirect(new URL(`/login?error=oauth&msg=${encodeURIComponent(error.message)}`, request.url));
-    }
-    console.log("[callback] exchangeCode success");
-  } else {
-    console.error("[callback] no token_hash or code in URL");
-    return NextResponse.redirect(new URL("/login?error=oauth&msg=no_token", request.url));
+  const signOutAndRedirect = async (path: string) => {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(new URL(path, request.url));
+  };
+
+  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+  if (exchangeError) {
+    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
   }
 
   const {
@@ -72,75 +52,77 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
-    console.error("[callback] no user after verify");
-    return NextResponse.redirect(new URL("/login?error=oauth&msg=no_user", request.url));
+    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
   }
 
   const normalizedEmail = normalizeEmail(user.email);
-  if (!isClsuEmail(normalizedEmail)) {
-    return redirectWithSignOut("/login?error=domain");
-  }
-
   const displayName =
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
     normalizedEmail.split("@")[0];
 
-  const { data: existingUser, error: existingUserError } = await supabase
-    .from("users")
-    .select("id, role, is_active, full_name")
-    .eq("id", user.id)
+  // Super admin always has access — ensure record exists and redirect to dashboard
+  if (isSuperUser(normalizedEmail, null)) {
+    await supabaseAdmin
+      .from("users")
+      .upsert(
+        {
+          id: user.id,
+          email: normalizedEmail,
+          full_name: displayName,
+          role: "super_admin",
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      );
+    return response;
+  }
+
+  // Check email whitelist
+  const { data: whitelistEntry, error: whitelistError } = await supabaseAdmin
+    .from("email_whitelist")
+    .select("email, full_name, role, employee_type, division, phone")
+    .eq("email", normalizedEmail)
+    .eq("is_active", true)
     .maybeSingle();
 
-  if (existingUserError) {
-    console.error("[callback] existingUser query error:", existingUserError.message);
-    return redirectWithSignOut(`/login?error=provisioning&msg=${encodeURIComponent(existingUserError.message)}`);
+  if (whitelistError || !whitelistEntry) {
+    return signOutAndRedirect("/login?error=not_authorized");
   }
 
-  if (!existingUser) {
-    try {
-      await provisionPendingUser({
-        userId: user.id,
+  // Provision or update user from whitelist data
+  const { error: userUpsertError } = await supabaseAdmin
+    .from("users")
+    .upsert(
+      {
+        id: user.id,
         email: normalizedEmail,
-        fullName: displayName,
-        clsuEmail: normalizedEmail,
-      });
-    } catch (e: any) {
-      console.error("[callback] provisionPendingUser threw:", e?.message);
-      return redirectWithSignOut(`/login?error=provisioning&msg=${encodeURIComponent(e?.message || "provision_failed")}`);
-    }
-  } else {
-    const nextFullName = existingUser.full_name || displayName;
-    const shouldNormalizeLegacyUserRole =
-      !isSuperUser(normalizedEmail, existingUser.role) && normalizeUserRole(existingUser.role) === "pending";
-
-    const { error: syncUserError } = await supabase
-      .from("users")
-      .update({
-        email: normalizedEmail,
-        full_name: nextFullName,
-        ...(shouldNormalizeLegacyUserRole
-          ? {
-              role: "pending",
-              is_active: false,
-            }
-          : {}),
+        full_name: whitelistEntry.full_name || displayName,
+        role: whitelistEntry.role || "information_communication",
+        is_active: true,
         updated_at: new Date().toISOString(),
-      })
-      .eq("id", user.id);
+      },
+      { onConflict: "id" }
+    );
 
-    if (syncUserError) {
-      console.error("[callback] syncUser error:", syncUserError.message);
-      return redirectWithSignOut(`/login?error=provisioning&msg=${encodeURIComponent(syncUserError.message)}`);
-    }
+  if (userUpsertError) {
+    return signOutAndRedirect("/login?error=provisioning");
   }
 
-  const effectiveRole = normalizeUserRole(existingUser?.role);
-  const isApproved = effectiveRole !== "pending" && existingUser?.is_active !== false;
-
-  if (!isApproved && !isSuperUser(normalizedEmail, existingUser?.role)) {
-    return redirectWithSignOut("/login?pending=1");
-  }
+  // Provision or update user profile
+  await supabaseAdmin
+    .from("user_profiles")
+    .upsert(
+      {
+        user_id: user.id,
+        clsu_email: normalizedEmail,
+        employee_type: whitelistEntry.employee_type || "non_academic",
+        division: whitelistEntry.division || null,
+        phone: whitelistEntry.phone || null,
+      },
+      { onConflict: "user_id" }
+    );
 
   return response;
 }
