@@ -46,10 +46,10 @@ export default function Sidebar() {
 
   // Build email-specific nav items
   const emailNavItems = [];
-  if (normalizedEmail === SEED_MANAGER_EMAIL) {
+  if (normalizedEmail === SEED_MANAGER_EMAIL || hasSuperAccess) {
     emailNavItems.push({ name: "Seed Inventory", href: "/seed-inventory", icon: Sprout });
   }
-  if (normalizedEmail === FOOD_MANAGER_EMAIL) {
+  if (normalizedEmail === FOOD_MANAGER_EMAIL || hasSuperAccess) {
     emailNavItems.push({ name: "Food Products", href: "/food-products", icon: UtensilsCrossed });
   }
 
