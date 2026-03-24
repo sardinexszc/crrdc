@@ -734,7 +734,7 @@ export default function DocumentManagementPage() {
             <div className="relative">
               <button
                 onClick={() => setShowExportMenu(!showExportMenu)}
-                className="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+                className="border-2 border-[#1e6508] text-[#1e6508] hover:bg-green-50 font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition"
               >
                 <Download className="h-4 w-4" />
                 Export
@@ -1007,7 +1007,7 @@ export default function DocumentManagementPage() {
                               href={getAttachmentLinks(doc)[0]}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-green-500 hover:text-green-700"
+                              className="text-[#1e6508] hover:text-[#154a06]"
                               title={`Open attachment${getAttachmentLinks(doc).length > 1 ? "s" : ""}`}
                             >
                               <Copy className="h-4 w-4" />
@@ -1120,7 +1120,7 @@ export default function DocumentManagementPage() {
                         href={getAttachmentLinks(doc)[0]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 text-green-600 hover:text-green-800 font-bold py-1 hover:bg-green-50 rounded transition"
+                        className="flex-1 text-[#1e6508] hover:text-[#154a06] font-bold py-1 hover:bg-green-50 rounded transition"
                       >
                         Link{getAttachmentLinks(doc).length > 1 ? ` (${getAttachmentLinks(doc).length})` : ""}
                       </a>

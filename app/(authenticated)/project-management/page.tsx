@@ -518,7 +518,7 @@ export default function ProjectManagementPage() {
             <div className="relative">
               <button
                 onClick={() => setShowExportMenu(!showExportMenu)}
-                className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+                className="w-full border-2 border-[#1e6508] text-[#1e6508] hover:bg-green-50 font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition"
               >
                 <Download className="h-4 w-4" />
                 Export
