@@ -5,9 +5,7 @@ export const dynamic = "force-dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Search, ExternalLink } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import Pagination from "@/components/ui/Pagination";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
@@ -276,7 +274,7 @@ export default function ExtensionActivitiesManagementPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex flex-1 items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
           <p className="text-gray-600 font-medium">Loading extension activities...</p>
@@ -286,13 +284,8 @@ export default function ExtensionActivitiesManagementPage() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           <div className="flex items-center justify-between mb-6 animate-fade-in">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Extension Activities</h1>
@@ -461,9 +454,6 @@ export default function ExtensionActivitiesManagementPage() {
             </div>
           )}
         </main>
-
-        <Footer />
-      </div>
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -648,6 +638,6 @@ export default function ExtensionActivitiesManagementPage() {
       />
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
-    </div>
+    </>
   );
 }

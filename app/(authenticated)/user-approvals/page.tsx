@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Upload, Download, Search, Trash2, ToggleLeft, ToggleRight, X } from "lucide-react";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -299,18 +297,15 @@ export default function WhitelistPage() {
 
   if (roleLoading || loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex flex-1 items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#1e6508] border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           {/* Page Header */}
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -481,8 +476,6 @@ export default function WhitelistPage() {
             </div>
           )}
         </main>
-        <Footer />
-      </div>
 
       {/* Add Employee Modal */}
       {showModal && (
@@ -608,6 +601,6 @@ export default function WhitelistPage() {
         onConfirm={confirmDelete}
         onCancel={() => { setShowConfirm(false); setDeleteId(null); setDeleteName(null); }}
       />
-    </div>
+    </>
   );
 }

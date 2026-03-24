@@ -24,9 +24,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { signIn } from "next-auth/react";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
@@ -690,13 +688,8 @@ export default function DocumentManagementPage() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Document Management</h1>
@@ -1178,9 +1171,6 @@ export default function DocumentManagementPage() {
           )}
         </main>
 
-        <Footer />
-      </div>
-
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -1540,6 +1530,6 @@ export default function DocumentManagementPage() {
       )}
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
-    </div>
+    </>
   );
 }

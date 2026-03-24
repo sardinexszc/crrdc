@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Search, Eye, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import Pagination from "@/components/ui/Pagination";
 
 interface Order {
@@ -130,7 +128,7 @@ export default function OrdersPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex flex-1 items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
           <p className="text-gray-600 font-medium">Loading orders...</p>
@@ -149,13 +147,7 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <main className="flex-1 overflow-y-auto p-6">
           {/* Page Header */}
           <div className="flex items-center justify-between mb-6 animate-fade-in">
             <div>
@@ -293,10 +285,6 @@ export default function OrdersPage() {
               totalItems={filteredOrders.length}
             />
           )}
-        </main>
-
-        <Footer />
-      </div>
-    </div>
+    </main>
   );
 }

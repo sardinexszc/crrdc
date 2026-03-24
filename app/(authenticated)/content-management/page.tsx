@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Save, History, RotateCcw } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 
@@ -742,13 +740,8 @@ export default function ContentManagementPage() {
   ];
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">Content Management</h1>
             <p className="text-gray-600">Edit and update website content sections dynamically</p>
@@ -2896,9 +2889,6 @@ export default function ContentManagementPage() {
           </div>
         </main>
 
-        <Footer />
-      </div>
-
       {/* Version History Panel */}
       {versionPanelOpen && (
         <div className="fixed inset-y-0 right-0 z-40 flex">
@@ -2952,6 +2942,6 @@ export default function ContentManagementPage() {
 
       {/* Toast Container */}
       <ToastContainer toasts={toasts} onClose={removeToast} />
-    </div>
+    </>
   );
 }

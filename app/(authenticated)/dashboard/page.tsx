@@ -6,9 +6,7 @@ import { FileText, FolderOpen, Users, AlertTriangle } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { canAccessRoute, getRoleDisplayName } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 
 interface DocumentStats {
   totalDocuments: number;
@@ -338,13 +336,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <main className="flex-1 overflow-y-auto p-6">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard</h1>
             <p className="text-gray-600">Quick insights and focused module views</p>
@@ -660,9 +652,6 @@ export default function DashboardPage() {
               />
             </div>
           )}
-        </main>
-        <Footer />
-      </div>
-    </div>
+    </main>
   );
 }

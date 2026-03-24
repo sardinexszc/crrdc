@@ -23,9 +23,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, X, Download, CheckSquare, Square, Flag, Loader2 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
@@ -462,13 +460,8 @@ export default function ProjectManagementPage() {
   const resetPage = () => setCurrentPage(1);
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">Project Management</h1>
             <p className="text-gray-600">Track and manage all funded and internally supported projects</p>
@@ -815,9 +808,6 @@ export default function ProjectManagementPage() {
             </div>
           )}
         </main>
-
-        <Footer />
-      </div>
 
       {/* Modal */}
       {isModalOpen && (
@@ -1407,6 +1397,6 @@ export default function ProjectManagementPage() {
       )}
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
-    </div>
+    </>
   );
 }
