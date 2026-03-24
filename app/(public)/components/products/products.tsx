@@ -22,12 +22,11 @@ interface ProductsProps {
 }
 
 const categories = [
-    { id: "seeds", name: "Seeds", icon: Sprout, color: "from-green-500 to-emerald-600" },
     { id: "rice", name: "Rice", icon: Droplets, color: "from-blue-500 to-cyan-600" },
     { id: "unhulled_rice", name: "Unhulled Rice", icon: Shield, color: "from-red-500 to-rose-600" },
     { id: "token", name: "Token", icon: Wrench, color: "from-orange-500 to-amber-600" },
     { id: "produce", name: "Produce", icon: Apple, color: "from-purple-500 to-violet-600" },
-    { id: "seed_inventory", name: "Seed Inventory", icon: Sprout, color: "from-lime-500 to-green-600" },
+    { id: "seed_inventory", name: "Seeds", icon: Sprout, color: "from-lime-500 to-green-600" },
     { id: "food_product", name: "Food Products", icon: UtensilsCrossed, color: "from-amber-500 to-orange-600" },
 ];
 
@@ -219,8 +218,8 @@ export default function Products({ selectedCategory }: ProductsProps) {
             unhulled_rice: "Unhulled Rice",
             token: "Token",
             produce: "Produce",
-            seed_inventory: "Seed Inventory",
-            food_product: "Food Product",
+            seed_inventory: "Seeds",
+            food_product: "Food Products",
         };
         return names[category] ?? category;
     };
