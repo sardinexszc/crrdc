@@ -2,8 +2,8 @@ export type AppRole = "administrative" | "information_communication" | "pending"
 export type EmployeeType = "academic" | "non_academic" | "contractual" | "part_time" | "others";
 
 export const SUPERUSER_EMAIL = "crrdc@clsu.edu.ph";
-export const SEED_MANAGER_EMAIL = "marvin_estimada@clsu.edu.ph";
-export const FOOD_MANAGER_EMAIL = "villaviza21252@clsu.edu.ph";
+export const SEED_MANAGER_EMAIL = "banbansalinas@clsu.edu.ph";
+export const FOOD_MANAGER_EMAIL = "banbansalinas@clsu.edu.ph";
 
 const SHARED_ROUTE_PREFIXES = ["/dashboard"];
 const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings", "/stock-overview"];
