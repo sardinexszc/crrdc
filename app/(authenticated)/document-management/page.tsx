@@ -759,7 +759,7 @@ export default function DocumentManagementPage() {
 
             <button
               onClick={() => setIsModalOpen(true)}
-              className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+              className="bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
             >
               <Plus className="h-4 w-4" />
               New Document
@@ -778,7 +778,7 @@ export default function DocumentManagementPage() {
                     setSearchTerm(e.target.value);
                     resetPage();
                   }}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
                 />
               </div>
             </div>
@@ -918,7 +918,7 @@ export default function DocumentManagementPage() {
               onClick={() => setViewType("list")}
               className={`px-4 py-2 rounded-lg font-medium ${
                 viewType === "list"
-                  ? "bg-blue-500 text-white"
+                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                   : "bg-gray-200 text-gray-700"
               }`}
             >
@@ -928,7 +928,7 @@ export default function DocumentManagementPage() {
               onClick={() => setViewType("grid")}
               className={`px-4 py-2 rounded-lg font-medium ${
                 viewType === "grid"
-                  ? "bg-blue-500 text-white"
+                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                   : "bg-gray-200 text-gray-700"
               }`}
             >
@@ -992,7 +992,7 @@ export default function DocumentManagementPage() {
                         <div className="flex gap-2 justify-center">
                           <button
                             onClick={() => handleEdit(doc)}
-                            className="text-blue-500 hover:text-blue-700"
+                            className="text-[#1e6508] hover:text-[#154a06]"
                           >
                             <Edit2 className="h-4 w-4" />
                           </button>
@@ -1045,7 +1045,7 @@ export default function DocumentManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-blue-500 text-white"
+                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                               : "border border-gray-300 text-gray-700 hover:bg-gray-100"
                           }`}
                         >
@@ -1076,7 +1076,7 @@ export default function DocumentManagementPage() {
                   <div className="mb-4">
                     <h3 className="font-bold text-lg text-gray-900 mb-2">{doc.document_name}</h3>
                     <div className="flex gap-2 mb-2 flex-wrap">
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded font-medium">
+                      <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded font-medium">
                         {titleCase(doc.document_label)}
                       </span>
                       <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded font-medium">
@@ -1105,7 +1105,7 @@ export default function DocumentManagementPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleEdit(doc)}
-                      className="flex-1 text-blue-600 hover:text-blue-800 font-bold py-1 hover:bg-blue-50 rounded transition"
+                      className="flex-1 text-[#1e6508] hover:text-[#154a06] font-bold py-1 hover:bg-green-50 rounded transition"
                     >
                       Edit
                     </button>
@@ -1149,7 +1149,7 @@ export default function DocumentManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-blue-500 text-white"
+                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                               : "border border-gray-300 text-gray-700 hover:bg-gray-100"
                           }`}
                         >
@@ -1175,7 +1175,7 @@ export default function DocumentManagementPage() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100">
               <h2 className="text-2xl font-bold text-gray-900">
                 {editingId ? "Edit Document" : "New Document"}
               </h2>
@@ -1191,7 +1191,7 @@ export default function DocumentManagementPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, document_id: e.target.value })
                   }
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                   placeholder="e.g., DOC-001, DOC-002"
                 />
               </div>
@@ -1204,7 +1204,7 @@ export default function DocumentManagementPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, document_name: e.target.value })
                   }
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                 />
               </div>
 
@@ -1214,7 +1214,7 @@ export default function DocumentManagementPage() {
                   <select
                     value={formData.document_category}
                     onChange={(e) => setFormData({ ...formData, document_category: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     <option value="">Select Category</option>
                     {documentCategories.map((cat) => (
@@ -1233,7 +1233,7 @@ export default function DocumentManagementPage() {
                     value={formData.document_label}
                     onChange={(e) => setFormData({ ...formData, document_label: e.target.value })}
                     placeholder="Select or type a document label"
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   />
                   <datalist id="document-label-options">
                     {selectedLabelOptions.map((type) => (
@@ -1250,7 +1250,7 @@ export default function DocumentManagementPage() {
                     type="text"
                     value={formData.custom_category}
                     onChange={(e) => setFormData({ ...formData, custom_category: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Enter custom category"
                   />
                 </div>
@@ -1263,7 +1263,7 @@ export default function DocumentManagementPage() {
                     type="date"
                     value={formData.document_date}
                     onChange={(e) => setFormData({ ...formData, document_date: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   />
                   <p className="text-xs text-gray-500 mt-1">Required before uploading files. Folder uses this year.</p>
                 </div>
@@ -1275,7 +1275,7 @@ export default function DocumentManagementPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, confidentiality_level: e.target.value as "public" | "internal" | "confidential" | "restricted" })
                     }
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     {confidentialityLevels.map((level) => (
                       <option key={level} value={level}>
@@ -1292,7 +1292,7 @@ export default function DocumentManagementPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, status: e.target.value as "pending" | "approved" | "archived" })
                     }
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     {documentStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1308,7 +1308,7 @@ export default function DocumentManagementPage() {
                     type="text"
                     value={formData.submitted_by}
                     onChange={(e) => setFormData({ ...formData, submitted_by: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Employee name or ID"
                   />
                 </div>
@@ -1322,7 +1322,7 @@ export default function DocumentManagementPage() {
                   multiple
                   disabled={uploadingAttachments}
                   onChange={(e) => uploadDocumentAttachments(e.target.files)}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                 />
                 <p className="text-xs text-gray-500 mt-1">Supports multiple files. PDFs/images recommended.</p>
 
@@ -1343,7 +1343,7 @@ export default function DocumentManagementPage() {
                           href={attachment.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-blue-600 hover:text-blue-800 truncate"
+                          className="text-sm text-[#1e6508] hover:text-[#154a06] truncate"
                         >
                           {attachment.name}
                         </a>
@@ -1364,7 +1364,7 @@ export default function DocumentManagementPage() {
                     type="url"
                     value={formData.file_link}
                     onChange={(e) => setFormData({ ...formData, file_link: e.target.value })}
-                    className="mt-3 w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="mt-3 w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Fallback single link (optional)"
                   />
                 )}
@@ -1375,7 +1375,7 @@ export default function DocumentManagementPage() {
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                   placeholder="Additional notes"
                   rows={3}
                 />
@@ -1394,7 +1394,7 @@ export default function DocumentManagementPage() {
               </button>
               <button
                 onClick={handleSave}
-                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition shadow-md"
+                className="flex-1 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white rounded-lg font-semibold transition shadow-md"
               >
                 {editingId ? "Update" : "Create"}
               </button>
@@ -1407,7 +1407,7 @@ export default function DocumentManagementPage() {
       {viewingDocument && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100 flex justify-between items-center">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Document Details</h2>
                 <p className="text-sm text-gray-600 mt-1">View document information</p>
@@ -1500,7 +1500,7 @@ export default function DocumentManagementPage() {
                         href={link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block px-4 py-3 bg-blue-100 rounded-lg text-blue-600 font-medium hover:underline"
+                        className="block px-4 py-3 bg-green-50 rounded-lg text-[#1e6508] font-medium hover:underline"
                       >
                         Attachment {index + 1}
                       </a>

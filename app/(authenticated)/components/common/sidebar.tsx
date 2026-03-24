@@ -114,10 +114,7 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
           {visibleNavigation.map((item, index) => {
-            const isPeopleManagement = item.name === "People Management";
-            const isActive = isPeopleManagement
-              ? pathname === "/faculties-staff" || pathname === "/user-approvals"
-              : pathname === item.href;
+            const isActive = pathname === item.href;
             const Icon = item.icon;
 
             return (
