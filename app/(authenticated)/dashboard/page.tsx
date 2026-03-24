@@ -130,15 +130,15 @@ export default function DashboardPage() {
       if (seedsRes.data) {
         setSeedStock({
           total: seedsRes.data.length,
-          outOfStock: seedsRes.data.filter((s) => s.stock === 0).length,
-          forSale: seedsRes.data.filter((s) => s.is_for_sale).length,
+          outOfStock: seedsRes.data.filter((s: { stock: number; is_for_sale: boolean }) => s.stock === 0).length,
+          forSale: seedsRes.data.filter((s: { stock: number; is_for_sale: boolean }) => s.is_for_sale).length,
         });
       }
       if (foodRes.data) {
         setFoodStock({
           total: foodRes.data.length,
-          outOfStock: foodRes.data.filter((p) => p.stock === 0).length,
-          forSale: foodRes.data.filter((p) => p.is_for_sale).length,
+          outOfStock: foodRes.data.filter((p: { stock: number; is_for_sale: boolean }) => p.stock === 0).length,
+          forSale: foodRes.data.filter((p: { stock: number; is_for_sale: boolean }) => p.is_for_sale).length,
         });
       }
     } catch {
