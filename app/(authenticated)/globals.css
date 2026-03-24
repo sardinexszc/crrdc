@@ -123,3 +123,14 @@ body {
 .animate-pulse-slow {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* Keep native dropdown text readable regardless of browser theme. */
+select {
+  color: #111827;
+  background-color: #ffffff;
+}
+
+select option {
+  color: #111827;
+  background-color: #ffffff;
+}

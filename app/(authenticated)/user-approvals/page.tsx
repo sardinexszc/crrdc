@@ -51,6 +51,11 @@ const EMPTY_FORM: FormData = {
 };
 
 const ITEMS_PER_PAGE = 15;
+const forceSelectTextStyle = {
+  color: "#111827",
+  WebkitTextFillColor: "#111827",
+  opacity: 1,
+} as const;
 
 export default function WhitelistPage() {
   const router = useRouter();
@@ -364,7 +369,8 @@ export default function WhitelistPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
-              className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#1e6508] outline-none"
+              className="px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-900 bg-white focus:ring-2 focus:ring-[#1e6508] outline-none opacity-100"
+              style={forceSelectTextStyle}
             >
               <option value="all">All ({entries.length})</option>
               <option value="active">Active ({entries.filter((e) => e.is_active).length})</option>
@@ -523,7 +529,8 @@ export default function WhitelistPage() {
                   <select
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value as FormData["role"] })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e6508] outline-none bg-white"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-900 focus:ring-2 focus:ring-[#1e6508] outline-none bg-white opacity-100"
+                    style={forceSelectTextStyle}
                   >
                     <option value="administrative">Administrative</option>
                     <option value="information_communication">Info & Communication</option>
@@ -535,7 +542,8 @@ export default function WhitelistPage() {
                   <select
                     value={formData.employee_type}
                     onChange={(e) => setFormData({ ...formData, employee_type: e.target.value as FormData["employee_type"] })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e6508] outline-none bg-white"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-900 focus:ring-2 focus:ring-[#1e6508] outline-none bg-white opacity-100"
+                    style={forceSelectTextStyle}
                   >
                     <option value="academic">Academic (Faculty)</option>
                     <option value="non_academic">Non-Academic (Staff)</option>
@@ -548,7 +556,8 @@ export default function WhitelistPage() {
                 <select
                   value={formData.division}
                   onChange={(e) => setFormData({ ...formData, division: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e6508] outline-none bg-white"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-900 focus:ring-2 focus:ring-[#1e6508] outline-none bg-white opacity-100"
+                  style={forceSelectTextStyle}
                 >
                   <option value="">Select a division</option>
                   {DIVISIONS.map((d) => (
