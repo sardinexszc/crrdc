@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Users, AlertTriangle } from "lucide-react";
+import { FileText, FolderOpen, Users, AlertTriangle, Sprout, UtensilsCrossed } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import { canAccessRoute, getRoleDisplayName } from "@/utils/auth/rbac";
+import { inventorySupabase } from "@/utils/supabase/inventory-client";
+import { canAccessRoute, getRoleDisplayName, isSuperUser } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
 
 
@@ -41,6 +42,12 @@ interface FacultyStats {
   totalEmployees: number;
   activeEmployees: number;
   onStudyLeave: number;
+}
+
+interface InventoryStockSummary {
+  total: number;
+  outOfStock: number;
+  forSale: number;
 }
 
 export default function DashboardPage() {
@@ -84,6 +91,9 @@ export default function DashboardPage() {
 
   const [loading, setLoading] = useState(true);
 
+  const [seedStock, setSeedStock] = useState<InventoryStockSummary>({ total: 0, outOfStock: 0, forSale: 0 });
+  const [foodStock, setFoodStock] = useState<InventoryStockSummary>({ total: 0, outOfStock: 0, forSale: 0 });
+
   // Date-range KPI state
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -110,6 +120,31 @@ export default function DashboardPage() {
       router.push("/login");
     }
   }, [router]);
+
+  const fetchInventoryStock = useCallback(async () => {
+    try {
+      const [seedsRes, foodRes] = await Promise.all([
+        inventorySupabase.from("seeds").select("stock,is_for_sale,is_active").eq("is_active", true),
+        inventorySupabase.from("food_products").select("stock,is_for_sale,is_active").eq("is_active", true),
+      ]);
+      if (seedsRes.data) {
+        setSeedStock({
+          total: seedsRes.data.length,
+          outOfStock: seedsRes.data.filter((s) => s.stock === 0).length,
+          forSale: seedsRes.data.filter((s) => s.is_for_sale).length,
+        });
+      }
+      if (foodRes.data) {
+        setFoodStock({
+          total: foodRes.data.length,
+          outOfStock: foodRes.data.filter((p) => p.stock === 0).length,
+          forSale: foodRes.data.filter((p) => p.is_for_sale).length,
+        });
+      }
+    } catch {
+      // silently ignore inventory fetch errors
+    }
+  }, []);
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -224,6 +259,12 @@ export default function DashboardPage() {
     checkAuth();
     fetchDashboardData();
   }, [checkAuth, fetchDashboardData]);
+
+  useEffect(() => {
+    if (!accessLoading && isSuperUser(email, role)) {
+      fetchInventoryStock();
+    }
+  }, [accessLoading, email, role, fetchInventoryStock]);
 
   if (loading) {
     return (
@@ -452,6 +493,76 @@ export default function DashboardPage() {
                 </div>
               )}
             </div>
+
+          {isSuperUser(email, role) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+              {/* Seed Inventory Stock */}
+              <button
+                onClick={() => router.push("/stock-overview?tab=seeds")}
+                className="w-full text-left bg-white rounded-xl border border-lime-200 p-5 shadow-sm hover:shadow-md hover:border-lime-400 transition-all group"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="p-2 bg-lime-50 rounded-lg">
+                      <Sprout className="w-5 h-5 text-lime-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Seed Inventory</p>
+                      <p className="text-xs text-gray-500">Stock at a glance</p>
+                    </div>
+                  </div>
+                  <span className="text-xs text-lime-700 font-semibold group-hover:underline">View all →</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="p-3 bg-lime-50 rounded-lg">
+                    <p className="text-xs text-gray-500">Total Items</p>
+                    <p className="text-xl font-bold text-lime-700">{seedStock.total}</p>
+                  </div>
+                  <div className="p-3 bg-red-50 rounded-lg">
+                    <p className="text-xs text-gray-500">Out of Stock</p>
+                    <p className="text-xl font-bold text-red-600">{seedStock.outOfStock}</p>
+                  </div>
+                  <div className="p-3 bg-green-50 rounded-lg">
+                    <p className="text-xs text-gray-500">For Sale</p>
+                    <p className="text-xl font-bold text-green-700">{seedStock.forSale}</p>
+                  </div>
+                </div>
+              </button>
+
+              {/* Food Products Stock */}
+              <button
+                onClick={() => router.push("/stock-overview?tab=food")}
+                className="w-full text-left bg-white rounded-xl border border-amber-200 p-5 shadow-sm hover:shadow-md hover:border-amber-400 transition-all group"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="p-2 bg-amber-50 rounded-lg">
+                      <UtensilsCrossed className="w-5 h-5 text-amber-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Food Products</p>
+                      <p className="text-xs text-gray-500">Stock at a glance</p>
+                    </div>
+                  </div>
+                  <span className="text-xs text-amber-700 font-semibold group-hover:underline">View all →</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="p-3 bg-amber-50 rounded-lg">
+                    <p className="text-xs text-gray-500">Total Items</p>
+                    <p className="text-xl font-bold text-amber-700">{foodStock.total}</p>
+                  </div>
+                  <div className="p-3 bg-red-50 rounded-lg">
+                    <p className="text-xs text-gray-500">Out of Stock</p>
+                    <p className="text-xl font-bold text-red-600">{foodStock.outOfStock}</p>
+                  </div>
+                  <div className="p-3 bg-green-50 rounded-lg">
+                    <p className="text-xs text-gray-500">For Sale</p>
+                    <p className="text-xl font-bold text-green-700">{foodStock.forSale}</p>
+                  </div>
+                </div>
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 xl:grid-cols-[2fr,1fr] gap-6 mb-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

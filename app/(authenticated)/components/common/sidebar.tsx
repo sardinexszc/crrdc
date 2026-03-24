@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList, ShieldCheck } from "lucide-react";
+import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList, ShieldCheck, Sprout, UtensilsCrossed } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
-import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
+import { canAccessRoute, isSuperUser, SEED_MANAGER_EMAIL, FOOD_MANAGER_EMAIL } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
 
 const superNavigation = [
@@ -41,14 +41,33 @@ export default function Sidebar() {
   } = useSidebar();
 
   const hasSuperAccess = isSuperUser(email, rawRole);
+  const normalizedEmail = String(email || "").trim().toLowerCase();
   const navigation = hasSuperAccess ? superNavigation : memberNavigation;
 
-  const visibleNavigation = navigation.filter((item) => {
+  // Build email-specific nav items
+  const emailNavItems = [];
+  if (normalizedEmail === SEED_MANAGER_EMAIL) {
+    emailNavItems.push({ name: "Seed Inventory", href: "/seed-inventory", icon: Sprout });
+  }
+  if (normalizedEmail === FOOD_MANAGER_EMAIL) {
+    emailNavItems.push({ name: "Food Products", href: "/food-products", icon: UtensilsCrossed });
+  }
+
+  const baseNavigation = navigation.filter((item) => {
     if (isLoading) {
       return item.href === "/dashboard" || item.href === "/faculties-staff";
     }
     return canAccessRoute(role, item.href, email, rawRole);
   });
+
+  // Insert email-specific items after Dashboard
+  const visibleNavigation = emailNavItems.length > 0
+    ? [
+        ...baseNavigation.slice(0, 1),
+        ...emailNavItems,
+        ...baseNavigation.slice(1),
+      ]
+    : baseNavigation;
 
   return (
     <>
