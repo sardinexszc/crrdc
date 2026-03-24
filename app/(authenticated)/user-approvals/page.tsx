@@ -469,6 +469,8 @@ export default function WhitelistPage() {
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={setCurrentPage}
+                itemsPerPage={ITEMS_PER_PAGE}
+                totalItems={filtered.length}
               />
             </div>
           )}
@@ -593,7 +595,7 @@ export default function WhitelistPage() {
         isOpen={showConfirm}
         title="Remove from Whitelist"
         message={`Remove "${deleteName}" from the whitelist? They will no longer be able to sign in.`}
-        confirmLabel="Remove"
+        confirmText="Remove"
         onConfirm={confirmDelete}
         onCancel={() => { setShowConfirm(false); setDeleteId(null); setDeleteName(null); }}
       />

@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Edit2, Trash2, Search, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { signIn } from "next-auth/react";
 import Sidebar from "../components/common/sidebar";
