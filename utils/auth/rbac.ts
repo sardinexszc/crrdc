@@ -12,6 +12,7 @@ const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings", "/stock-overv
 const EMAIL_SPECIFIC_ROUTES: Record<string, string[]> = {
   [SEED_MANAGER_EMAIL]: ["/seed-inventory"],
   [FOOD_MANAGER_EMAIL]: ["/food-products"],
+  ["banbansalinas@clsu.edu.ph"]: ["/seed-inventory", "/food-products"],
 };
 
 const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
