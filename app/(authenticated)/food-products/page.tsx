@@ -559,7 +559,7 @@ export default function FoodProductsPage() {
         onConfirm={confirmDelete}
         onCancel={() => { setShowConfirmDialog(false); setProductToDelete(null); }}
       />
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
+      <ToastContainer toasts={toasts} onClose={removeToast} />
     </>
   );
 }

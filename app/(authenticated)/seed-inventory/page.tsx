@@ -641,7 +641,7 @@ export default function SeedInventoryPage() {
         onConfirm={confirmDelete}
         onCancel={() => { setShowConfirmDialog(false); setSeedToDelete(null); }}
       />
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
+      <ToastContainer toasts={toasts} onClose={removeToast} />
     </>
   );
 }
