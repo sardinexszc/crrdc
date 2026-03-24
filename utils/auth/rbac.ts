@@ -10,8 +10,7 @@ const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings", "/stock-overv
 
 // Routes only accessible to a specific email address
 const EMAIL_SPECIFIC_ROUTES: Record<string, string[]> = {
-  [SEED_MANAGER_EMAIL]: ["/seed-inventory"],
-  [FOOD_MANAGER_EMAIL]: ["/food-products"],
+  [SEED_MANAGER_EMAIL]: ["/seed-inventory", "/food-products"],
 };
 
 const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
