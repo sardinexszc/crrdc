@@ -2,9 +2,17 @@ export type AppRole = "administrative" | "information_communication" | "pending"
 export type EmployeeType = "academic" | "non_academic" | "contractual" | "part_time" | "others";
 
 export const SUPERUSER_EMAIL = "crrdc@clsu.edu.ph";
+export const SEED_MANAGER_EMAIL = "marvin_estimada@clsu.edu.ph";
+export const FOOD_MANAGER_EMAIL = "villaviza21252@clsu.edu.ph";
 
 const SHARED_ROUTE_PREFIXES = ["/dashboard"];
-const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings"];
+const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings", "/stock-overview"];
+
+// Routes only accessible to a specific email address
+const EMAIL_SPECIFIC_ROUTES: Record<string, string[]> = {
+  [SEED_MANAGER_EMAIL]: ["/seed-inventory"],
+  [FOOD_MANAGER_EMAIL]: ["/food-products"],
+};
 
 const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
   administrative: ["/document-management", "/faculties-staff"],
@@ -122,6 +130,15 @@ export const getAllowedRoutePrefixesForUser = (role: AppRole, email?: string | n
 };
 
 export const canAccessRoute = (role: AppRole, pathname: string, email?: string | null, rawRole?: string | null) => {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+
+  // Check email-specific routes first
+  for (const [specificEmail, routes] of Object.entries(EMAIL_SPECIFIC_ROUTES)) {
+    if (routes.some((prefix) => startsWithRoutePrefix(pathname, prefix))) {
+      return normalizedEmail === specificEmail || isSuperUser(email, rawRole);
+    }
+  }
+
   if (!isSuperUser(email, rawRole) && SUPER_ONLY_ROUTE_PREFIXES.some((prefix) => startsWithRoutePrefix(pathname, prefix))) {
     return false;
   }
