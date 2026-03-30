@@ -31,18 +31,8 @@ export function useUserRole() {
         .eq("id", user.id)
         .maybeSingle();
 
-      const { data: profileData } = await supabase
-        .from("user_profiles")
-        .select("employee_type")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
       setRawRole(userData?.role || null);
-      const effectiveRole: AppRole = getEffectiveRoleForAccess(
-        userData?.role,
-        profileData?.employee_type,
-        user.email
-      );
+      const effectiveRole: AppRole = getEffectiveRoleForAccess(userData?.role);
       setRole(effectiveRole);
     } catch {
       setRole("pending");

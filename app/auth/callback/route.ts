@@ -2,7 +2,6 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeEmail } from "@/utils/auth/email-domain";
-import { isSuperUser } from "@/utils/auth/rbac";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
 export async function GET(request: NextRequest) {
@@ -60,24 +59,6 @@ export async function GET(request: NextRequest) {
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
     normalizedEmail.split("@")[0];
-
-  // Super admin always has access — ensure record exists and redirect to dashboard
-  if (isSuperUser(normalizedEmail, null)) {
-    await supabaseAdmin
-      .from("users")
-      .upsert(
-        {
-          id: user.id,
-          email: normalizedEmail,
-          full_name: displayName,
-          role: "super_admin",
-          is_active: true,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "email" }
-      );
-    return response;
-  }
 
   // Check email whitelist
   const { data: whitelistEntry, error: whitelistError } = await supabaseAdmin

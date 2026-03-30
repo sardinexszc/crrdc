@@ -27,7 +27,12 @@ export async function PATCH(
     );
   }
 
-  const hasSuperAccess = isSuperUser(actor.email, null);
+  const { data: actorProfile } = await supabaseAdmin
+    .from("users")
+    .select("role")
+    .eq("id", actor.id)
+    .maybeSingle();
+  const hasSuperAccess = isSuperUser(null, actorProfile?.role);
 
   const { data: targetActivity, error: targetLookupError } = await supabaseAdmin
     .from("extension_activities")

@@ -19,12 +19,18 @@ async function getActingUser() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user;
+  if (!user) return { user: null, role: null };
+  const { data: profile } = await supabaseAdmin
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  return { user, role: profile?.role ?? null };
 }
 
 export async function GET() {
-  const user = await getActingUser();
-  if (!user?.email || !isSuperUser(user.email, null)) {
+  const { user, role } = await getActingUser();
+  if (!user?.email || !isSuperUser(null, role)) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 
@@ -62,8 +68,8 @@ function normalizeEmployeeType(val?: string): string {
 }
 
 export async function POST(request: NextRequest) {
-  const user = await getActingUser();
-  if (!user?.email || !isSuperUser(user.email, null)) {
+  const { user, role } = await getActingUser();
+  if (!user?.email || !isSuperUser(null, role)) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 

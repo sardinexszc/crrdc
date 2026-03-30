@@ -19,15 +19,21 @@ async function getActingUser() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user;
+  if (!user) return { user: null, role: null };
+  const { data: profile } = await supabaseAdmin
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  return { user, role: profile?.role ?? null };
 }
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await getActingUser();
-  if (!user?.email || !isSuperUser(user.email, null)) {
+  const { user, role } = await getActingUser();
+  if (!user?.email || !isSuperUser(null, role)) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 
@@ -58,8 +64,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await getActingUser();
-  if (!user?.email || !isSuperUser(user.email, null)) {
+  const { user, role } = await getActingUser();
+  if (!user?.email || !isSuperUser(null, role)) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 

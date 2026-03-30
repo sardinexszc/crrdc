@@ -38,13 +38,7 @@ export default function AuthenticatedLayout({
           .eq("id", user.id)
           .maybeSingle();
 
-        const { data: employeeProfile } = await supabase
-          .from("user_profiles")
-          .select("employee_type")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        const role = getEffectiveRoleForAccess(profileData?.role, employeeProfile?.employee_type, user.email);
+        const role = getEffectiveRoleForAccess(profileData?.role);
         const normalizedRole = normalizeUserRole(profileData?.role);
         const hasRouteAccess = canAccessRoute(role, pathname, user.email, profileData?.role);
 
