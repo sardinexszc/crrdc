@@ -1,13 +1,5 @@
 /**
  * FACULTIES & STAFF PAGE
- * 
- * ⚠️  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `team_members` table.
- * 
- * Required Policies for team_members table:
- * - SELECT: auth.role() = 'authenticated'
- * - INSERT: auth.role() = 'authenticated'
- * - UPDATE: auth.role() = 'authenticated'
- * - DELETE: auth.role() = 'authenticated'
  */
 
 "use client";

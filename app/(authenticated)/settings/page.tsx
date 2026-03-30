@@ -399,11 +399,7 @@ export default function SettingsPage() {
         .from('orders')
         .upsert(backupData.data.orders, { onConflict: 'id' });
 
-      const { error: teamMembersError } = await supabase
-        .from('team_members')
-        .upsert(backupData.data.team_members, { onConflict: 'id' });
-
-      if (usersError || productsError || ordersError || teamMembersError) {
+      if (usersError || productsError || ordersError) {
         throw new Error("Error restoring data to database");
       }
 

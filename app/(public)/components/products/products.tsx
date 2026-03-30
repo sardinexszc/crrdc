@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, Filter, ShoppingCart, Star, Package, Droplets, Shield, Wrench, Apple, Sprout, UtensilsCrossed } from "lucide-react";
+import { Search, Filter, ShoppingCart, Star, Package, Droplets, Shield, Wrench, Apple } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import { inventorySupabase } from "@/utils/supabase/inventory-client";
 
 interface Product {
     id: string;
@@ -26,8 +25,6 @@ const categories = [
     { id: "unhulled_rice", name: "Unhulled Rice", icon: Shield, color: "from-red-500 to-rose-600" },
     { id: "token", name: "Token", icon: Wrench, color: "from-orange-500 to-amber-600" },
     { id: "produce", name: "Produce", icon: Apple, color: "from-purple-500 to-violet-600" },
-    { id: "seed_inventory", name: "Seeds", icon: Sprout, color: "from-lime-500 to-green-600" },
-    { id: "food_product", name: "Food Products", icon: UtensilsCrossed, color: "from-amber-500 to-orange-600" },
 ];
 
 const productsCache = {
@@ -35,38 +32,6 @@ const productsCache = {
     timestamp: 0,
     ttl: 5 * 60 * 1000,
 };
-
-const normalizeSeed = (s: Record<string, unknown>): Product => ({
-    id: `seed_${s.id}`,
-    name: s.name as string,
-    description: s.category === "vegetable"
-        ? (s.unit_label as string | null) ?? ""
-        : [
-            s.price_per_kg != null ? `₱${(s.price_per_kg as number).toLocaleString()}/kg` : null,
-            s.price_per_half_cavan != null ? `₱${(s.price_per_half_cavan as number).toLocaleString()}/½ cavan` : null,
-            s.price_per_cavan != null ? `₱${(s.price_per_cavan as number).toLocaleString()}/cavan` : null,
-          ].filter(Boolean).join(" · "),
-    category: "seed_inventory",
-    price: s.category === "vegetable"
-        ? (s.price_per_unit as number | null) ?? 0
-        : (s.price_per_kg as number | null) ?? 0,
-    stock: s.stock as number,
-    image_url: "",
-    is_active: true,
-    created_at: s.created_at as string,
-});
-
-const normalizeFoodProduct = (p: Record<string, unknown>): Product => ({
-    id: `food_${p.id}`,
-    name: p.name as string,
-    description: "",
-    category: "food_product",
-    price: p.price as number,
-    stock: p.stock as number,
-    image_url: "",
-    is_active: true,
-    created_at: p.created_at as string,
-});
 
 export default function Products({ selectedCategory }: ProductsProps) {
     const [products, setProducts] = useState<Product[]>([]);
@@ -155,17 +120,14 @@ export default function Products({ selectedCategory }: ProductsProps) {
                 return;
             }
 
-            const [productsRes, seedsRes, foodRes] = await Promise.all([
-                supabase.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false }),
-                inventorySupabase.from("seeds").select("id,name,category,price_per_kg,price_per_half_cavan,price_per_cavan,price_per_unit,unit_label,stock,created_at").eq("is_for_sale", true).eq("is_active", true).order("name"),
-                inventorySupabase.from("food_products").select("id,name,category,price,stock,created_at").eq("is_for_sale", true).eq("is_active", true).order("name"),
-            ]);
+            const { data, error } = await supabase
+                .from("products")
+                .select("*")
+                .eq("is_active", true)
+                .order("created_at", { ascending: false });
 
-            if (productsRes.error) throw productsRes.error;
-
-            const normalizedSeeds: Product[] = (seedsRes.data || []).map(normalizeSeed);
-            const normalizedFood: Product[] = (foodRes.data || []).map(normalizeFoodProduct);
-            const combined: Product[] = [...(productsRes.data || []), ...normalizedSeeds, ...normalizedFood];
+            if (error) throw error;
+            const combined: Product[] = data || [];
 
             productsCache.data = combined;
             productsCache.timestamp = now;
@@ -205,8 +167,6 @@ export default function Products({ selectedCategory }: ProductsProps) {
             unhulled_rice: "bg-red-100 text-red-700",
             token: "bg-orange-100 text-orange-700",
             produce: "bg-purple-100 text-purple-700",
-            seed_inventory: "bg-lime-100 text-lime-700",
-            food_product: "bg-amber-100 text-amber-700",
         };
         return colors[category] ?? "bg-gray-100 text-gray-700";
     };
@@ -218,8 +178,6 @@ export default function Products({ selectedCategory }: ProductsProps) {
             unhulled_rice: "Unhulled Rice",
             token: "Token",
             produce: "Produce",
-            seed_inventory: "Seeds",
-            food_product: "Food Products",
         };
         return names[category] ?? category;
     };
