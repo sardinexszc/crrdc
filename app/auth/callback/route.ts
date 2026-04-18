@@ -1,19 +1,33 @@
 import { createServerClient } from "@supabase/ssr";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { normalizeEmail } from "@/utils/auth/email-domain";
+import { isClsuEmail, normalizeEmail } from "@/utils/auth/email-domain";
+import { isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
+import { provisionPendingUser } from "@/utils/auth/provision-user";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
+  const tokenHash = requestUrl.searchParams.get("token_hash");
+  const otpType = requestUrl.searchParams.get("type") as EmailOtpType | null;
+  const nextPath = requestUrl.searchParams.get("next") || "/dashboard";
+  const safeNextPath = nextPath.startsWith("/") ? nextPath : "/dashboard";
 
-  if (!code) {
+  const authError = requestUrl.searchParams.get("error");
+  const authErrorDescription = requestUrl.searchParams.get("error_description");
+  if (authError || authErrorDescription) {
+    const message = encodeURIComponent(authErrorDescription || authError || "Authentication failed.");
+    return NextResponse.redirect(new URL(`/login?error=oauth&message=${message}`, request.url));
+  }
+
+  if (!code && !(tokenHash && otpType)) {
     return NextResponse.redirect(new URL("/login?error=oauth", request.url));
   }
 
-  let response = NextResponse.redirect(new URL("/dashboard", request.url));
+  let response = NextResponse.redirect(new URL(safeNextPath, request.url));
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -27,7 +41,7 @@ export async function GET(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
           });
-          response = NextResponse.redirect(new URL("/dashboard", request.url));
+          response = NextResponse.redirect(new URL(safeNextPath, request.url));
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
           });
@@ -41,9 +55,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(path, request.url));
   };
 
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) {
-    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+  if (code) {
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) {
+      return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+    }
+  } else if (tokenHash && otpType) {
+    const { error: verifyError } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: otpType,
+    });
+
+    if (verifyError) {
+      return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+    }
   }
 
   const {
@@ -55,6 +80,10 @@ export async function GET(request: NextRequest) {
   }
 
   const normalizedEmail = normalizeEmail(user.email);
+  if (!isClsuEmail(normalizedEmail)) {
+    return signOutAndRedirect("/login?error=domain");
+  }
+
   const displayName =
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
@@ -72,38 +101,61 @@ export async function GET(request: NextRequest) {
     return signOutAndRedirect("/login?error=not_authorized");
   }
 
-  // Provision or update user from whitelist data
-  const { error: userUpsertError } = await supabaseAdmin
+  const { data: existingUser, error: existingUserError } = await supabase
     .from("users")
-    .upsert(
-      {
-        id: user.id,
-        email: normalizedEmail,
-        full_name: whitelistEntry.full_name || displayName,
-        role: whitelistEntry.role || "information_communication",
-        is_active: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "email" }
-    );
+    .select("id, role, is_active, full_name")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  if (userUpsertError) {
+  if (existingUserError) {
     return signOutAndRedirect("/login?error=provisioning");
   }
 
-  // Provision or update user profile
-  await supabaseAdmin
-    .from("user_profiles")
-    .upsert(
-      {
-        user_id: user.id,
-        clsu_email: normalizedEmail,
-        employee_type: whitelistEntry.employee_type || "non_academic",
-        division: whitelistEntry.division || null,
-        phone: whitelistEntry.phone || null,
-      },
-      { onConflict: "user_id" }
-    );
+  if (!existingUser) {
+    try {
+      await provisionPendingUser({
+        userId: user.id,
+        email: normalizedEmail,
+        fullName: whitelistEntry.full_name || displayName,
+        clsuEmail: normalizedEmail,
+        division: whitelistEntry.division,
+        employeeType: whitelistEntry.employee_type,
+      });
+    } catch {
+      return signOutAndRedirect("/login?error=provisioning");
+    }
+
+    return signOutAndRedirect("/login?pending=1");
+  }
+
+  const shouldNormalizeLegacyUserRole =
+    !isSuperUser(normalizedEmail, existingUser.role) && normalizeUserRole(existingUser.role) === "pending";
+
+  const { error: syncUserError } = await supabase
+    .from("users")
+    .update({
+      email: normalizedEmail,
+      full_name: existingUser.full_name || whitelistEntry.full_name || displayName,
+      ...(shouldNormalizeLegacyUserRole
+        ? {
+            role: "pending",
+            is_active: false,
+          }
+        : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+
+  if (syncUserError) {
+    return signOutAndRedirect("/login?error=provisioning");
+  }
+
+  const effectiveRole = normalizeUserRole(existingUser.role);
+  const isApproved = effectiveRole !== "pending" && existingUser.is_active !== false;
+
+  if (!isApproved && !isSuperUser(normalizedEmail, existingUser.role)) {
+    return signOutAndRedirect("/login?pending=1");
+  }
 
   return response;
 }

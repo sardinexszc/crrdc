@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import { signIn } from "next-auth/react";
+import { getGoogleOAuthErrorMessage } from "@/utils/auth/google-oauth";
 
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
@@ -505,9 +505,30 @@ export default function DocumentManagementPage() {
 
     setDriveConnecting(true);
     try {
-      await signIn("google", {
-        callbackUrl: "/document-management?drive=connected",
+      const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+      const oauthBaseUrl =
+        configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
+          ? configuredAppUrl.replace(/\/$/, "")
+          : window.location.origin;
+
+      const callbackPath = "/document-management?drive=connected";
+
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${oauthBaseUrl}/auth/callback?next=${encodeURIComponent(callbackPath)}`,
+          queryParams: {
+            hd: "clsu.edu.ph",
+            prompt: "consent",
+            access_type: "offline",
+            scope: "openid email profile https://www.googleapis.com/auth/drive",
+          },
+        },
       });
+
+      if (oauthError) {
+        throw new Error(getGoogleOAuthErrorMessage(oauthError.message));
+      }
     } catch (error: any) {
       showToast(error?.message || "Unable to start Google Drive connection.", "error");
       setDriveConnecting(false);

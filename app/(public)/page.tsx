@@ -43,7 +43,7 @@ export default function HomePage() {
     if (params.get("code")) {
       const query = params.toString();
       const separator = query ? "?" : "";
-      router.replace(`/auth/finish${separator}${query}`);
+      router.replace(`/auth/callback${separator}${query}`);
       return;
     }
 

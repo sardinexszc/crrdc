@@ -119,7 +119,12 @@ export async function POST(request: Request) {
       throw profileUpdateError;
     }
 
-    const loginUrl = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/login`;
+    const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    const appUrl =
+      configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
+        ? configuredAppUrl.replace(/\/$/, "")
+        : new URL(request.url).origin;
+    const loginUrl = `${appUrl}/login`;
     const emailResult = await sendApprovalEmail({
       toEmail: targetUser.email,
       fullName: targetUser.full_name || targetUser.email,
