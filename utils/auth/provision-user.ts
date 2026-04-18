@@ -10,6 +10,17 @@ type ProvisionUserInput = {
   employeeType?: string | null;
 };
 
+const isMissingRelationError = (error: unknown, relationName: string) => {
+  const code = String((error as any)?.code || "").toUpperCase();
+  const message = String((error as any)?.message || "").toLowerCase();
+
+  return (
+    code === "42P01" ||
+    message.includes(`relation \"${relationName.toLowerCase()}\" does not exist`) ||
+    message.includes(`relation '${relationName.toLowerCase()}' does not exist`)
+  );
+};
+
 export async function provisionPendingUser(input: ProvisionUserInput) {
   const userId = input.userId.trim();
   const email = normalizeEmail(input.email);
@@ -63,6 +74,11 @@ export async function provisionPendingUser(input: ProvisionUserInput) {
     );
 
   if (profileUpsertError) {
+    // Keep core onboarding functional even if profile migration has not been applied yet.
+    if (isMissingRelationError(profileUpsertError, "user_profiles")) {
+      return;
+    }
+
     throw new Error(profileUpsertError.message || "Unable to provision user profile.");
   }
 }
