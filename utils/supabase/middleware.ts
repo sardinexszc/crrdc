@@ -2,12 +2,22 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 function isPublicRoute(pathname: string) {
+  // Auth & protected non-app pages
   if (pathname.startsWith('/login')) return true
   if (pathname.startsWith('/signup')) return true
   if (pathname.startsWith('/access')) return true
   if (pathname.startsWith('/auth')) return true
   if (pathname.startsWith('/error')) return true
   if (pathname.startsWith('/api/auth')) return true
+
+  // Public-facing website pages (no login required)
+  if (pathname === '/') return true
+  if (pathname.startsWith('/products')) return true
+  if (pathname.startsWith('/services')) return true
+  if (pathname.startsWith('/extension-activities')) return true
+  if (pathname.startsWith('/privacy')) return true
+  if (pathname.startsWith('/terms')) return true
+  if (pathname.startsWith('/sitemap')) return true
 
   return false
 }

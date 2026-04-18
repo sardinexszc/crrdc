@@ -10,7 +10,6 @@ const BACKUP_TABLES = [
   "projects",
   "extension_activities",
   "services",
-  "team_members",
   "notifications",
   "activity_logs",
   "app_settings",

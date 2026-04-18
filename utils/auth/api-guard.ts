@@ -39,13 +39,7 @@ export async function requireModuleAccess(moduleRoute: string) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const { data: employeeProfile } = await supabase
-    .from("user_profiles")
-    .select("employee_type")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  const role = getEffectiveRoleForAccess(profile?.role, employeeProfile?.employee_type, user.email);
+  const role = getEffectiveRoleForAccess(profile?.role);
   const normalizedRole = normalizeUserRole(profile?.role);
   const isActive = Boolean(profile?.is_active);
 

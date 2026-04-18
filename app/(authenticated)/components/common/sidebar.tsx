@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList } from "lucide-react";
+import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList, ShieldCheck } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
 import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
@@ -10,6 +10,7 @@ import { useUserRole } from "@/utils/hooks/use-user-role";
 const superNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "People Management", href: "/faculties-staff", icon: Users },
+  { name: "Portal Access", href: "/user-approvals", icon: ShieldCheck },
   { name: "Web Content", href: "/content-management", icon: FileText },
   { name: "Documents", href: "/document-management", icon: ClipboardList },
   { name: "Projects", href: "/project-management", icon: Briefcase },
@@ -42,12 +43,14 @@ export default function Sidebar() {
   const hasSuperAccess = isSuperUser(email, rawRole);
   const navigation = hasSuperAccess ? superNavigation : memberNavigation;
 
-  const visibleNavigation = navigation.filter((item) => {
+  const baseNavigation = navigation.filter((item) => {
     if (isLoading) {
       return item.href === "/dashboard" || item.href === "/faculties-staff";
     }
     return canAccessRoute(role, item.href, email, rawRole);
   });
+
+  const visibleNavigation = baseNavigation;
 
   return (
     <>
@@ -113,10 +116,7 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
           {visibleNavigation.map((item, index) => {
-            const isPeopleManagement = item.name === "People Management";
-            const isActive = isPeopleManagement
-              ? pathname === "/faculties-staff" || pathname === "/user-approvals"
-              : pathname === item.href;
+            const isActive = pathname === item.href;
             const Icon = item.icon;
 
             return (
@@ -124,14 +124,13 @@ export default function Sidebar() {
                 key={item.name}
                 href={item.href}
                 onClick={closeMobileSidebar}
-                className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 hover:scale-[1.02] ${isActive
-                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white shadow-md hover:shadow-lg"
+                className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${isActive
+                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white shadow-md"
                   : "text-gray-700 hover:bg-gray-100 hover:text-[#1e6508]"
                   } ${isCollapsed ? "justify-center" : ""} animate-fade-in`}
                 style={{ animationDelay: `${index * 50}ms` }}
               >
-                <Icon className={`w-5 h-5 flex-shrink-0 transition-transform duration-200 ${isActive ? "scale-110" : "group-hover:scale-110"
-                  }`} />
+                <Icon className="w-5 h-5 flex-shrink-0" />
                 {!isCollapsed && (
                   <span className="font-medium transition-all duration-200">
                     {item.name}

@@ -3,9 +3,7 @@
 import { useEffect, useState } from "react";
 import { User, Lock, Bell, Settings, Database, Save, Download, Upload, Clock, AlertTriangle, CheckCircle, FileText, Monitor, Globe, Shield, Trash2, RefreshCw } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { createNotification } from "@/utils/notifications";
@@ -401,11 +399,7 @@ export default function SettingsPage() {
         .from('orders')
         .upsert(backupData.data.orders, { onConflict: 'id' });
 
-      const { error: teamMembersError } = await supabase
-        .from('team_members')
-        .upsert(backupData.data.team_members, { onConflict: 'id' });
-
-      if (usersError || productsError || ordersError || teamMembersError) {
+      if (usersError || productsError || ordersError) {
         throw new Error("Error restoring data to database");
       }
 
@@ -457,13 +451,8 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
             <p className="text-gray-600">Manage your application preferences</p>
@@ -1271,11 +1260,8 @@ export default function SettingsPage() {
           </div>
         </main>
 
-        <Footer />
-      </div>
-
       {/* Toast Container */}
       <ToastContainer toasts={toasts} onClose={removeToast} />
-    </div>
+    </>
   );
 }

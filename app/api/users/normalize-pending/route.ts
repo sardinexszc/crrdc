@@ -7,7 +7,6 @@ import { isClsuEmail } from "@/utils/auth/email-domain";
 export const runtime = "nodejs";
 
 export async function POST() {
-  const SUPER_ADMIN_EMAIL = "crrdc@clsu.edu.ph";
   const guard = await requireModuleAccess("/faculties-staff");
   if (!guard.ok || !guard.user) {
     return guard.response;
@@ -35,7 +34,7 @@ export async function POST() {
 
     const rows = (legacyUsers || []).filter((row) => {
       const email = String(row.email || "").trim().toLowerCase();
-      return Boolean(email) && isClsuEmail(email) && email !== SUPER_ADMIN_EMAIL;
+      return Boolean(email) && isClsuEmail(email);
     });
     if (rows.length === 0) {
       return NextResponse.json({

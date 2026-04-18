@@ -1,8 +1,6 @@
 export type AppRole = "administrative" | "information_communication" | "pending";
 export type EmployeeType = "academic" | "non_academic" | "contractual" | "part_time" | "others";
 
-export const SUPERUSER_EMAIL = "crrdc@clsu.edu.ph";
-
 const SHARED_ROUTE_PREFIXES = ["/dashboard"];
 const SUPER_ONLY_ROUTE_PREFIXES = ["/user-approvals", "/settings"];
 
@@ -66,44 +64,16 @@ export const getRoleDisplayName = (role: AppRole) => {
   return "Administrative";
 };
 
-export const getEffectiveRoleForAccess = (
-  rawRole?: string | null,
-  employeeType?: string | null,
-  email?: string | null
-): AppRole => {
-  if (isSuperUser(email, rawRole)) {
-    return "administrative";
-  }
-
-  const normalizedRole = normalizeUserRole(rawRole);
-  if (normalizedRole === "pending") {
-    return "pending";
-  }
-
-  const normalizedEmployeeType = String(employeeType || "")
-    .trim()
-    .toLowerCase();
-
-  if (normalizedEmployeeType === "academic") {
-    return "information_communication";
-  }
-
-  return "administrative";
+export const getEffectiveRoleForAccess = (rawRole?: string | null): AppRole => {
+  return normalizeUserRole(rawRole);
 };
 
 export const getAllowedRoutePrefixes = (role: AppRole) => {
   return [...SHARED_ROUTE_PREFIXES, ...ROLE_ROUTE_PREFIXES[role]];
 };
 
-export const isSuperUserEmail = (email?: string | null) => {
-  return String(email || "").trim().toLowerCase() === SUPERUSER_EMAIL;
-};
-
-export const isSuperUser = (email?: string | null, rawRole?: string | null) => {
-  if (isSuperUserEmail(email)) {
-    return true;
-  }
-
+// Role is the single source of truth — no hardcoded email grants.
+export const isSuperUser = (_email?: string | null, rawRole?: string | null): boolean => {
   const normalizedRole = normalizeRawRole(rawRole);
   return ["super", "super_admin", "superaccount", "owner", "root"].includes(normalizedRole);
 };

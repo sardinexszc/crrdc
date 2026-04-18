@@ -1,13 +1,5 @@
 /**
  * FACULTIES & STAFF PAGE
- * 
- * ⚠️  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `team_members` table.
- * 
- * Required Policies for team_members table:
- * - SELECT: auth.role() = 'authenticated'
- * - INSERT: auth.role() = 'authenticated'
- * - UPDATE: auth.role() = 'authenticated'
- * - DELETE: auth.role() = 'authenticated'
  */
 
 "use client";
@@ -16,9 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { signIn } from "next-auth/react";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import Pagination from "@/components/ui/Pagination";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
@@ -132,22 +122,7 @@ type UserLiteRow = {
     updated_at: string | null;
 };
 
-type PendingPortalUser = {
-    id: string;
-    full_name: string;
-    email: string;
-    created_at: string;
-    employee_type: "faculty" | "staff" | null;
-    division: string | null;
-};
-
-type PendingApprovalBanner = {
-    type: "success" | "warning";
-    message: string;
-};
-
 export default function FacultiesStaffPage() {
-    const SUPER_ADMIN_EMAIL = "crrdc@clsu.edu.ph";
     const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
     const hasSuperAccess = isSuperUser(roleEmail, rawRole);
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
@@ -185,17 +160,6 @@ export default function FacultiesStaffPage() {
     const [newPassword, setNewPassword] = useState("");
     const [confirmNewPassword, setConfirmNewPassword] = useState("");
     const [passwordSaving, setPasswordSaving] = useState(false);
-    const [pendingUsers, setPendingUsers] = useState<PendingPortalUser[]>([]);
-    const [pendingRoleSelections, setPendingRoleSelections] = useState<Record<string, "administrative" | "information_communication" | "super_admin">>({});
-    const [pendingEmployeeTypeSelections, setPendingEmployeeTypeSelections] = useState<Record<string, "faculty" | "staff">>({});
-    const [pendingDivisionSelections, setPendingDivisionSelections] = useState<Record<string, string>>({});
-    const [approvalWorkingId, setApprovalWorkingId] = useState<string | null>(null);
-    const [deletePendingWorkingId, setDeletePendingWorkingId] = useState<string | null>(null);
-    const [repairingPendingUsers, setRepairingPendingUsers] = useState(false);
-    const [pendingApprovalBanner, setPendingApprovalBanner] = useState<PendingApprovalBanner | null>(null);
-    const [showInviteModal, setShowInviteModal] = useState(false);
-    const [inviteFormData, setInviteFormData] = useState({ email: "", fullName: "", division: "", employeeType: "faculty" });
-    const [inviteSending, setInviteSending] = useState(false);
     const { toasts, showToast, removeToast } = useToast();
     const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -242,46 +206,6 @@ export default function FacultiesStaffPage() {
         } catch { showToast("Request failed", "error"); } finally { setBulkUpdating(false); }
     };
 
-    const handleInviteEmployee = async (e: React.FormEvent) => {
-        e.preventDefault();
-        
-        if (!inviteFormData.email || !inviteFormData.email.includes("@")) {
-            showToast("Please enter a valid email address.", "error");
-            return;
-        }
-
-        setInviteSending(true);
-
-        try {
-            const res = await fetch("/api/auth/invite-employee", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    email: inviteFormData.email,
-                    fullName: inviteFormData.fullName || inviteFormData.email.split("@")[0],
-                    division: inviteFormData.division || null,
-                    employeeType: inviteFormData.employeeType || null,
-                }),
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                showToast(data.error || "Failed to send invitation.", "error");
-                setInviteSending(false);
-                return;
-            }
-
-            showToast(`Invitation sent to ${inviteFormData.email}. They will receive an email with a sign-in link.`, "success");
-            setInviteFormData({ email: "", fullName: "", division: "", employeeType: "faculty" });
-            setShowInviteModal(false);
-            setInviteSending(false);
-        } catch (error: any) {
-            showToast(error?.message || "An error occurred.", "error");
-            setInviteSending(false);
-        }
-    };
-
     const toggleSelectId = (id: string) => {
         setSelectedIds(prev => {
             const next = new Set(prev);
@@ -308,34 +232,6 @@ export default function FacultiesStaffPage() {
         "Information and Communication Division",
         "Plant Breeding and Genetic Resources Division",
     ];
-
-    const pendingDivisionOptions = [
-        "Information and Communication Division",
-        "Farm Resources and Post-Harvest Division",
-        "Crop Management Division",
-        "Plant Breeding and Genetic Resources Division",
-    ];
-
-    const normalizePendingEmployeeType = (value: string | null): "faculty" | "staff" | null => {
-        const normalized = (value || "").trim().toLowerCase();
-        if (normalized === "academic" || normalized === "faculty") return "faculty";
-        if (normalized === "non_academic" || normalized === "staff") return "staff";
-        return null;
-    };
-
-    const normalizePendingDivision = (value: string | null): string | null => {
-        if (!value) return null;
-        const normalized = value.trim().toLowerCase();
-        const divisionMap: Record<string, string> = {
-            "information and communication division": "Information and Communication Division",
-            "information and communcation divistion": "Information and Communication Division",
-            "farm resources and post-harvest division": "Farm Resources and Post-Harvest Division",
-            "crop management division": "Crop Management Division",
-            "crops management division": "Crop Management Division",
-            "plant breeding and genetic resources division": "Plant Breeding and Genetic Resources Division",
-        };
-        return divisionMap[normalized] || null;
-    };
 
     const [formData, setFormData] = useState({
         full_name: "",
@@ -755,104 +651,6 @@ export default function FacultiesStaffPage() {
         }
     }, [loadUnifiedEmployees]);
 
-    const fetchPendingUsers = useCallback(async () => {
-        if (!hasSuperAccess) {
-            setPendingUsers([]);
-            setPendingRoleSelections({});
-            setPendingEmployeeTypeSelections({});
-            setPendingDivisionSelections({});
-            return;
-        }
-
-        try {
-            const { data: pendingRows, error: pendingError } = await supabase
-                .from("users")
-                .select("id, full_name, email, created_at")
-                .in("role", ["pending", "user"])
-                .order("created_at", { ascending: false });
-
-            if (pendingError) throw pendingError;
-
-            const baseRows = (pendingRows || []) as Array<{
-                id: string;
-                full_name: string | null;
-                email: string;
-                created_at: string;
-            }>;
-
-            const filteredRows = baseRows.filter((row) => {
-                const email = row.email.trim().toLowerCase();
-                return email.endsWith("@clsu.edu.ph") && email !== SUPER_ADMIN_EMAIL;
-            });
-
-            if (filteredRows.length === 0) {
-                setPendingUsers([]);
-                setPendingRoleSelections({});
-                setPendingEmployeeTypeSelections({});
-                setPendingDivisionSelections({});
-                return;
-            }
-
-            const userIds = filteredRows.map((row) => row.id);
-            const { data: profileRows, error: profileError } = await supabase
-                .from("user_profiles")
-                .select("user_id, employee_type, division")
-                .in("user_id", userIds);
-
-            if (profileError) throw profileError;
-
-            const profileMap = new Map<string, { employee_type: "faculty" | "staff" | null; division: string | null }>();
-            (profileRows || []).forEach((row: any) => {
-                profileMap.set(row.user_id, {
-                    employee_type: normalizePendingEmployeeType(row.employee_type || null),
-                    division: normalizePendingDivision(row.division || null),
-                });
-            });
-
-            const mappedUsers: PendingPortalUser[] = filteredRows.map((row) => {
-                const profile = profileMap.get(row.id);
-                return {
-                    id: row.id,
-                    full_name: row.full_name || row.email,
-                    email: row.email,
-                    created_at: row.created_at,
-                    employee_type: profile?.employee_type || null,
-                    division: profile?.division || null,
-                };
-            });
-
-            setPendingUsers(mappedUsers);
-            setPendingRoleSelections((prev) => {
-                const next = { ...prev };
-                mappedUsers.forEach((user) => {
-                    if (next[user.id]) return;
-                    next[user.id] = user.employee_type === "faculty" ? "information_communication" : "administrative";
-                });
-                return next;
-            });
-
-            setPendingEmployeeTypeSelections((prev) => {
-                const next = { ...prev };
-                mappedUsers.forEach((user) => {
-                    if (next[user.id]) return;
-                    next[user.id] = user.employee_type || "staff";
-                });
-                return next;
-            });
-
-            setPendingDivisionSelections((prev) => {
-                const next = { ...prev };
-                mappedUsers.forEach((user) => {
-                    if (next[user.id]) return;
-                    next[user.id] = user.division || "";
-                });
-                return next;
-            });
-        } catch (error: any) {
-            showToast(error?.message || "Failed to load pending approvals.", "error");
-        }
-    }, [hasSuperAccess, showToast]);
-
     const fetchSelfEmployee = useCallback(async () => {
         if (!currentUserId) {
             setAcademicEmployees([]);
@@ -991,11 +789,10 @@ export default function FacultiesStaffPage() {
         if (hasSuperAccess) {
             fetchAcademicEmployees();
             fetchNonAcademicEmployees();
-            fetchPendingUsers();
         } else {
             fetchSelfEmployee();
         }
-    }, [roleLoading, hasSuperAccess, fetchAcademicEmployees, fetchNonAcademicEmployees, fetchPendingUsers, fetchSelfEmployee]);
+    }, [roleLoading, hasSuperAccess, fetchAcademicEmployees, fetchNonAcademicEmployees, fetchSelfEmployee]);
 
     useEffect(() => {
         fetchExpiringDocs();
@@ -1687,103 +1484,9 @@ export default function FacultiesStaffPage() {
         }
     };
 
-    const approvePendingPortalUser = async (user: PendingPortalUser) => {
-        setApprovalWorkingId(user.id);
-        setPendingApprovalBanner(null);
-        try {
-            const response = await fetch("/api/users/approve", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    userId: user.id,
-                    role: pendingRoleSelections[user.id] || (user.employee_type === "faculty" ? "information_communication" : "administrative"),
-                    employeeType: pendingEmployeeTypeSelections[user.id] || user.employee_type || "staff",
-                    division: pendingDivisionSelections[user.id] || user.division || "",
-                }),
-            });
-
-            const result = await response.json();
-            if (!response.ok || !result?.ok) {
-                throw new Error(result?.error || "Approval failed.");
-            }
-
-            showToast(`${user.full_name} has been approved.`, "success");
-            if (result.emailWarning) {
-                showToast(`Approval email not sent: ${result.emailWarning}`, "warning");
-                setPendingApprovalBanner({
-                    type: "warning",
-                    message: `Account approved, but approval email was skipped: ${result.emailWarning}`,
-                });
-            } else {
-                setPendingApprovalBanner({
-                    type: "success",
-                    message: `Account approved and notification email sent to ${user.email}.`,
-                });
-            }
-
-            await fetchPendingUsers();
-        } catch (error: any) {
-            showToast(error?.message || "Failed to approve user.", "error");
-        } finally {
-            setApprovalWorkingId(null);
-        }
-    };
-
-    const repairMissingPendingUsers = async () => {
-        setRepairingPendingUsers(true);
-        try {
-            const response = await fetch("/api/users/repair-pending", {
-                method: "POST",
-            });
-
-            const result = await response.json();
-            if (!response.ok || !result?.ok) {
-                throw new Error(result?.error || "Repair failed.");
-            }
-
-            if (result.repairedCount > 0) {
-                showToast(`Recovered ${result.repairedCount} missing account(s) into the approval queue.`, "success");
-            } else {
-                showToast("No missing auth users were found to repair.", "info");
-            }
-
-            await fetchPendingUsers();
-        } catch (error: any) {
-            showToast(error?.message || "Failed to repair missing users.", "error");
-        } finally {
-            setRepairingPendingUsers(false);
-        }
-    };
-
-    const deletePendingPortalUser = async (user: PendingPortalUser) => {
-        const confirmed = window.confirm(`Delete pending account for ${user.full_name} (${user.email})?`);
-        if (!confirmed) return;
-
-        setDeletePendingWorkingId(user.id);
-        try {
-            const response = await fetch("/api/users/delete", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ userId: user.id }),
-            });
-
-            const result = await response.json();
-            if (!response.ok || !result?.ok) {
-                throw new Error(result?.error || "Delete failed.");
-            }
-
-            showToast(`${user.full_name} has been deleted from pending access requests.`, "success");
-            await fetchPendingUsers();
-        } catch (error: any) {
-            showToast(error?.message || "Failed to delete pending user.", "error");
-        } finally {
-            setDeletePendingWorkingId(null);
-        }
-    };
-
     if (loading || roleLoading) {
         return (
-            <div className="flex h-screen items-center justify-center bg-gray-50">
+            <div className="flex flex-1 items-center justify-center">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
                     <p className="text-gray-600 font-medium">Loading profile...</p>
@@ -1794,13 +1497,8 @@ export default function FacultiesStaffPage() {
 
     if (!hasSuperAccess) {
         return (
-            <div className="flex h-screen bg-gray-50">
-                <Sidebar />
-
-                <div className="flex-1 flex flex-col overflow-hidden">
-                    <Header />
-
-                    <main className="flex-1 overflow-y-auto p-6 space-y-6">
+            <>
+                <main className="flex-1 overflow-y-auto p-6 space-y-6">
                         <div>
                             <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
                             <p className="text-gray-600">Update your personal information and account security settings.</p>
@@ -1990,22 +1688,14 @@ export default function FacultiesStaffPage() {
                         </section>
                     </main>
 
-                    <Footer />
-                </div>
-
                 <ToastContainer toasts={toasts} onClose={removeToast} />
-            </div>
+            </>
         );
     }
 
     return (
-        <div className="flex h-screen bg-gray-50">
-            <Sidebar />
-
-            <div className="flex-1 flex flex-col overflow-hidden">
-                <Header />
-
-                <main className="flex-1 overflow-y-auto p-6">
+        <>
+            <main className="flex-1 overflow-y-auto p-6">
                     {/* Page Header */}
                     <div className="flex items-center justify-between mb-6 animate-fade-in">
                         <div>
@@ -2013,7 +1703,7 @@ export default function FacultiesStaffPage() {
                                 {hasSuperAccess ? "People Management" : "My Faculty/Staff Profile"}
                             </h1>
                             <p className="text-gray-600">
-                                {hasSuperAccess ? "Review pending Google sign-ins, approve portal access, and manage employee profiles." : "View and update your own profile"}
+                                {hasSuperAccess ? "Manage employee profiles and documents." : "View and update your own profile"}
                             </p>
                         </div>
                         <div className="flex gap-2">
@@ -2089,13 +1779,6 @@ export default function FacultiesStaffPage() {
                                 )}
                             </div>}
                             {hasSuperAccess && <button
-                                onClick={() => setShowInviteModal(true)}
-                                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
-                            >
-                                <Mail className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
-                                Invite Employee
-                            </button>}
-                            {hasSuperAccess && <button
                                 onClick={() => openModal()}
                                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
                             >
@@ -2103,144 +1786,6 @@ export default function FacultiesStaffPage() {
                                 Add Member
                             </button>}
                         </div>
-                    </div>
-
-                    <div className="mb-6 bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
-                            <div>
-                                <h2 className="text-lg font-semibold text-gray-900">Pending Portal Access</h2>
-                                <p className="text-sm text-gray-600 mt-1">
-                                    New Google users are intentionally blocked until the super admin approves them. Once approved, they can sign in with Google and access the dashboard.
-                                </p>
-                            </div>
-                            <button
-                                onClick={repairMissingPendingUsers}
-                                disabled={repairingPendingUsers}
-                                className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-60"
-                            >
-                                {repairingPendingUsers ? "Repairing..." : "Repair Missing Pending Users"}
-                            </button>
-                        </div>
-
-                        {pendingApprovalBanner && (
-                            <div
-                                className={`mb-4 rounded-lg border p-4 text-sm ${pendingApprovalBanner.type === "warning"
-                                        ? "bg-amber-50 border-amber-200 text-amber-900"
-                                        : "bg-emerald-50 border-emerald-200 text-emerald-900"
-                                    }`}
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <p>{pendingApprovalBanner.message}</p>
-                                    <button
-                                        type="button"
-                                        onClick={() => setPendingApprovalBanner(null)}
-                                        className="text-xs font-semibold underline underline-offset-2"
-                                    >
-                                        Dismiss
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
-                        {pendingUsers.length === 0 ? (
-                            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800">
-                                No users are waiting for approval right now.
-                            </div>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="min-w-full text-sm">
-                                    <thead className="bg-gray-50 border-b border-gray-200">
-                                        <tr>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Name</th>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Email</th>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Employee Type</th>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Division</th>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Grant Role</th>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Created</th>
-                                            <th className="text-left px-4 py-3 font-semibold text-gray-700">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {pendingUsers.map((user) => (
-                                            <tr key={user.id} className="border-b border-gray-100">
-                                                <td className="px-4 py-3 font-medium text-gray-900">{user.full_name}</td>
-                                                <td className="px-4 py-3 text-gray-700">{user.email}</td>
-                                                <td className="px-4 py-3">
-                                                    <select
-                                                        className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
-                                                        value={pendingEmployeeTypeSelections[user.id] || user.employee_type || "staff"}
-                                                        onChange={(event) =>
-                                                            setPendingEmployeeTypeSelections((prev) => ({
-                                                                ...prev,
-                                                                [user.id]: event.target.value as "faculty" | "staff",
-                                                            }))
-                                                        }
-                                                    >
-                                                        <option className="text-gray-900" value="faculty">Faculty</option>
-                                                        <option className="text-gray-900" value="staff">Staff</option>
-                                                    </select>
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <select
-                                                        className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
-                                                        value={pendingDivisionSelections[user.id] || user.division || ""}
-                                                        onChange={(event) =>
-                                                            setPendingDivisionSelections((prev) => ({
-                                                                ...prev,
-                                                                [user.id]: event.target.value,
-                                                            }))
-                                                        }
-                                                    >
-                                                        <option className="text-gray-500" value="">Select division</option>
-                                                        {pendingDivisionOptions.map((division) => (
-                                                            <option className="text-gray-900" key={division} value={division}>{division}</option>
-                                                        ))}
-                                                    </select>
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <select
-                                                        className="border border-gray-300 bg-white text-gray-900 rounded-lg px-3 py-2 text-sm font-medium"
-                                                        value={pendingRoleSelections[user.id] || "information_communication"}
-                                                        onChange={(event) =>
-                                                            setPendingRoleSelections((prev) => ({
-                                                                ...prev,
-                                                                [user.id]: event.target.value as "administrative" | "information_communication" | "super_admin",
-                                                            }))
-                                                        }
-                                                    >
-                                                        <option className="text-gray-900" value="administrative">Administrative</option>
-                                                        <option className="text-gray-900" value="information_communication">Information & Communication</option>
-                                                        <option className="text-gray-900" value="super_admin">Super Admin</option>
-                                                    </select>
-                                                </td>
-                                                <td className="px-4 py-3 text-gray-600">{new Date(user.created_at).toLocaleString()}</td>
-                                                <td className="px-4 py-3">
-                                                    {(!pendingDivisionSelections[user.id] && !user.division) && (
-                                                        <p className="text-xs text-amber-700 mb-2">Select division before approval.</p>
-                                                    )}
-                                                    <div className="flex items-center gap-2">
-                                                        <button
-                                                            onClick={() => approvePendingPortalUser(user)}
-                                                            disabled={approvalWorkingId === user.id || deletePendingWorkingId === user.id || !(pendingDivisionSelections[user.id] || user.division)}
-                                                            className="bg-[#1e6508] text-white px-3 py-2 rounded-lg hover:bg-[#154a06] disabled:opacity-60"
-                                                        >
-                                                            {approvalWorkingId === user.id ? "Approving..." : "Approve and Notify"}
-                                                        </button>
-                                                        <button
-                                                            onClick={() => deletePendingPortalUser(user)}
-                                                            disabled={approvalWorkingId === user.id || deletePendingWorkingId === user.id}
-                                                            className="bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 disabled:opacity-60"
-                                                        >
-                                                            {deletePendingWorkingId === user.id ? "Deleting..." : "Delete"}
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
                     </div>
 
                     {/* Tabs */}
@@ -2672,9 +2217,6 @@ export default function FacultiesStaffPage() {
                     )}
                 </main>
 
-                <Footer />
-            </div>
-
             {/* Add/Edit Modal */}
             {showModal && (
                 <div
@@ -3034,94 +2576,6 @@ export default function FacultiesStaffPage() {
                 </div>
             )}
 
-            {/* Invite Employee Modal */}
-            {showInviteModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-xl shadow-xl p-8 max-w-md w-full mx-4 animate-[slideUp_0.3s_ease-out]">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-1">Invite Employee</h2>
-                        <p className="text-gray-600 text-sm mb-6">Send a magic link sign-in invitation to a new employee.</p>
-
-                        <form onSubmit={handleInviteEmployee} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                                <input
-                                    type="email"
-                                    value={inviteFormData.email}
-                                    onChange={(e) => setInviteFormData({ ...inviteFormData, email: e.target.value })}
-                                    placeholder="employee@clsu.edu.ph"
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                                    required
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name (Optional)</label>
-                                <input
-                                    type="text"
-                                    value={inviteFormData.fullName}
-                                    onChange={(e) => setInviteFormData({ ...inviteFormData, fullName: e.target.value })}
-                                    placeholder="Employee Name"
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Employee Type (Optional)</label>
-                                <select
-                                    value={inviteFormData.employeeType}
-                                    onChange={(e) => setInviteFormData({ ...inviteFormData, employeeType: e.target.value as "faculty" | "staff" })}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                                >
-                                    <option value="faculty">Faculty</option>
-                                    <option value="staff">Staff</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Division (Optional)</label>
-                                <select
-                                    value={inviteFormData.division}
-                                    onChange={(e) => setInviteFormData({ ...inviteFormData, division: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                                >
-                                    <option value="">Select a division</option>
-                                    {divisionOptions.map((div) => (
-                                        <option key={div} value={div}>{div}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
-                                <p className="font-medium mb-1">How it works:</p>
-                                <ul className="list-disc list-inside space-y-1 text-xs">
-                                    <li>Employee receives a sign-in link via email</li>
-                                    <li>They click the link and are authenticated</li>
-                                    <li>Account starts in "pending" status until approved</li>
-                                    <li>After approval, they can access the dashboard</li>
-                                </ul>
-                            </div>
-
-                            <div className="flex gap-3 pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={inviteSending}
-                                    className="flex-1 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-60"
-                                >
-                                    {inviteSending ? "Sending..." : "Send Invitation"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowInviteModal(false)}
-                                    className="flex-1 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-all"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
             {/* Toast Container */}
             <ToastContainer toasts={toasts} onClose={removeToast} />
 
@@ -3276,6 +2730,6 @@ export default function FacultiesStaffPage() {
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }

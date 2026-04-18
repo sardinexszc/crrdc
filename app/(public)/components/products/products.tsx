@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, Filter, ShoppingCart, Star, Package, Droplets, Shield, Wrench, Apple, Sprout } from "lucide-react";
+import { Search, Filter, ShoppingCart, Star, Package, Droplets, Shield, Wrench, Apple } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 
 interface Product {
@@ -21,7 +21,6 @@ interface ProductsProps {
 }
 
 const categories = [
-    { id: "seeds", name: "Seeds", icon: Sprout, color: "from-green-500 to-emerald-600" },
     { id: "rice", name: "Rice", icon: Droplets, color: "from-blue-500 to-cyan-600" },
     { id: "unhulled_rice", name: "Unhulled Rice", icon: Shield, color: "from-red-500 to-rose-600" },
     { id: "token", name: "Token", icon: Wrench, color: "from-orange-500 to-amber-600" },
@@ -114,7 +113,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
         try {
             setLoading(true);
             const now = Date.now();
-            
+
             if (productsCache.data && (now - productsCache.timestamp) < productsCache.ttl) {
                 setProducts(productsCache.data);
                 setLoading(false);
@@ -128,12 +127,11 @@ export default function Products({ selectedCategory }: ProductsProps) {
                 .order("created_at", { ascending: false });
 
             if (error) throw error;
+            const combined: Product[] = data || [];
 
-            const productsData = data || [];
-            productsCache.data = productsData;
+            productsCache.data = combined;
             productsCache.timestamp = now;
-
-            setProducts(productsData);
+            setProducts(combined);
         } catch (error) {
             console.error("Error fetching products:", error);
             if (productsCache.data) {
@@ -163,14 +161,25 @@ export default function Products({ selectedCategory }: ProductsProps) {
     const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
 
     const getCategoryColor = (category: string) => {
-        const colors = {
+        const colors: Record<string, string> = {
             seeds: "bg-green-100 text-green-700",
             rice: "bg-blue-100 text-blue-700",
             unhulled_rice: "bg-red-100 text-red-700",
             token: "bg-orange-100 text-orange-700",
             produce: "bg-purple-100 text-purple-700",
         };
-        return colors[category as keyof typeof colors] || "bg-gray-100 text-gray-700";
+        return colors[category] ?? "bg-gray-100 text-gray-700";
+    };
+
+    const getCategoryDisplayName = (category: string) => {
+        const names: Record<string, string> = {
+            seeds: "Seeds",
+            rice: "Rice",
+            unhulled_rice: "Unhulled Rice",
+            token: "Token",
+            produce: "Produce",
+        };
+        return names[category] ?? category;
     };
 
     if (loading) {
@@ -300,7 +309,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
 
                                         <div className="absolute top-2 left-2 z-10">
                                             <span className={`px-2 py-1 rounded text-xs font-medium ${getCategoryColor(product.category)}`}>
-                                                {product.category}
+                                                {getCategoryDisplayName(product.category)}
                                             </span>
                                         </div>
 

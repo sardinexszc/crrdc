@@ -8,6 +8,9 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 import { canAccessRoute, getDefaultRouteForRole, getEffectiveRoleForAccess, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 import { SidebarProvider } from "./contexts/SidebarContext";
+import Sidebar from "./components/common/sidebar";
+import Header from "./components/common/header";
+import Footer from "./components/common/footer";
 
 export default function AuthenticatedLayout({
   children,
@@ -35,13 +38,7 @@ export default function AuthenticatedLayout({
           .eq("id", user.id)
           .maybeSingle();
 
-        const { data: employeeProfile } = await supabase
-          .from("user_profiles")
-          .select("employee_type")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        const role = getEffectiveRoleForAccess(profileData?.role, employeeProfile?.employee_type, user.email);
+        const role = getEffectiveRoleForAccess(profileData?.role);
         const normalizedRole = normalizeUserRole(profileData?.role);
         const hasRouteAccess = canAccessRoute(role, pathname, user.email, profileData?.role);
 
@@ -106,7 +103,14 @@ export default function AuthenticatedLayout({
 
   return (
     <SidebarProvider>
-      {children}
+      <div className="flex h-screen bg-gray-50">
+        <Sidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <Header />
+          {children}
+          <Footer />
+        </div>
+      </div>
     </SidebarProvider>
   );
 }

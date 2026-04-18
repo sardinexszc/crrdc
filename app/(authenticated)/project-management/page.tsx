@@ -23,9 +23,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, X, Download, CheckSquare, Square, Flag, Loader2 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import Sidebar from "../components/common/sidebar";
-import Header from "../components/common/header";
-import Footer from "../components/common/footer";
+
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
@@ -462,13 +460,8 @@ export default function ProjectManagementPage() {
   const resetPage = () => setCurrentPage(1);
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto p-6">
+    <>
+      <main className="flex-1 overflow-y-auto p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">Project Management</h1>
             <p className="text-gray-600">Track and manage all funded and internally supported projects</p>
@@ -486,7 +479,7 @@ export default function ProjectManagementPage() {
                   setSearchTerm(e.target.value);
                   resetPage();
                 }}
-                className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-500"
+                className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-500"
               />
             </div>
 
@@ -496,7 +489,7 @@ export default function ProjectManagementPage() {
                 setFilterStatus(e.target.value);
                 resetPage();
               }}
-              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
             >
               <option value="">All Status</option>
               {projectStatuses.map((status) => (
@@ -512,7 +505,7 @@ export default function ProjectManagementPage() {
                 setFilterAgencyStatus(e.target.value);
                 resetPage();
               }}
-              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
             >
               <option value="">All Agencies</option>
               {agencyStatuses.map((status) => (
@@ -525,7 +518,7 @@ export default function ProjectManagementPage() {
             <div className="relative">
               <button
                 onClick={() => setShowExportMenu(!showExportMenu)}
-                className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+                className="w-full border-2 border-[#1e6508] text-[#1e6508] hover:bg-green-50 font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition"
               >
                 <Download className="h-4 w-4" />
                 Export
@@ -553,7 +546,7 @@ export default function ProjectManagementPage() {
                 resetForm();
                 setIsModalOpen(true);
               }}
-              className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
+              className="bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
             >
               <Plus className="h-4 w-4" />
               New Project
@@ -575,7 +568,7 @@ export default function ProjectManagementPage() {
               onClick={() => setViewType("list")}
               className={`px-4 py-2 rounded-lg font-medium ${
                 viewType === "list"
-                  ? "bg-blue-500 text-white"
+                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                   : "bg-gray-200 text-gray-700"
               }`}
             >
@@ -585,7 +578,7 @@ export default function ProjectManagementPage() {
               onClick={() => setViewType("grid")}
               className={`px-4 py-2 rounded-lg font-medium ${
                 viewType === "grid"
-                  ? "bg-blue-500 text-white"
+                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                   : "bg-gray-200 text-gray-700"
               }`}
             >
@@ -658,7 +651,7 @@ export default function ProjectManagementPage() {
                           <div className="flex gap-2 justify-center">
                             <button
                               onClick={() => handleEdit(project)}
-                              className="text-blue-600 hover:text-blue-800 font-bold"
+                              className="text-[#1e6508] hover:text-[#154a06] font-bold"
                             >
                               <Edit2 className="h-4 w-4" />
                             </button>
@@ -695,7 +688,7 @@ export default function ProjectManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-blue-500 text-white"
+                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                               : "border border-gray-300 text-gray-700 hover:bg-gray-100"
                           }`}
                         >
@@ -760,7 +753,7 @@ export default function ProjectManagementPage() {
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleEdit(project)}
-                        className="flex-1 text-blue-600 hover:text-blue-800 font-bold py-1 hover:bg-blue-50 rounded transition"
+                        className="flex-1 text-[#1e6508] hover:text-[#154a06] font-bold py-1 hover:bg-green-50 rounded transition"
                       >
                         Edit
                       </button>
@@ -794,7 +787,7 @@ export default function ProjectManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-blue-500 text-white"
+                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
                               : "border border-gray-300 text-gray-700 hover:bg-gray-100"
                           }`}
                         >
@@ -816,14 +809,11 @@ export default function ProjectManagementPage() {
           )}
         </main>
 
-        <Footer />
-      </div>
-
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-4xl w-full max-h-[95vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100 flex justify-between items-center">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">
                   {editingId ? "Edit Project" : "New Project"}
@@ -850,7 +840,7 @@ export default function ProjectManagementPage() {
                     type="text"
                     value={formData.project_title}
                     onChange={(e) => setFormData({ ...formData, project_title: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Enter project title"
                   />
                 </div>
@@ -859,7 +849,7 @@ export default function ProjectManagementPage() {
                   <textarea
                     value={formData.project_summary}
                     onChange={(e) => setFormData({ ...formData, project_summary: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Brief summary of the project"
                     rows={3}
                   />
@@ -880,7 +870,7 @@ export default function ProjectManagementPage() {
                     }}
                     onFocus={(e) => setLeaderMatches(getNameMatches(e.target.value))}
                     onBlur={() => setTimeout(() => setLeaderMatches([]), 150)}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Name of project leader"
                   />
                   {leaderMatches.length > 0 && (
@@ -907,7 +897,7 @@ export default function ProjectManagementPage() {
                   <select
                     value={formData.project_status}
                     onChange={(e) => setFormData({ ...formData, project_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     {projectStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -950,7 +940,7 @@ export default function ProjectManagementPage() {
                               150
                             )
                           }
-                          className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                          className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                           placeholder="Staff name"
                         />
                         {staffMatches[index]?.length ? (
@@ -983,7 +973,7 @@ export default function ProjectManagementPage() {
                             newStaff[index].role = e.target.value;
                             setFormData({ ...formData, project_staff: newStaff });
                           }}
-                          className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                          className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                           placeholder="Role (optional)"
                         />
                       </div>
@@ -1004,7 +994,7 @@ export default function ProjectManagementPage() {
                     const newStaff = [...formData.project_staff, { name: "", role: "" }];
                     setFormData({ ...formData, project_staff: newStaff });
                   }}
-                  className="mt-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium text-sm"
+                  className="mt-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white rounded-lg font-medium text-sm"
                 >
                   + Add Staff
                 </button>
@@ -1018,7 +1008,7 @@ export default function ProjectManagementPage() {
                     type="text"
                     value={formData.funding_agency_name}
                     onChange={(e) => setFormData({ ...formData, funding_agency_name: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                     placeholder="Name of funding agency"
                   />
                 </div>
@@ -1027,7 +1017,7 @@ export default function ProjectManagementPage() {
                   <select
                     value={formData.agency_status}
                     onChange={(e) => setFormData({ ...formData, agency_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     {agencyStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1045,7 +1035,7 @@ export default function ProjectManagementPage() {
                   type="number"
                   value={formData.funding_amount}
                   onChange={(e) => setFormData({ ...formData, funding_amount: parseFloat(e.target.value) || 0 })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                   placeholder="Enter funding amount"
                 />
               </div>
@@ -1056,7 +1046,7 @@ export default function ProjectManagementPage() {
                 <select
                   value={formData.terminal_report_status}
                   onChange={(e) => setFormData({ ...formData, terminal_report_status: e.target.value as any })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                 >
                     {terminalReportStatuses.map((status) => (
                     <option key={status} value={status}>
@@ -1094,7 +1084,7 @@ export default function ProjectManagementPage() {
                           publication: { ...formData.publication, doi: e.target.value },
                         })
                       }
-                      className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium placeholder-gray-400"
+                      className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
                       placeholder="DOI"
                     />
                   )}
@@ -1108,7 +1098,7 @@ export default function ProjectManagementPage() {
                   <select
                     value={formData.ip_status}
                     onChange={(e) => setFormData({ ...formData, ip_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     {ipStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1122,7 +1112,7 @@ export default function ProjectManagementPage() {
                   <select
                     value={formData.ip_category}
                     onChange={(e) => setFormData({ ...formData, ip_category: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
                   >
                     {ipCategories.map((category) => (
                       <option key={category} value={category}>
@@ -1146,7 +1136,7 @@ export default function ProjectManagementPage() {
                 </button>
                 <button
                   onClick={handleSave}
-                  className="flex-1 px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-bold"
+                  className="flex-1 px-6 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white rounded-lg font-bold"
                 >
                   {editingId ? "Update Project" : "Create Project"}
                 </button>
@@ -1160,7 +1150,7 @@ export default function ProjectManagementPage() {
       {viewingProject && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-3xl w-full max-h-[95vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100 flex justify-between items-center sticky top-0">
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center sticky top-0">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Project Details</h2>
                 <p className="text-sm text-gray-600 mt-1">View complete project information</p>
@@ -1407,6 +1397,6 @@ export default function ProjectManagementPage() {
       )}
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
-    </div>
+    </>
   );
 }
