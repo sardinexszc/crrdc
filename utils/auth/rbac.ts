@@ -79,23 +79,19 @@ export const isSuperUser = (_email?: string | null, rawRole?: string | null): bo
 };
 
 export const getAllowedRoutePrefixesForUser = (role: AppRole, email?: string | null, rawRole?: string | null) => {
-  if (isSuperUser(email, rawRole)) {
-    return [
-      ...SHARED_ROUTE_PREFIXES,
-      ...SUPER_ONLY_ROUTE_PREFIXES,
-      ...ROLE_ROUTE_PREFIXES.administrative,
-      ...ROLE_ROUTE_PREFIXES.information_communication,
-    ];
-  }
+  void role;
+  void email;
+  void rawRole;
 
-  return getAllowedRoutePrefixes(role);
+  return [
+    ...SHARED_ROUTE_PREFIXES,
+    ...SUPER_ONLY_ROUTE_PREFIXES,
+    ...ROLE_ROUTE_PREFIXES.administrative,
+    ...ROLE_ROUTE_PREFIXES.information_communication,
+  ];
 };
 
 export const canAccessRoute = (role: AppRole, pathname: string, email?: string | null, rawRole?: string | null) => {
-  if (!isSuperUser(email, rawRole) && SUPER_ONLY_ROUTE_PREFIXES.some((prefix) => startsWithRoutePrefix(pathname, prefix))) {
-    return false;
-  }
-
   const allowed = getAllowedRoutePrefixesForUser(role, email, rawRole);
   return allowed.some((prefix) => startsWithRoutePrefix(pathname, prefix));
 };
