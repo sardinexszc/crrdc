@@ -102,7 +102,7 @@ export const canAccessRoute = (role: AppRole, pathname: string, email?: string |
 
 export const getDefaultRouteForRole = (role: AppRole) => {
   if (role === "pending") {
-    return "/login";
+    return "/loginaccesscrrdc2026";
   }
   const roleRoutes = ROLE_ROUTE_PREFIXES[role];
   return roleRoutes[0] || "/dashboard";

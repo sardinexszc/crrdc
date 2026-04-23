@@ -13,7 +13,7 @@ function LoginPageWrapper() {
   useEffect(() => {
     const access = sessionStorage.getItem("accessGranted");
     if (!access) {
-      router.replace("/access?redirect=login");
+      router.replace("/access?redirect=loginaccesscrrdc2026");
     } else {
       setHasAccess(true);
     }
@@ -127,7 +127,7 @@ function LoginPage() {
         : window.location.origin;
 
     if (window.location.origin !== oauthBaseUrl) {
-      window.location.href = `${oauthBaseUrl}/login`;
+      window.location.href = `${oauthBaseUrl}/loginaccesscrrdc2026`;
       return;
     }
 

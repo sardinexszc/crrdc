@@ -8,7 +8,7 @@ export default function SignupPageWrapper() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace("/login");
+    router.replace("/loginaccesscrrdc2026");
   }, [router]);
 
   return null;

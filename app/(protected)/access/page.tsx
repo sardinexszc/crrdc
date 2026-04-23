@@ -12,7 +12,7 @@ function AccessPageContent() {
   const [isShaking, setIsShaking] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const inputsRef = useRef<HTMLInputElement[]>([]);
-  const redirectTo = searchParams.get("redirect") || "login";
+  const redirectTo = searchParams.get("redirect") || "loginaccesscrrdc2026";
 
   useEffect(() => {
     const checkAuth = async () => {

@@ -46,7 +46,7 @@ export default function AuthenticatedLayout({
           setIsAuthorized(false);
           if (normalizedRole === "pending" && !isSuperUser(user.email, profileData?.role)) {
             await supabase.auth.signOut();
-            router.replace("/login?pending=1");
+            router.replace("/loginaccesscrrdc2026?pending=1");
             return;
           }
           router.replace(getDefaultRouteForRole(role));

@@ -107,7 +107,7 @@ export default function DashboardPage() {
   const checkAuth = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      router.push("/login");
+      router.push("/loginaccesscrrdc2026");
     }
   }, [router]);
 

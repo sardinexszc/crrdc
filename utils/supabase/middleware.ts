@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 function isPublicRoute(pathname: string) {
   // Auth & protected non-app pages
-  if (pathname.startsWith('/login')) return true
+  if (pathname.startsWith('/loginaccesscrrdc2026')) return true
   if (pathname.startsWith('/signup')) return true
   if (pathname.startsWith('/access')) return true
   if (pathname.startsWith('/auth')) return true
@@ -64,7 +64,7 @@ export async function updateSession(request: NextRequest) {
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    url.pathname = '/loginaccesscrrdc2026'
     return NextResponse.redirect(url)
   }
 

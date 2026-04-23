@@ -55,13 +55,13 @@ export default function OAuthFinishPage() {
         }
 
         if (!hasUser) {
-          router.replace("/login?error=oauth&message=Unable%20to%20finalize%20email%20sign-in.");
+          router.replace("/loginaccesscrrdc2026?error=oauth&message=Unable%20to%20finalize%20email%20sign-in.");
           return;
         }
 
         router.replace(`/auth/callback?mode=session&next=${encodeURIComponent(safeNextPath)}`);
       } catch {
-        router.replace("/login?error=oauth&message=Unable%20to%20finalize%20email%20sign-in.");
+        router.replace("/loginaccesscrrdc2026?error=oauth&message=Unable%20to%20finalize%20email%20sign-in.");
       }
     };
 

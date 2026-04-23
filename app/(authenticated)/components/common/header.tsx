@@ -178,7 +178,7 @@ export default function Header() {
     // Clear the user cache
     userCache = null;
     await supabase.auth.signOut();
-    router.push("/login");
+    router.push("/loginaccesscrrdc2026");
   };
 
   const handleOpenUserManagement = (event: React.MouseEvent) => {

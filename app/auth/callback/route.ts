@@ -21,13 +21,13 @@ export async function GET(request: NextRequest) {
   const authErrorDescription = requestUrl.searchParams.get("error_description");
   if (authError || authErrorDescription) {
     const message = encodeURIComponent(authErrorDescription || authError || "Authentication failed.");
-    return NextResponse.redirect(new URL(`/login?error=oauth&message=${message}`, request.url));
+    return NextResponse.redirect(new URL(`/loginaccesscrrdc2026?error=oauth&message=${message}`, request.url));
   }
 
   const allowExistingSession = mode === "session";
 
   if (!code && !(tokenHash && otpType) && !allowExistingSession) {
-    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+    return NextResponse.redirect(new URL("/loginaccesscrrdc2026?error=oauth", request.url));
   }
 
   let response = NextResponse.redirect(new URL(safeNextPath, request.url));
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
     if (exchangeError) {
-      return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+      return NextResponse.redirect(new URL("/loginaccesscrrdc2026?error=oauth", request.url));
     }
   } else if (tokenHash && otpType) {
     const { error: verifyError } = await supabase.auth.verifyOtp({
@@ -70,10 +70,10 @@ export async function GET(request: NextRequest) {
     });
 
     if (verifyError) {
-      return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+      return NextResponse.redirect(new URL("/loginaccesscrrdc2026?error=oauth", request.url));
     }
   } else if (!allowExistingSession) {
-    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+    return NextResponse.redirect(new URL("/loginaccesscrrdc2026?error=oauth", request.url));
   }
 
   const {
@@ -81,12 +81,12 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
-    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+    return NextResponse.redirect(new URL("/loginaccesscrrdc2026?error=oauth", request.url));
   }
 
   const normalizedEmail = normalizeEmail(user.email);
   if (!isClsuEmail(normalizedEmail)) {
-    return signOutAndRedirect("/login?error=domain");
+    return signOutAndRedirect("/loginaccesscrrdc2026?error=domain");
   }
 
   const displayName =
@@ -103,7 +103,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
 
   if (whitelistError || !whitelistEntry) {
-    return signOutAndRedirect("/login?error=not_authorized");
+    return signOutAndRedirect("/loginaccesscrrdc2026?error=not_authorized");
   }
 
   const { data: existingUser, error: existingUserError } = await supabase
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
 
   if (existingUserError) {
-    return signOutAndRedirect("/login?error=provisioning");
+    return signOutAndRedirect("/loginaccesscrrdc2026?error=provisioning");
   }
 
   if (!existingUser) {
@@ -127,10 +127,10 @@ export async function GET(request: NextRequest) {
         employeeType: whitelistEntry.employee_type,
       });
     } catch {
-      return signOutAndRedirect("/login?error=provisioning");
+      return signOutAndRedirect("/loginaccesscrrdc2026?error=provisioning");
     }
 
-    return signOutAndRedirect("/login?pending=1");
+    return signOutAndRedirect("/loginaccesscrrdc2026?pending=1");
   }
 
   const shouldNormalizeLegacyUserRole =
@@ -152,14 +152,14 @@ export async function GET(request: NextRequest) {
     .eq("id", user.id);
 
   if (syncUserError) {
-    return signOutAndRedirect("/login?error=provisioning");
+    return signOutAndRedirect("/loginaccesscrrdc2026?error=provisioning");
   }
 
   const effectiveRole = normalizeUserRole(existingUser.role);
   const isApproved = effectiveRole !== "pending" && existingUser.is_active !== false;
 
   if (!isApproved && !isSuperUser(normalizedEmail, existingUser.role)) {
-    return signOutAndRedirect("/login?pending=1");
+    return signOutAndRedirect("/loginaccesscrrdc2026?pending=1");
   }
 
   return response;

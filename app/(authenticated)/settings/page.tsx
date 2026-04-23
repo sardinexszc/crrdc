@@ -168,7 +168,7 @@ export default function SettingsPage() {
         showToast("Cache cleared successfully!", "success");
         // Optionally redirect to login
         setTimeout(() => {
-          window.location.href = "/login";
+          window.location.href = "/loginaccesscrrdc2026";
         }, 2000);
       } catch (error) {
         console.error("Error clearing cache:", error);

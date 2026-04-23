@@ -124,7 +124,7 @@ export async function POST(request: Request) {
       configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
         ? configuredAppUrl.replace(/\/$/, "")
         : new URL(request.url).origin;
-    const loginUrl = `${appUrl}/login`;
+    const loginUrl = `${appUrl}/loginaccesscrrdc2026`;
     const emailResult = await sendApprovalEmail({
       toEmail: targetUser.email,
       fullName: targetUser.full_name || targetUser.email,
