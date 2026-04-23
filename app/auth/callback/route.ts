@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get("code");
   const tokenHash = requestUrl.searchParams.get("token_hash");
   const otpType = requestUrl.searchParams.get("type") as EmailOtpType | null;
+  const mode = requestUrl.searchParams.get("mode");
   const nextPath = requestUrl.searchParams.get("next") || "/dashboard";
   const safeNextPath = nextPath.startsWith("/") ? nextPath : "/dashboard";
 
@@ -23,7 +24,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`/login?error=oauth&message=${message}`, request.url));
   }
 
-  if (!code && !(tokenHash && otpType)) {
+  const allowExistingSession = mode === "session";
+
+  if (!code && !(tokenHash && otpType) && !allowExistingSession) {
     return NextResponse.redirect(new URL("/login?error=oauth", request.url));
   }
 
@@ -69,6 +72,8 @@ export async function GET(request: NextRequest) {
     if (verifyError) {
       return NextResponse.redirect(new URL("/login?error=oauth", request.url));
     }
+  } else if (!allowExistingSession) {
+    return NextResponse.redirect(new URL("/login?error=oauth", request.url));
   }
 
   const {

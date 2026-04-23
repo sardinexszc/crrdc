@@ -90,7 +90,8 @@ export async function POST(request: NextRequest) {
       email,
       options: {
         shouldCreateUser: true,
-        emailRedirectTo: `${appUrl}/auth/callback`,
+        // Magic links may return tokens in URL fragments, which only client pages can read.
+        emailRedirectTo: `${appUrl}/auth/finish?next=/dashboard`,
       },
     });
 
