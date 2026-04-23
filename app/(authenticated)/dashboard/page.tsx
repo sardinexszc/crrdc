@@ -4,8 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, FolderOpen, Users, AlertTriangle } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import { canAccessRoute, getRoleDisplayName } from "@/utils/auth/rbac";
-import { useUserRole } from "@/utils/hooks/use-user-role";
 
 
 interface DocumentStats {
@@ -45,7 +43,6 @@ interface FacultyStats {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { role, email, isLoading: accessLoading } = useUserRole();
   const [activeModule, setActiveModule] = useState<"documents" | "staff" | "projects">("documents");
   const [documentStats, setDocumentStats] = useState<DocumentStats>({
     totalDocuments: 0,
@@ -241,18 +238,6 @@ export default function DashboardPage() {
     projectStats.inWritingProjects +
     projectStats.ipOnReview;
 
-  const moduleAccessMap = [
-    { label: "Web Content", route: "/content-management" },
-    { label: "Documents", route: "/document-management" },
-    { label: "Projects", route: "/project-management" },
-    { label: "People Management", route: "/faculties-staff" },
-    { label: "Services", route: "/services-management" },
-    { label: "Extension Activities", route: "/extension-activities-management" },
-  ];
-
-  const visibleModules = moduleAccessMap.filter((item) => canAccessRoute(role, item.route, email));
-  const hiddenModules = moduleAccessMap.filter((item) => !canAccessRoute(role, item.route, email));
-
   const KpiCard = ({
     title,
     value,
@@ -340,61 +325,6 @@ export default function DashboardPage() {
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard</h1>
             <p className="text-gray-600">Quick insights and focused module views</p>
-          </div>
-
-          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm mb-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-sm font-semibold text-gray-900">Current Effective Access</h2>
-              {!accessLoading && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500">Role</span>
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                      role === "administrative"
-                        ? "bg-blue-100 text-blue-800"
-                        : role === "information_communication"
-                        ? "bg-purple-100 text-purple-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    {getRoleDisplayName(role)}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {accessLoading ? (
-              <p className="text-sm text-gray-500">Resolving your access profile...</p>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-green-700 font-semibold mb-2">Visible Modules</p>
-                  <div className="flex flex-wrap gap-2">
-                    {visibleModules.map((module) => (
-                      <span
-                        key={module.route}
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700 border border-green-200"
-                      >
-                        {module.label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold mb-2">Hidden Modules</p>
-                  <div className="flex flex-wrap gap-2">
-                    {hiddenModules.map((module) => (
-                      <span
-                        key={module.route}
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-50 text-gray-600 border border-gray-200"
-                      >
-                        {module.label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
             {/* Date-range KPI filter */}

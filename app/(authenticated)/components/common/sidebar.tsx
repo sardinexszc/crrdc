@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList, ShieldCheck } from "lucide-react";
 import { useSidebar } from "../../contexts/SidebarContext";
-import { canAccessRoute, isSuperUser } from "@/utils/auth/rbac";
 import { useUserRole } from "@/utils/hooks/use-user-role";
 
-const superNavigation = [
+const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "People Management", href: "/faculties-staff", icon: Users },
   { name: "Portal Access", href: "/user-approvals", icon: ShieldCheck },
@@ -19,19 +18,9 @@ const superNavigation = [
   { name: "System Settings", href: "/settings", icon: Settings },
 ];
 
-const memberNavigation = [
-  { name: "Dashboard", href: "/dashboard", icon: Home },
-  { name: "My Profile", href: "/faculties-staff", icon: Users },
-  { name: "Web Content", href: "/content-management", icon: FileText },
-  { name: "Documents", href: "/document-management", icon: ClipboardList },
-  { name: "Projects", href: "/project-management", icon: Briefcase },
-  { name: "Services", href: "/services-management", icon: Wrench },
-  { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
-];
-
 export default function Sidebar() {
   const pathname = usePathname();
-  const { role, rawRole, email, isLoading } = useUserRole();
+  const { isLoading } = useUserRole();
   const {
     isCollapsed,
     isMobileOpen,
@@ -40,14 +29,11 @@ export default function Sidebar() {
     closeMobileSidebar
   } = useSidebar();
 
-  const hasSuperAccess = isSuperUser(email, rawRole);
-  const navigation = hasSuperAccess ? superNavigation : memberNavigation;
-
   const baseNavigation = navigation.filter((item) => {
     if (isLoading) {
       return item.href === "/dashboard" || item.href === "/faculties-staff";
     }
-    return canAccessRoute(role, item.href, email, rawRole);
+    return true;
   });
 
   const visibleNavigation = baseNavigation;
