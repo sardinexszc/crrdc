@@ -40,14 +40,20 @@ export async function requireModuleAccess(moduleRoute: string) {
     .maybeSingle();
 
   const role = getEffectiveRoleForAccess(profile?.role);
-  const normalizedRole = normalizeUserRole(profile?.role);
-  const isActive = Boolean(profile?.is_active);
 
-  if (!isActive && normalizedRole === "pending") {
-    return {
-      ok: false,
-      response: NextResponse.json({ ok: false, error: "Account pending approval" }, { status: 403 }),
-    };
+  // Only block a user when we KNOW they are pending (profile exists, is_active is
+  // explicitly false, and they have no recognised role).  When the profile is null
+  // (e.g. a Supabase Auth user whose public.users row hasn't been created yet) we
+  // fall through and allow access so that legitimate employees are not locked out.
+  if (profile !== null && profile !== undefined) {
+    const normalizedRole = normalizeUserRole(profile.role);
+    const isActive = Boolean(profile.is_active);
+    if (!isActive && normalizedRole === "pending") {
+      return {
+        ok: false,
+        response: NextResponse.json({ ok: false, error: "Account pending approval" }, { status: 403 }),
+      };
+    }
   }
 
   const canAccess = canAccessRoute(role, moduleRoute, user.email, profile?.role);

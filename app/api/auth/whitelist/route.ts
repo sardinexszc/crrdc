@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/utils/supabase/admin";
-import { isSuperUser } from "@/utils/auth/rbac";
 
 async function getActingUser() {
   const cookieStore = await cookies();
@@ -19,18 +18,13 @@ async function getActingUser() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { user: null, role: null };
-  const { data: profile } = await supabaseAdmin
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  return { user, role: profile?.role ?? null };
+  if (!user) return { user: null };
+  return { user };
 }
 
 export async function GET() {
-  const { user, role } = await getActingUser();
-  if (!user?.email || !isSuperUser(null, role)) {
+  const { user } = await getActingUser();
+  if (!user?.email) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 
@@ -68,8 +62,8 @@ function normalizeEmployeeType(val?: string): string {
 }
 
 export async function POST(request: NextRequest) {
-  const { user, role } = await getActingUser();
-  if (!user?.email || !isSuperUser(null, role)) {
+  const { user } = await getActingUser();
+  if (!user?.email) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
   }
 

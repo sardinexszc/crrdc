@@ -6,9 +6,6 @@ import { Plus, Upload, Download, Search, Trash2, ToggleLeft, ToggleRight, X } fr
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useUserRole } from "@/utils/hooks/use-user-role";
-import { isSuperUser } from "@/utils/auth/rbac";
-import { useRouter } from "next/navigation";
 import Pagination from "@/components/ui/Pagination";
 
 type WhitelistEntry = {
@@ -56,10 +53,6 @@ const forceSelectTextStyle = {
 } as const;
 
 export default function WhitelistPage() {
-  const router = useRouter();
-  const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
-  const hasSuperAccess = isSuperUser(roleEmail, rawRole);
-
   const [entries, setEntries] = useState<WhitelistEntry[]>([]);
   const [filtered, setFiltered] = useState<WhitelistEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,13 +74,6 @@ export default function WhitelistPage() {
 
   const { toasts, showToast, removeToast } = useToast();
 
-  // Redirect non-super-admins
-  useEffect(() => {
-    if (!roleLoading && !hasSuperAccess) {
-      router.replace("/dashboard");
-    }
-  }, [roleLoading, hasSuperAccess, router]);
-
   const fetchEntries = useCallback(async () => {
     setLoading(true);
     try {
@@ -103,10 +89,8 @@ export default function WhitelistPage() {
   }, [showToast]);
 
   useEffect(() => {
-    if (!roleLoading && hasSuperAccess) {
-      fetchEntries();
-    }
-  }, [roleLoading, hasSuperAccess, fetchEntries]);
+    fetchEntries();
+  }, [fetchEntries]);
 
   useEffect(() => {
     const term = searchTerm.toLowerCase();
@@ -295,7 +279,7 @@ export default function WhitelistPage() {
   const typeLabel = (type: string) =>
     type === "academic" ? "Academic" : "Non-Academic";
 
-  if (roleLoading || loading) {
+  if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#1e6508] border-t-transparent" />
