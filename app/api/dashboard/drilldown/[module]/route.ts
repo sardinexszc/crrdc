@@ -26,7 +26,7 @@ export async function GET(
     documents: async () => {
       let q = supabaseAdmin
         .from("documents")
-        .select("id, document_name, document_type, category, status, submitted_by, created_at")
+        .select("id, document_name, document_label, document_category, status, submitted_by, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
       if (fromDate) q = q.gte("created_at", fromDate);

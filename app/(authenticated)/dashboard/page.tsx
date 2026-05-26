@@ -113,18 +113,18 @@ export default function DashboardPage() {
       // Fetch documents
       const { data: documents } = await supabase
         .from("documents")
-        .select("category, status, document_type");
+        .select("document_category, status, document_label");
 
       if (documents) {
         const documentsList = documents as Array<{
-          category?: string | null;
+          document_category?: string | null;
           status?: string | null;
-          document_type?: string | null;
+          document_label?: string | null;
         }>;
-        const isoCount = documentsList.filter(d => d.category === "ISO Documents").length;
-        const procurementDocuments = documentsList.filter(d => d.category === "Procurement");
-        const procurementInCount = procurementDocuments.filter(d => d.document_type?.includes("in")).length || 0;
-        const procurementOutCount = procurementDocuments.filter(d => d.document_type?.includes("out")).length || procurementDocuments.length;
+        const isoCount = documentsList.filter(d => d.document_category === "ISO Documents").length;
+        const procurementDocuments = documentsList.filter(d => d.document_category === "Procurement");
+        const procurementInCount = 0;
+        const procurementOutCount = procurementDocuments.length;
         const pendingCount = documentsList.filter(d => d.status === "pending").length;
         const approvedCount = documentsList.filter(d => d.status === "approved").length;
         const archivedCount = documentsList.filter(d => d.status === "archived").length;

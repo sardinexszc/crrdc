@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
     servicesResult,
     staffAcadResult,
     staffNonAcadResult,
+    backupsResult,
   ] = await Promise.all([
     applyRange(supabaseAdmin.from("documents").select("status", { count: "exact", head: false })),
     applyRange(supabaseAdmin.from("projects").select("project_status, agency_status", { count: "exact", head: false })),
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
     supabaseAdmin.from("services").select("is_active", { count: "exact", head: false }),
     supabaseAdmin.from("academic_employees").select("is_active", { count: "exact", head: false }),
     supabaseAdmin.from("non_academic_employees").select("is_active", { count: "exact", head: false }),
+    applyRange(supabaseAdmin.from("system_backups").select("created_at", { count: "exact", head: false })),
   ]);
 
   const docs = docsResult.data || [];
@@ -44,6 +46,7 @@ export async function GET(req: NextRequest) {
   const services = servicesResult.data || [];
   const acadStaff = staffAcadResult.data || [];
   const nonAcadStaff = staffNonAcadResult.data || [];
+  const backups = backupsResult.data || [];
 
   const kpis = {
     documents: {
@@ -74,6 +77,15 @@ export async function GET(req: NextRequest) {
       activeAcademic: acadStaff.filter((s: any) => s.is_active).length,
       totalNonAcademic: nonAcadStaff.length,
       activeNonAcademic: nonAcadStaff.filter((s: any) => s.is_active).length,
+    },
+    backups: {
+      total: backups.length,
+      thisMonth: backups.filter((b: any) => {
+        if (!b?.created_at) return false;
+        const created = new Date(b.created_at);
+        const now = new Date();
+        return created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
+      }).length,
     },
   };
 
