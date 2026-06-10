@@ -7,7 +7,10 @@ export const runtime = "nodejs";
 
 async function assertSuperAdmin(guard: Awaited<ReturnType<typeof requireModuleAccess>>) {
   if (!guard.ok) return guard.response as NextResponse;
-    const actor = guard.user!;
+  if (!guard.user) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+  const actor = guard.user;
   const { data: profile } = await supabaseAdmin
     .from("users")
     .select("role")

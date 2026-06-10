@@ -14,7 +14,10 @@ export async function PATCH(
 ) {
   const guard = await requireModuleAccess("/project-management");
   if (!guard.ok) return guard.response;
-  const actor = guard.user!;
+  if (!guard.user) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+  const actor = guard.user;
 
   const { id } = await params;
   const body = await req.json();

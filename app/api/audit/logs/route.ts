@@ -42,7 +42,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const guard = await requireModuleAccess("/dashboard");
   if (!guard.ok) return guard.response;
-  const actor = guard.user!;
+  if (!guard.user) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+  const actor = guard.user;
 
   const { data: profile } = await supabaseAdmin
     .from("users")
