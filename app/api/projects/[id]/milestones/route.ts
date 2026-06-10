@@ -71,10 +71,13 @@ export async function POST(
 
 // PATCH /api/projects/[id]/milestones — update a single milestone
 export async function PATCH(
-  req: NextRequest
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const guard = await requireModuleAccess("/project-management");
   if (!guard.ok) return guard.response;
+
+  const { id } = await params;
 
   const body = await req.json();
   const { milestoneId, ...updates } = body as { milestoneId: string; [key: string]: unknown };
@@ -95,6 +98,7 @@ export async function PATCH(
     .from("project_milestones")
     .update(safeUpdates)
     .eq("id", milestoneId)
+    .eq("project_id", id)
     .select("*")
     .single();
 

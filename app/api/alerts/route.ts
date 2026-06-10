@@ -8,6 +8,11 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const guard = await requireModuleAccess("/dashboard");
   if (!guard.ok) return guard.response;
+  const actor = guard.user;
+
+  if (!actor?.email) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
 
   const sp = req.nextUrl.searchParams;
   const unreadOnly = sp.get("unread") === "true";
@@ -17,6 +22,7 @@ export async function GET(req: NextRequest) {
   let q = supabaseAdmin
     .from("notifications")
     .select("*", { count: "exact" })
+    .eq("actor_email", actor.email)
     .order("created_at", { ascending: false })
     .limit(limit);
 
@@ -36,6 +42,11 @@ export async function GET(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const guard = await requireModuleAccess("/dashboard");
   if (!guard.ok) return guard.response;
+  const actor = guard.user;
+
+  if (!actor?.email) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
 
   const body = await req.json();
   const { ids, markAll } = body as { ids?: string[]; markAll?: boolean };
@@ -44,7 +55,8 @@ export async function PATCH(req: NextRequest) {
     const { error } = await supabaseAdmin
       .from("notifications")
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq("is_read", false);
+      .eq("is_read", false)
+      .eq("actor_email", actor.email);
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true, markedAll: true });
   }
@@ -56,6 +68,7 @@ export async function PATCH(req: NextRequest) {
   const { error } = await supabaseAdmin
     .from("notifications")
     .update({ is_read: true, read_at: new Date().toISOString() })
+    .eq("actor_email", actor.email)
     .in("id", ids);
 
   if (error) {

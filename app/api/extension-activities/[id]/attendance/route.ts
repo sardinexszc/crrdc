@@ -73,10 +73,13 @@ export async function POST(
 
 // DELETE /api/extension-activities/[id]/attendance  — remove an attendance record
 export async function DELETE(
-  req: NextRequest
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const guard = await requireModuleAccess("/extension-activities-management");
   if (!guard.ok) return guard.response;
+
+  const { id } = await params;
 
   const body = await req.json();
   const { attendanceId } = body as { attendanceId: string };
@@ -88,7 +91,8 @@ export async function DELETE(
   const { error } = await supabaseAdmin
     .from("extension_activity_attendance")
     .delete()
-    .eq("id", attendanceId);
+    .eq("id", attendanceId)
+    .eq("activity_id", id);
 
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });

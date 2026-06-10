@@ -1,22 +1,21 @@
 export type AppRole = "administrative" | "information_communication" | "pending";
 export type EmployeeType = "academic" | "non_academic" | "contractual" | "part_time" | "others";
 
-const SHARED_ROUTE_PREFIXES = [
-  "/dashboard",
-  "/faculties-staff",
-  "/user-approvals",
-  "/content-management",
-  "/document-management",
-  "/project-management",
-  "/services-management",
-  "/extension-activities-management",
-  "/settings",
-  "/orders",
-  "/products-management",
-];
+const SHARED_ROUTE_PREFIXES = ["/dashboard"];
 
 const ROLE_ROUTE_PREFIXES: Record<AppRole, string[]> = {
-  administrative: ["/document-management", "/faculties-staff"],
+  administrative: [
+    "/faculties-staff",
+    "/user-approvals",
+    "/content-management",
+    "/document-management",
+    "/project-management",
+    "/services-management",
+    "/extension-activities-management",
+    "/settings",
+    "/orders",
+    "/products-management",
+  ],
   information_communication: [
     "/faculties-staff",
     "/project-management",
@@ -90,11 +89,10 @@ export const isSuperUser = (_email?: string | null, rawRole?: string | null): bo
 };
 
 export const getAllowedRoutePrefixesForUser = (role: AppRole, email?: string | null, rawRole?: string | null) => {
-  void role;
+  const effectiveRole = rawRole ? getEffectiveRoleForAccess(rawRole) : role;
   void email;
-  void rawRole;
 
-  return [...SHARED_ROUTE_PREFIXES];
+  return [...SHARED_ROUTE_PREFIXES, ...ROLE_ROUTE_PREFIXES[effectiveRole]];
 };
 
 export const canAccessRoute = (role: AppRole, pathname: string, email?: string | null, rawRole?: string | null) => {

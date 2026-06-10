@@ -7,6 +7,14 @@ import { isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 import { provisionPendingUser } from "@/utils/auth/provision-user";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
+const sanitizeNextPath = (input: string | null) => {
+  const fallback = "/dashboard";
+  const value = String(input || "").trim();
+  if (!value.startsWith("/")) return fallback;
+  if (value.startsWith("//")) return fallback;
+  return value;
+};
+
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
   const requestUrl = new URL(request.url);
@@ -14,8 +22,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = requestUrl.searchParams.get("token_hash");
   const otpType = requestUrl.searchParams.get("type") as EmailOtpType | null;
   const mode = requestUrl.searchParams.get("mode");
-  const nextPath = requestUrl.searchParams.get("next") || "/dashboard";
-  const safeNextPath = nextPath.startsWith("/") ? nextPath : "/dashboard";
+  const safeNextPath = sanitizeNextPath(requestUrl.searchParams.get("next"));
 
   const authError = requestUrl.searchParams.get("error");
   const authErrorDescription = requestUrl.searchParams.get("error_description");
