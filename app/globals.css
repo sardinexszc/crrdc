@@ -1,467 +1,344 @@
 @import "tailwindcss";
+@import "@fortawesome/fontawesome-free/css/all.min.css";
 
 :root {
-    --background: #ffffff;
-    --foreground: #171717;
-    --primary: #1e6508;
-    --primary-light: #2a8f0c;
-    --accent: #fbd502;
-    --muted: #f8fafc;
-    --border: #e2e8f0;
-    --ring: #1e6508;
+	--background: #ffffff;
+	--foreground: #171717;
+	--primary: #1e6508;
+	--primary-light: #2a8f0c;
+	--accent: #fbd502;
+	--muted: #f8fafc;
+	--border: #e2e8f0;
+	--ring: #1e6508;
+	--header-height: 5rem;
 }
 
 @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-primary: var(--primary);
-    --color-primary-light: var(--primary-light);
-    --color-accent: var(--accent);
-    --color-muted: var(--muted);
-    --color-border: var(--border);
-    --color-ring: var(--ring);
-    --font-sans: var(--font-geist-sans);
-    --font-mono: var(--font-geist-mono);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-primary: var(--primary);
+	--color-primary-light: var(--primary-light);
+	--color-accent: var(--accent);
+	--color-muted: var(--muted);
+	--color-border: var(--border);
+	--color-ring: var(--ring);
+	--font-sans: var(--font-geist-sans);
+	--font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0a0a0a;
-        --foreground: #ededed;
-        --muted: #1a1a1a;
-        --border: #2a2a2a;
-    }
+	:root {
+		--background: #0a0a0a;
+		--foreground: #ededed;
+		--muted: #1a1a1a;
+		--border: #2a2a2a;
+	}
 }
 
 * {
-    box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+html {
+	scroll-behavior: smooth;
 }
 
 body {
-    background: var(--background);
-    color: var(--foreground);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+	margin: 0;
+	padding: 0;
+	background: var(--background);
+	color: var(--foreground);
+	font-family: "Poppins", var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar */
+*:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+
+.public-layout main {
+	padding-top: var(--header-height);
+}
+
+/* Scrollbars */
 ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+	width: 6px;
+	height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #f1f1f1;
-    border-radius: 3px;
+	background: #f1f1f1;
+	border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
-    border-radius: 3px;
+	background: #c1c1c1;
+	border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #a8a8a8;
+	background: #a8a8a8;
 }
 
-/* Smooth transitions */
-* {
-    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-/* Focus styles */
-*:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-}
-
-/* Custom animations */
+/* Shared animations */
 @keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
 
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 @keyframes slideIn {
-    from {
-        transform: translateX(-100%);
-    }
+	from {
+		transform: translateX(-100%);
+	}
 
-    to {
-        transform: translateX(0);
-    }
+	to {
+		transform: translateX(0);
+	}
+}
+
+@keyframes slideUp {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 @keyframes pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
 
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.5;
-    }
-}
-
-.animate-fade-in {
-    animation: fadeIn 0.3s ease-out;
-}
-
-.animate-slide-in {
-    animation: slideIn 0.3s ease-out;
-}
-
-.animate-pulse-slow {
-    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@import "tailwindcss";
-@import "@fortawesome/fontawesome-free/css/all.min.css";
-
-
-/* --------------------------------------------------
-   THEME VARIABLES
--------------------------------------------------- */
-:root {
-    --background: #ffffff;
-    --foreground: #171717;
-    --header-height: 5rem;
-}
-
-@theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --font-sans: var(--font-geist-sans);
-    --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0a0a0a;
-        --foreground: #ededed;
-    }
-}
-
-/* --------------------------------------------------
-   BASE STYLES
--------------------------------------------------- */
-
-/* Public pages layout - add header padding */
-.public-layout main {
-    padding-top: var(--header-height);
-}
-
-body {
-    background: var(--background);
-    color: var(--foreground);
-    font-family: 'Poppins', var(--font-geist-sans), sans-serif;
-    margin: 0;
-    padding: 0;
-}
-
-/* --------------------------------------------------
-   HERO GRADIENT
--------------------------------------------------- */
-.hero-gradient {
-    background: linear-gradient(135deg, #1e6508 0%, #fbd502 100%);
-}
-
-/* --------------------------------------------------
-   NAVIGATION LINKS
--------------------------------------------------- */
-.nav-link,
-.mobile-link {
-    position: relative;
-    font-weight: 500;
-    transition: color 0.3s ease;
-}
-
-.nav-link {
-    font-size: 0.95rem;
-}
-
-.nav-link::after {
-    content: "";
-    position: absolute;
-    bottom: -4px;
-    left: 0;
-    width: 0%;
-    height: 2px;
-    background-color: #fbd502;
-    transition: width 0.3s ease;
-}
-
-.nav-link:hover {
-    color: #fbd502;
-}
-
-.nav-link:hover::after {
-    width: 100%;
-}
-
-.mobile-link {
-    color: #fff;
-}
-
-.mobile-link:hover {
-    color: #fbd502;
-}
-
-/* --------------------------------------------------
-   MOBILE NAV MENU
--------------------------------------------------- */
-#mobile-menu {
-    display: none;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem 1.5rem;
-    background-color: rgba(30, 101, 8, 0.95);
-    backdrop-filter: blur(6px);
-    border-top: 1px solid rgba(251, 213, 2, 0.3);
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    z-index: 50;
-}
-
-#mobile-menu a {
-    color: #fff;
-    font-weight: 500;
-    padding: 0.5rem 0;
-    transition: color 0.3s;
-}
-
-#mobile-menu a:hover {
-    color: #fbd502;
-}
-
-/* Mobile contact button */
-#mobile-menu a.contact-btn {
-    background-color: #fbd502;
-    color: #1e6508;
-    text-align: center;
-    border-radius: 9999px;
-    padding: 0.5rem 1rem;
-    display: block;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    transition: background-color 0.3s, transform 0.2s;
-}
-
-#mobile-menu a.contact-btn:hover {
-    background-color: #fce14f;
-    transform: scale(1.05);
-}
-
-#mobile-menu.show {
-    display: flex;
-}
-
-/* Mobile toggle button */
-#menu-toggle {
-    cursor: pointer;
-    z-index: 60;
-}
-
-/* --------------------------------------------------
-   STATS
--------------------------------------------------- */
-.stat-number {
-    font-size: 3.5rem;
-    font-weight: 700;
-    background: linear-gradient(to right, #1e6508, #fbd502);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-
-/* --------------------------------------------------
-   CARDS
--------------------------------------------------- */
-.product-card {
-    transition: all 0.3s ease;
-}
-
-.product-card:hover {
-    transform: translateY(-5px);
-}
-
-.impact-card:hover {
-    transform: translateY(-10px);
-}
-
-/* --------------------------------------------------
-   BUTTONS
--------------------------------------------------- */
-button,
-.btn {
-    transition: all 0.3s ease;
-}
-
-button:hover,
-.btn:hover {
-    transform: scale(1.05);
-}
-
-/* --------------------------------------------------
-   GLOBAL UTILITIES
--------------------------------------------------- */
-html {
-    scroll-behavior: smooth;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}
-
-/* --------------------------------------------------
-   ANIMATIONS
--------------------------------------------------- */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.fade-in {
-    animation: fadeIn 0.6s ease-out;
+	50% {
+		opacity: 0.5;
+	}
 }
 
 @keyframes spin-slow {
-    from {
-        transform: rotate(0deg);
-    }
+	from {
+		transform: rotate(0deg);
+	}
 
-    to {
-        transform: rotate(360deg);
-    }
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.animate-fade-in {
+	animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-in {
+	animation: slideIn 0.3s ease-out;
+}
+
+.animate-pulse-slow {
+	animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .animate-spin-slow {
-    animation: spin-slow 2s linear infinite;
+	animation: spin-slow 2s linear infinite;
 }
 
+.fade-in {
+	animation: fadeIn 0.6s ease-out;
+}
 
-/* ====== HEADER & NAV STYLES ====== */
+/* Shared UI primitives */
+.ui-surface {
+	background: #ffffff;
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+	box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+.ui-card {
+	background: #ffffff;
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.ui-btn-primary {
+	background: linear-gradient(135deg, var(--primary), var(--primary-light));
+	color: #ffffff;
+	border-radius: 0.75rem;
+	transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ui-btn-primary:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 8px 18px rgba(30, 101, 8, 0.22);
+}
+
+.ui-btn-secondary {
+	background: #ffffff;
+	border: 1px solid var(--border);
+	color: #374151;
+	border-radius: 0.75rem;
+	transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ui-btn-secondary:hover {
+	background: #f9fafb;
+	border-color: #d1d5db;
+}
+
+.ui-input {
+	border: 1px solid #d1d5db;
+	border-radius: 0.75rem;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ui-input:focus {
+	border-color: var(--primary);
+	box-shadow: 0 0 0 3px rgba(30, 101, 8, 0.15);
+}
+
+.hero-gradient {
+	background: linear-gradient(135deg, #1e6508 0%, #fbd502 100%);
+}
+
+/* Navigation */
+.nav-link,
+.mobile-link {
+	position: relative;
+	font-weight: 500;
+	transition: color 0.3s ease;
+}
+
 .nav-link {
-    position: relative;
-    transition: color 0.3s ease;
-    font-weight: 500;
+	font-size: 0.95rem;
 }
 
 .nav-link::after {
-    content: "";
-    position: absolute;
-    bottom: -3px;
-    left: 0;
-    width: 0%;
-    height: 2px;
-    background-color: #fbd502;
-    transition: width 0.3s ease;
-}
-
-.nav-link:hover::after {
-    width: 100%;
+	content: "";
+	position: absolute;
+	bottom: -4px;
+	left: 0;
+	width: 0;
+	height: 2px;
+	background-color: #fbd502;
+	transition: width 0.3s ease;
 }
 
 .nav-link:hover {
-    color: #fbd502;
+	color: #fbd502;
 }
 
-/* Fancy buttons */
+.nav-link:hover::after {
+	width: 100%;
+}
+
+.mobile-link {
+	color: #ffffff;
+}
+
+.mobile-link:hover {
+	color: #fbd502;
+}
+
+#mobile-menu {
+	display: none;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 1rem 1.5rem;
+	background-color: rgba(30, 101, 8, 0.95);
+	backdrop-filter: blur(6px);
+	border-top: 1px solid rgba(251, 213, 2, 0.3);
+	position: absolute;
+	top: 100%;
+	left: 0;
+	width: 100%;
+	z-index: 50;
+}
+
+#mobile-menu a {
+	color: #ffffff;
+	font-weight: 500;
+	padding: 0.5rem 0;
+	transition: color 0.3s;
+}
+
+#mobile-menu a:hover {
+	color: #fbd502;
+}
+
+#mobile-menu a.contact-btn {
+	background-color: #fbd502;
+	color: #1e6508;
+	text-align: center;
+	border-radius: 9999px;
+	padding: 0.5rem 1rem;
+	display: block;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+	transition: background-color 0.3s, transform 0.2s;
+}
+
+#mobile-menu a.contact-btn:hover {
+	background-color: #fce14f;
+	transform: scale(1.03);
+}
+
+#mobile-menu.show {
+	display: flex;
+}
+
+#menu-toggle {
+	cursor: pointer;
+	z-index: 60;
+}
+
+.stat-number {
+	font-size: 3.5rem;
+	font-weight: 700;
+	background: linear-gradient(to right, #1e6508, #fbd502);
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+	background-clip: text;
+}
+
+.product-card,
+.impact-card {
+	transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.product-card:hover {
+	transform: translateY(-4px);
+}
+
+.impact-card:hover {
+	transform: translateY(-8px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
+.no-scrollbar {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+
 .btn-highlight {
-    @apply bg-yellow-400 text-[#1e6508] px-5 py-2 rounded-full font-bold shadow-md hover:bg-yellow-300 transition flex items-center gap-2;
+	@apply bg-yellow-400 text-[#1e6508] px-5 py-2 rounded-full font-bold shadow-md hover:bg-yellow-300 transition flex items-center gap-2;
 }
 
 .btn-highlight-alt {
-    @apply bg-white text-[#1e6508] px-5 py-2 rounded-full font-bold shadow-md hover:bg-yellow-100 transition flex items-center gap-2;
-}
-
-/* Mobile menu animation */
-@keyframes slideDown {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.animate-slideDown {
-    animation: slideDown 0.25s ease forwards;
-}
-
-/* Mobile nav link */
-.mobile-link {
-    @apply text-white text-lg font-medium hover:text-yellow-400 transition;
-}
-
-/* --- Floating Action Button --- */
-.scroll-fab {
-    position: fixed;
-    bottom: 1.5rem;
-    right: 1.5rem;
-    cursor: pointer;
-}
-
-/* Ripple animation */
-.scroll-fab .ripple {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 5px;
-    height: 5px;
-    background: rgba(251, 213, 2, 0.5);
-    /* yellow ripple */
-    border-radius: 50%;
-    transform: translate(-50%, -50%) scale(0);
-    animation: ripple-effect 0.4s ease-out;
-    pointer-events: none;
-}
-
-@keyframes ripple-effect {
-    to {
-        transform: translate(-50%, -50%) scale(15);
-        opacity: 0;
-    }
-}
-
-/* Fade in animation */
-.scroll-fab {
-    animation: fadeInUp 0.4s ease-in-out forwards;
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+	@apply bg-white text-[#1e6508] px-5 py-2 rounded-full font-bold shadow-md hover:bg-yellow-100 transition flex items-center gap-2;
 }

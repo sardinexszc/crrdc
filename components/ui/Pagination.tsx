@@ -64,7 +64,7 @@ export default function Pagination({
                 <button
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
+                    className="flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                     <ChevronLeft className="w-4 h-4 mr-1" />
                     Previous
@@ -77,10 +77,10 @@ export default function Pagination({
                             onClick={() => typeof page === "number" && onPageChange(page)}
                             disabled={page === "..."}
                             className={`px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 hover:scale-105 ${page === currentPage
-                                    ? "bg-[#1e6508] text-white shadow-md"
+                                    ? "bg-[#1e6508] text-white shadow-sm"
                                     : page === "..."
                                         ? "text-gray-400 cursor-not-allowed"
-                                        : "text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
+                                    : "text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
                                 }`}
                         >
                             {page}
@@ -91,7 +91,7 @@ export default function Pagination({
                 <button
                     onClick={() => onPageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105"
+                    className="flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                     Next
                     <ChevronRight className="w-4 h-4 ml-1" />

@@ -61,7 +61,7 @@ export default function Header() {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data: userData } = await supabase
-        .from("users")
+      .from("users")
         .select("full_name, email, avatar_url, role")
         .eq("id", user.id)
         .single();

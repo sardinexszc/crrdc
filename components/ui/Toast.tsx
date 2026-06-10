@@ -22,31 +22,31 @@ export function Toast({ id, message, type, onClose }: ToastProps) {
   const config = {
     success: {
       icon: CheckCircle,
-      className: "bg-green-500",
+      className: "bg-emerald-600",
     },
     error: {
       icon: XCircle,
-      className: "bg-red-500",
+      className: "bg-red-600",
     },
     info: {
       icon: Info,
-      className: "bg-blue-500",
+      className: "bg-[#1e6508]",
     },
     warning: {
       icon: AlertTriangle,
-      className: "bg-yellow-500",
+      className: "bg-amber-500 text-gray-900",
     },
   };
 
   const { icon: Icon, className } = config[type];
 
   return (
-    <div className={`${className} text-white px-6 py-4 rounded-lg shadow-lg flex items-center gap-3 min-w-[300px] animate-[slideIn_0.3s_ease-out]`}>
+    <div className={`${className} px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 min-w-[300px] border border-black/5 animate-[slideIn_0.3s_ease-out] ${type === "warning" ? "text-gray-900" : "text-white"}`}>
       <Icon className="w-5 h-5 flex-shrink-0" />
-      <p className="flex-1 font-medium">{message}</p>
+      <p className="flex-1 text-sm font-semibold">{message}</p>
       <button
         onClick={() => onClose(id)}
-        className="hover:bg-white/20 rounded p-1 transition-colors"
+        className="hover:bg-white/20 rounded-md p-1 transition-colors"
       >
         <X className="w-4 h-4" />
       </button>
