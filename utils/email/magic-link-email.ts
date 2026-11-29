@@ -9,6 +9,11 @@ type MagicLinkEmailResult = {
 };
 
 export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<MagicLinkEmailResult> {
+  // This helper uses the EmailJS private key, so it must never run in the browser.
+  if (typeof window !== "undefined") {
+    throw new Error("sendMagicLinkEmail must only be called on the server.");
+  }
+
   const serviceId = process.env.EMAILJS_SERVICE_ID || process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
   const templateId =
     process.env.EMAILJS_MAGIC_LINK_TEMPLATE_ID ||
@@ -16,7 +21,8 @@ export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<Ma
     process.env.EMAILJS_APPROVAL_TEMPLATE_ID ||
     process.env.NEXT_PUBLIC_EMAILJS_APPROVAL_TEMPLATE_ID;
   const publicKey = process.env.EMAILJS_PUBLIC_KEY || process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
-  const privateKey = process.env.EMAILJS_PRIVATE_KEY || process.env.NEXT_PUBLIC_EMAILJS_PRIVATE_KEY;
+  // Server-only secret: never read it from a NEXT_PUBLIC_ variable, which Next.js inlines into client bundles.
+  const privateKey = process.env.EMAILJS_PRIVATE_KEY;
 
   if (!serviceId || !templateId || !publicKey) {
     return {
