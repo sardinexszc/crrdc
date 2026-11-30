@@ -1,28 +1,58 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { Bell, LogOut, User, Settings } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Archive,
+  Bell,
+  Folder,
+  FileText,
+  LogOut,
+  Menu,
+  Settings,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
+import { canAccessRoute } from "@/utils/auth/rbac";
+import { useSidebar } from "../../contexts/SidebarContext";
+import { usePortalSession } from "../../contexts/PortalSessionContext";
+import { findNavItem } from "./nav-config";
 
-// In-memory cache for user data
-let userCache: { data: any; timestamp: number } | null = null;
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+type NotificationRow = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  created_at: string;
+  read_at: string | null;
+};
+
+const NOTIFICATION_ICONS: Record<string, LucideIcon> = {
+  project: Folder,
+  staff: Users,
+  document: FileText,
+  system: Settings,
+  backup: Archive,
+};
 
 export default function Header() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const pathname = usePathname();
+  const session = usePortalSession();
+  const { setIsMobileOpen } = useSidebar();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState<Array<{
-    id: string;
-    title: string;
-    message: string;
-    type: string;
-    created_at: string;
-    read_at: string | null;
-  }>>([]);
+  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  const canOpenSettings = canAccessRoute(session.role, "/settings", session.email, session.rawRole);
+  const pageTitle = findNavItem(pathname)?.name ?? "Staff Portal";
+  const displayName = session.fullName || session.email || "Signed in";
+  const initial = (session.fullName || session.email || "?").charAt(0).toUpperCase();
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -51,36 +81,9 @@ export default function Header() {
     }
   }, []);
 
-  const getUser = useCallback(async () => {
-    const now = Date.now();
-    if (userCache && (now - userCache.timestamp) < CACHE_DURATION) {
-      setUser(userCache.data);
-      return;
-    }
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const { data: userData } = await supabase
-      .from("users")
-        .select("full_name, email, avatar_url, role")
-        .eq("id", user.id)
-        .single();
-
-      const userInfo = userData || { full_name: user.email, email: user.email, role: "administrative" };
-
-      userCache = {
-        data: userInfo,
-        timestamp: now
-      };
-
-      setUser(userInfo);
-    }
-  }, []);
-
   useEffect(() => {
-    getUser();
     fetchNotifications();
-  }, [getUser, fetchNotifications]);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     const channel = supabase
@@ -99,24 +102,29 @@ export default function Header() {
     };
   }, [fetchNotifications]);
 
+  // Close popovers on outside click or Escape.
   useEffect(() => {
-    // Close dropdowns when clicking outside
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      const isInsideHeader = target.closest('header');
-
-      if (!isInsideHeader && (showDropdown || showNotifications)) {
+    if (!showDropdown && !showNotifications) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!notificationsRef.current?.contains(target) && !userMenuRef.current?.contains(target)) {
         setShowDropdown(false);
         setShowNotifications(false);
       }
     };
-
-    document.addEventListener('click', handleClickOutside);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowDropdown(false);
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener('click', handleClickOutside);
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
     };
   }, [showDropdown, showNotifications]);
-
 
   const markAsRead = async (notificationId: string) => {
     setNotifications(prev =>
@@ -145,23 +153,6 @@ export default function Header() {
       .is("read_at", null);
   };
 
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case 'project':
-        return '📁';
-      case 'staff':
-        return '👥';
-      case 'document':
-        return '📄';
-      case 'system':
-        return '⚙️';
-      case 'backup':
-        return '🗄️';
-      default:
-        return '🔔';
-    }
-  };
-
   const formatTimeAgo = (timestamp: string) => {
     const now = new Date();
     const notificationTime = new Date(timestamp);
@@ -174,193 +165,157 @@ export default function Header() {
   };
 
   const handleLogout = async () => {
-    // Clear the user cache
-    userCache = null;
     await supabase.auth.signOut();
     router.push("/loginaccesscrrdc2026");
   };
 
+  const goTo = (href: string) => {
+    setShowDropdown(false);
+    router.push(href);
+  };
+
   return (
-    <header className="h-16 bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm backdrop-blur-sm bg-white/95">
-      <div className="h-full px-4 lg:px-6 flex items-center justify-between">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 lg:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setIsMobileOpen(true)}
+          aria-label="Open menu"
+          aria-controls="portal-sidebar"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-brand-50 lg:hidden"
+        >
+          <Menu aria-hidden="true" className="h-5 w-5" />
+        </button>
+        <p className="truncate font-serif text-lg font-semibold text-brand-900 sm:text-xl">{pageTitle}</p>
+      </div>
 
-        {/* Left Section - Logo/Brand */}
-        <div className="flex items-center">
-          <h1 className="text-xl font-bold text-[#1e6508] hidden sm:block"></h1>
-        </div>
-
-        {/* Right Section */}
-        <div className="flex items-center gap-4">
-          {/* Notifications */}
-          <div className="relative">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowNotifications(!showNotifications);
-                setShowDropdown(false);
-              }}
-              className="relative p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 hover:scale-105 group"
-            >
-              <Bell className="w-5 h-5 text-gray-600 group-hover:text-[#1e6508] transition-colors duration-200" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center animate-pulse">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
-
-            {/* Notifications Dropdown */}
-            {showNotifications && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowNotifications(false)}
-                />
-                <div className="fixed md:absolute left-4 right-4 md:left-auto md:right-0 top-20 md:top-auto md:mt-2 w-auto md:w-80 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-20 animate-fade-in backdrop-blur-sm max-h-[calc(100vh-6rem)] md:max-h-96 overflow-hidden">
-                  <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={markAllAsRead}
-                        className="text-xs text-[#1e6508] hover:text-[#154a06] transition-colors"
-                      >
-                        Mark all as read
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="max-h-[calc(100vh-12rem)] md:max-h-80 overflow-y-auto">
-                    {notifications.length > 0 ? (
-                      notifications.map((notification) => (
-                        <div
-                          key={notification.id}
-                          className={`px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-l-4 ${notification.read_at ? 'border-transparent' : 'border-[#1e6508] bg-blue-50/30'
-                            }`}
-                          onClick={() => markAsRead(notification.id)}
-                        >
-                          <div className="flex items-start gap-3">
-                            <span className="text-lg mt-0.5">
-                              {getNotificationIcon(notification.type)}
-                            </span>
-                            <div className="flex-1 min-w-0">
-                              <p className={`text-sm font-medium ${notification.read_at ? 'text-gray-700' : 'text-gray-900'
-                                }`}>
-                                {notification.title}
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1 overflow-hidden" style={{
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical'
-                              }}>
-                                {notification.message}
-                              </p>
-                              <p className="text-xs text-gray-400 mt-1">
-                                {formatTimeAgo(notification.created_at)}
-                              </p>
-                            </div>
-                            {!notification.read_at && (
-                              <div className="w-2 h-2 bg-[#1e6508] rounded-full mt-2 flex-shrink-0"></div>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="px-4 py-8 text-center">
-                        <Bell className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">No notifications</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
+      <div className="flex items-center gap-1 sm:gap-2">
+        {/* Notifications */}
+        <div className="relative" ref={notificationsRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setShowNotifications((open) => !open);
+              setShowDropdown(false);
+            }}
+            aria-expanded={showNotifications}
+            aria-haspopup="dialog"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+          >
+            <Bell aria-hidden="true" className="h-5 w-5" />
+            {unreadCount > 0 && (
+              <span aria-hidden="true" className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.625rem] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
             )}
-          </div>
+          </button>
 
-          {/* User Menu */}
-          <div className="relative">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowDropdown(!showDropdown);
-                setShowNotifications(false);
-              }}
-              className="flex items-center gap-3 p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 hover:scale-105 group"
+          {showNotifications && (
+            <div
+              role="dialog"
+              aria-label="Notifications"
+              className="fixed inset-x-4 top-16 z-40 mt-2 overflow-hidden rounded-xl border border-line bg-white shadow-xl md:absolute md:inset-x-auto md:right-0 md:top-auto md:w-96"
             >
-              <div className="w-8 h-8 rounded-full flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-200 overflow-hidden">
-                {user?.avatar_url ? (
-                  <img
-                    src={user.avatar_url}
-                    alt="User Avatar"
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#1e6508] to-[#fbd502] rounded-full flex items-center justify-center">
-                    <span className="text-white font-semibold text-sm">
-                      {user?.full_name?.charAt(0).toUpperCase() || "A"}
-                    </span>
-                  </div>
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <h2 className="text-sm font-semibold text-ink">Notifications</h2>
+                {unreadCount > 0 && (
+                  <button type="button" onClick={markAllAsRead} className="text-xs font-medium text-brand-700 hover:text-brand-900">
+                    Mark all as read
+                  </button>
                 )}
               </div>
-              <div className="hidden md:block text-left">
-                <p className="text-sm font-semibold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
-                  {user?.full_name || "Admin"}
-                </p>
-                <p className="text-xs text-gray-500 truncate">{user?.email || "admin@crrdc.edu"}</p>
+
+              <ul className="max-h-[min(24rem,calc(100vh-8rem))] divide-y divide-line overflow-y-auto">
+                {notifications.length > 0 ? (
+                  notifications.map((notification) => {
+                    const Icon = NOTIFICATION_ICONS[notification.type] ?? Bell;
+                    const unread = !notification.read_at;
+                    return (
+                      <li key={notification.id}>
+                        <button
+                          type="button"
+                          onClick={() => markAsRead(notification.id)}
+                          className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-brand-50/60 ${unread ? "bg-brand-50/40" : ""}`}
+                        >
+                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800">
+                            <Icon aria-hidden="true" className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={`block text-sm ${unread ? "font-semibold text-ink" : "font-medium text-ink-muted"}`}>
+                              {notification.title}
+                            </span>
+                            <span className="mt-0.5 line-clamp-2 block text-xs text-ink-muted">{notification.message}</span>
+                            <span className="mt-1 block text-xs text-ink-muted/80">{formatTimeAgo(notification.created_at)}</span>
+                          </span>
+                          {unread && (
+                            <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-700">
+                              <span className="sr-only">Unread</span>
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })
+                ) : (
+                  <li className="px-4 py-10 text-center">
+                    <Bell aria-hidden="true" className="mx-auto mb-2 h-8 w-8 text-ink-muted/60" />
+                    <p className="text-sm text-ink-muted">No notifications</p>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* User menu */}
+        <div className="relative" ref={userMenuRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setShowDropdown((open) => !open);
+              setShowNotifications(false);
+            }}
+            aria-expanded={showDropdown}
+            aria-haspopup="menu"
+            aria-label="Account menu"
+            className="flex items-center gap-3 rounded-lg p-1.5 hover:bg-brand-50"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-sm font-semibold text-white">
+              {session.avatarUrl ? <img src={session.avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}
+            </span>
+            <span className="hidden max-w-48 text-left md:block">
+              <span className="block truncate text-sm font-semibold text-ink">{displayName}</span>
+              {session.email && <span className="block truncate text-xs text-ink-muted">{session.email}</span>}
+            </span>
+          </button>
+
+          {showDropdown && (
+            <div role="menu" aria-label="Account" className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
+              <div className="border-b border-line px-4 py-3">
+                <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
+                {session.email && <p className="truncate text-xs text-ink-muted">{session.email}</p>}
               </div>
-            </button>
-
-            {/* Dropdown Menu */}
-            {showDropdown && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowDropdown(false)}
-                />
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-20 animate-fade-in backdrop-blur-sm">
-                  <div className="px-4 py-3 border-b border-gray-200">
-                    <p className="text-sm font-semibold text-gray-900">
-                      {user?.full_name || "Admin User"}
-                    </p>
-                    <p className="text-xs text-gray-500 truncate">
-                      {user?.email || "admin@crrdc.edu"}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      router.push("/settings");
-                      setShowDropdown(false);
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3"
-                  >
-                    <User className="w-4 h-4" />
-                    Profile Settings
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      router.push("/settings");
-                      setShowDropdown(false);
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3"
-                  >
-                    <Settings className="w-4 h-4" />
-                    System Settings
-                  </button>
-
-                  <div className="border-t border-gray-200 mt-2 pt-2">
-                    <button
-                      onClick={handleLogout}
-                      className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      Sign Out
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+              {canOpenSettings && (
+                <>
+              <button type="button" role="menuitem" onClick={() => goTo("/settings")} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                <User aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                Profile Settings
+              </button>
+              <button type="button" role="menuitem" onClick={() => goTo("/settings")} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                <Settings aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                System Settings
+              </button>
+                </>
+              )}
+              <div className="mt-1 border-t border-line pt-1">
+                <button type="button" role="menuitem" onClick={handleLogout} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-red-700 hover:bg-red-50">
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>

@@ -1,116 +1,135 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
-import { usePathname } from "next/navigation";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
-import { canAccessRoute, getDefaultRouteForRole, getEffectiveRoleForAccess, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
+import {
+  canAccessRoute,
+  getDefaultRouteForRole,
+  getEffectiveRoleForAccess,
+  isSuperUser,
+  normalizeUserRole,
+} from "@/utils/auth/rbac";
 import { SidebarProvider } from "./contexts/SidebarContext";
+import { PortalSessionProvider, type PortalSession } from "./contexts/PortalSessionContext";
 import Sidebar from "./components/common/sidebar";
 import Header from "./components/common/header";
-import Footer from "./components/common/footer";
 
-export default function AuthenticatedLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [session, setSession] = useState<PortalSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isAuthorized, setIsAuthorized] = useState(false);
 
-  const checkAuth = useCallback(async () => {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  // Load the signed-in user and role once; listen for sign-out.
+  useEffect(() => {
+    let cancelled = false;
 
-      if (!user) {
-        setIsAuthorized(false);
-        router.push("/");
-      } else {
-        const { data: profileData } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", user.id)
-          .maybeSingle();
+    const loadSession = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
 
-        const role = getEffectiveRoleForAccess(profileData?.role);
-        const normalizedRole = normalizeUserRole(profileData?.role);
-        const hasRouteAccess = canAccessRoute(role, pathname, user.email, profileData?.role);
-
-        if (!hasRouteAccess) {
-          setIsAuthorized(false);
-          if (normalizedRole === "pending" && !isSuperUser(user.email, profileData?.role)) {
-            await supabase.auth.signOut();
-            router.replace("/loginaccesscrrdc2026?pending=1");
-            return;
-          }
-          router.replace(getDefaultRouteForRole(role));
+        if (!user) {
+          router.push("/");
           return;
         }
 
-        setIsAuthorized(true);
+        const { data: profile } = await supabase
+          .from("users")
+          .select("role, full_name, avatar_url")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (cancelled) return;
+
+        const rawRole = profile?.role ?? null;
+        if (normalizeUserRole(rawRole) === "pending" && !isSuperUser(user.email, rawRole)) {
+          await supabase.auth.signOut();
+          router.replace("/loginaccesscrrdc2026?pending=1");
+          return;
+        }
+
+        setSession({
+          userId: user.id,
+          email: user.email ?? null,
+          role: getEffectiveRoleForAccess(rawRole),
+          rawRole,
+          fullName: profile?.full_name ?? null,
+          avatarUrl: profile?.avatar_url ?? null,
+        });
+      } catch (error) {
+        console.error("Auth check error:", error);
+        router.push("/");
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Auth check error:", error);
-      setIsAuthorized(false);
-      router.push("/");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [router, pathname]);
+    };
 
-  useEffect(() => {
-    checkAuth();
+    loadSession();
 
-    // Set up auth state listener
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
-      if (event === "SIGNED_OUT" || !session) {
-        setIsAuthorized(false);
+    } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, current: Session | null) => {
+      if (event === "SIGNED_OUT" || !current) {
+        setSession(null);
         router.push("/");
-      } else if (session) {
-        setIsAuthorized(true);
       }
     });
 
     return () => {
+      cancelled = true;
       subscription.unsubscribe();
     };
-  }, [checkAuth, router]);
+  }, [router]);
 
-  // Show loading state while checking authentication
+  const hasRouteAccess = session ? canAccessRoute(session.role, pathname, session.email, session.rawRole) : false;
+
+  // Send users away from pages their role can't open.
+  useEffect(() => {
+    if (session && !hasRouteAccess) {
+      router.replace(getDefaultRouteForRole(session.role));
+    }
+  }, [session, hasRouteAccess, router]);
+
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium">Checking authentication...</p>
+      <div className="flex h-screen bg-paper" aria-busy="true">
+        <div className="hidden w-64 shrink-0 border-r border-line bg-brand-950 lg:block" />
+        <div className="flex flex-1 flex-col">
+          <div className="h-16 border-b border-line bg-white" />
+          <div className="space-y-4 p-6">
+            <div className="h-8 w-56 animate-pulse rounded-lg bg-line" />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-28 animate-pulse rounded-xl bg-line/70" />
+              ))}
+            </div>
+            <div className="h-72 animate-pulse rounded-xl bg-line/60" />
+          </div>
         </div>
+        <span className="sr-only">Loading portal…</span>
       </div>
     );
   }
 
-  // Redirect unauthorized users
-  if (!isAuthorized) {
-    return null; // Will redirect to public page
+  if (!session || !hasRouteAccess) {
+    return null; // Redirecting.
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex h-screen bg-gray-50">
-        <Sidebar />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <Header />
-          {children}
-          <Footer />
+    <PortalSessionProvider value={session}>
+      <SidebarProvider>
+        <div className="flex h-screen bg-paper">
+          <Sidebar />
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <Header />
+            {children}
+          </div>
         </div>
-      </div>
-    </SidebarProvider>
+      </SidebarProvider>
+    </PortalSessionProvider>
   );
 }

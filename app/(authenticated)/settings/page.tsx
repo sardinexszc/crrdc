@@ -7,7 +7,7 @@ import { supabase } from "@/utils/supabase/client";
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { createNotification } from "@/utils/notifications";
-import { useUserRole } from "@/utils/hooks/use-user-role";
+import { usePortalSession } from "../contexts/PortalSessionContext";
 import { isSuperUser } from "@/utils/auth/rbac";
 
 type Section = "profile" | "security" | "notifications" | "system" | "backup";
@@ -16,7 +16,7 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
   const [loading, setLoading] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
-  const { email, rawRole } = useUserRole();
+  const { email, rawRole } = usePortalSession();
   const canSeeAdvancedSettings = isSuperUser(email, rawRole);
 
   const [profileData, setProfileData] = useState({

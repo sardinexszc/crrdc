@@ -14,7 +14,7 @@ import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 import { createNotification } from "@/utils/notifications";
-import { useUserRole } from "@/utils/hooks/use-user-role";
+import { usePortalSession } from "../contexts/PortalSessionContext";
 import { isSuperUser } from "@/utils/auth/rbac";
 
 type DriveFileMeta = {
@@ -130,7 +130,8 @@ const DRIVE_CONNECT_ERRORS: Record<string, string> = {
 };
 
 export default function FacultiesStaffPage() {
-    const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
+    const { email: roleEmail, rawRole } = usePortalSession();
+    const roleLoading = false;
     const hasSuperAccess = isSuperUser(roleEmail, rawRole);
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
     const [nonAcademicEmployees, setNonAcademicEmployees] = useState<NonAcademicEmployee[]>([]);
