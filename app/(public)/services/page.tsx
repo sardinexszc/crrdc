@@ -1,12 +1,13 @@
 "use client";
 
-export const dynamic = "force-dynamic";
-
 import { useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
 import { ExternalLink, ArrowRight } from "lucide-react";
+import PageHero from "../components/common/page-hero";
+import FilterChips from "../components/common/filter-chips";
+import { CardGridSkeleton, EmptyState, ErrorState } from "../components/common/states";
 
 interface Service {
   id: string;
@@ -22,6 +23,7 @@ interface Service {
 export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   useEffect(() => {
@@ -29,6 +31,8 @@ export default function ServicesPage() {
   }, []);
 
   const fetchServices = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data, error } = await supabase
         .from("services")
@@ -40,6 +44,7 @@ export default function ServicesPage() {
       setServices(data || []);
     } catch (error) {
       console.error("Error fetching services:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -52,114 +57,79 @@ export default function ServicesPage() {
       ? services
       : services.filter((s) => s.category === selectedCategory);
 
-  if (loading) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center hero-gradient z-50">
-        <img
-          src="/images/logo.gif"
-          alt="Loading..."
-          className="w-32 h-32 sm:w-40 sm:h-40"
-        />
-      </div>
-    );
-  }
+  const formatCategory = (cat: string) => cat.charAt(0).toUpperCase() + cat.slice(1);
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50">
+    <main className="flex min-h-screen flex-col bg-paper">
       <Header />
 
-      {/* Hero Section */}
-      <section className="hero-gradient text-white py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-4xl sm:text-5xl font-bold mb-6 animate-fade-in">
-              Our Services
-            </h1>
-            <p className="text-xl text-white/90 animate-fade-in" style={{ animationDelay: "100ms" }}>
-              Explore the range of services offered by our research center. Click on any service to
-              access the application form.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Our Services"
+        description="Explore the range of services offered by our research center. Click on any service to access the application form."
+      />
 
-      {/* Category Filter */}
-      <section className="bg-white border-b">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex gap-2 flex-wrap justify-center">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-6 py-2 rounded-full font-medium transition-all ${
-                  selectedCategory === cat
-                    ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white shadow-lg"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {cat.charAt(0).toUpperCase() + cat.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Services Grid */}
-      <section className="py-16">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          {filteredServices.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="text-gray-500 text-lg">No services available at the moment.</p>
+      <section className="flex-1 py-12 md:py-16">
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          {!loading && !loadError && categories.length > 2 && (
+            <div className="mb-10">
+              <FilterChips
+                label="Filter services by category"
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                options={categories.map((cat) => ({ value: cat, label: formatCategory(cat) }))}
+              />
             </div>
+          )}
+
+          {loading ? (
+            <CardGridSkeleton />
+          ) : loadError ? (
+            <ErrorState onRetry={fetchServices} />
+          ) : filteredServices.length === 0 ? (
+            <EmptyState title="No services available at the moment." />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredServices.map((service, index) => (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredServices.map((service) => (
                 <a
                   key={service.id}
                   href={service.form_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-105 animate-fade-in"
-                  style={{ animationDelay: `${index * 100}ms` }}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
                 >
-                  {/* Service Image */}
-                  <div className="relative h-48 overflow-hidden bg-gradient-to-br from-[#1e6508] to-[#fbd502]">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-brand-800">
                     {service.image_url ? (
                       <img
                         src={service.image_url}
-                        alt={service.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <span className="text-6xl font-bold text-white/30">
+                      <div className="flex h-full w-full items-center justify-center">
+                        <span aria-hidden="true" className="font-serif text-6xl font-semibold text-white/25">
                           {service.title.charAt(0).toUpperCase()}
                         </span>
                       </div>
                     )}
-                    {/* Category Badge */}
-                    <div className="absolute top-4 right-4">
-                      <span className="px-3 py-1 bg-white/90 backdrop-blur-sm text-[#1e6508] rounded-full text-sm font-semibold">
+                    {service.category && (
+                      <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
                         {service.category}
                       </span>
-                    </div>
+                    )}
                   </div>
 
-                  {/* Service Content */}
-                  <div className="p-6">
-                    <h3 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-[#1e6508] transition-colors">
-                      {service.title}
-                    </h3>
-                    <p className="text-gray-600 mb-4 line-clamp-3">{service.description}</p>
-
-                    {/* Apply Button */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#1e6508] font-semibold group-hover:underline flex items-center gap-2">
+                  <div className="flex flex-1 flex-col p-6">
+                    <h2 className="font-serif text-xl font-semibold text-brand-900">{service.title}</h2>
+                    <p className="mt-3 line-clamp-3 flex-1 text-ink-muted">{service.description}</p>
+                    <span className="mt-5 flex items-center justify-between font-semibold text-brand-700">
+                      <span className="inline-flex items-center gap-1.5 group-hover:text-brand-900">
                         Apply Now
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                       </span>
-                      <ExternalLink className="w-5 h-5 text-gray-400 group-hover:text-[#1e6508] transition-colors" />
-                    </div>
+                      <ExternalLink aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </span>
                   </div>
                 </a>
               ))}
