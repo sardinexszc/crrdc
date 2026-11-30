@@ -284,7 +284,7 @@ export default function DocumentManagementPage() {
         body.append("documentCategory", normalizedCategory);
         body.append("file", file);
 
-        const response = await fetch("/api/drive/upload", {
+        const response = await fetch("/api/drive/upload?field=document", {
           method: "POST",
           body,
         });
