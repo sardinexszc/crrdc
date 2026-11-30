@@ -26,42 +26,42 @@ export default function Hero({ content }: HeroProps) {
 
   const heroContent = content || defaultContent;
 
+  const words = (heroContent.main_heading || "").split(" ");
+  const leading = words.slice(0, -1).join(" ");
+  const lastWord = words.slice(-1)[0];
+
   return (
-    <section
-      id="home"
-      className="hero-gradient text-white py-20 md:py-40 flex items-center relative overflow-hidden"
-    >
-      <div className="container mx-auto px-6 text-center">
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold mb-6 leading-tight drop-shadow-md">
-          {heroContent.main_heading?.split(' ').slice(0, -1).join(' ')} <br />
-          <span className="bg-gradient-to-r from-[#fbd502] to-[#fff27c] bg-clip-text text-transparent">
-            {heroContent.main_heading?.split(' ').slice(-1)[0]}
-          </span>
-        </h1>
+    <section id="home" className="relative isolate overflow-hidden bg-brand-900 text-white">
+      {/* Subtle field-row texture and light, no gradients behind text */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.07] [background-image:repeating-linear-gradient(115deg,#fff_0_1px,transparent_1px_28px)]" />
+      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[32rem] w-[32rem] rounded-full bg-brand-600/30 blur-3xl" />
 
-        <p className="text-lg sm:text-xl md:text-2xl text-gray-100 mb-10 max-w-2xl mx-auto leading-relaxed">
-          {heroContent.subtitle}
-        </p>
+      <div className="mx-auto max-w-6xl px-5 py-24 md:py-32 lg:px-8 lg:py-40">
+        <div className="max-w-3xl">
+          <span aria-hidden="true" className="mb-6 block h-1 w-14 rounded-full bg-gold-400" />
+          <h1 className="font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+            {leading} <span className="text-gold-400">{lastWord}</span>
+          </h1>
 
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
-          <a
-            href={heroContent.primary_button_link || "#mission"}
-            className="bg-[#fbd502] hover:bg-[#e6c300] text-[#1e6508] font-semibold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-105"
-          >
-            {heroContent.primary_button_text || "Our Mission"}
-          </a>
-          <a
-            href={heroContent.secondary_button_link || "#contact"}
-            className="border-2 border-white text-white hover:bg-white/10 font-semibold py-3 px-8 rounded-full transition-all duration-300 hover:scale-105"
-          >
-            {heroContent.secondary_button_text || "Get Involved"}
-          </a>
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/85 sm:text-xl">
+            {heroContent.subtitle}
+          </p>
+
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <a
+              href={heroContent.primary_button_link || "#mission"}
+              className="inline-flex h-12 items-center justify-center rounded-lg bg-gold-400 px-7 font-semibold text-brand-950 transition-colors hover:bg-gold-300"
+            >
+              {heroContent.primary_button_text || "Our Mission"}
+            </a>
+            <a
+              href={heroContent.secondary_button_link || "#contact"}
+              className="inline-flex h-12 items-center justify-center rounded-lg border border-white/40 px-7 font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              {heroContent.secondary_button_text || "Get Involved"}
+            </a>
+          </div>
         </div>
-      </div>
-
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute bottom-0 left-0 w-32 h-32 bg-[#fbd502]/20 rounded-full blur-3xl"></div>
-        <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>
       </div>
     </section>
   );

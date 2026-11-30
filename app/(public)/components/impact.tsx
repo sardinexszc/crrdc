@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import SectionHeading from "./common/section-heading";
 
 interface ImpactContent {
   section_title?: string;
@@ -71,76 +71,58 @@ export default function Impact({ content }: ImpactProps) {
 
   const impactContent = content || defaultContent;
   return (
-    <section
-      id="impact"
-      className="py-20 bg-[#f5f6f5] relative overflow-hidden"
-    >
-      <div className="container mx-auto px-6 relative">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-extrabold mb-4 text-[#1e6508]">
-            {impactContent.section_title}
-          </h2>
-          <p className="text-lg md:text-xl text-gray-700 max-w-2xl mx-auto">
-            {impactContent.section_description}
-          </p>
-          <div className="w-24 h-1 bg-[#fbd502] mx-auto mt-4 rounded-full"></div>
-        </div>
+    <section id="impact" className="bg-paper py-20 md:py-28">
+      <div className="mx-auto max-w-6xl px-5 lg:px-8">
+        <SectionHeading
+          title={impactContent.section_title}
+          description={impactContent.section_description}
+        />
 
-        {/* Impact Cards */}
-        <div className="grid md:grid-cols-3 gap-10">
+        <div className="grid gap-6 md:grid-cols-3">
           {impactContent.impact_cards?.map((card, index) => (
-            <div
-              key={index}
-              className="bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 text-center"
-            >
-              <div className="w-16 h-16 mx-auto mb-5 flex items-center justify-center rounded-full bg-gradient-to-br from-[#fbd502] to-[#ffe666] text-[#1e6508] shadow-md">
-                <i className={`fas fa-${card.icon} text-2xl`}></i>
-              </div>
-              <h3 className="text-xl font-bold mb-3 text-[#1e6508]">
-                {card.title}
-              </h3>
-              <p className="text-gray-700 mb-5 leading-relaxed">
-                {card.description}
-              </p>
-              <div className="text-[#1e6508] font-semibold">
-                <span className="text-[#fbd502] font-bold">{card.highlight}</span>{" "}
+            <article key={index} className="flex flex-col rounded-2xl border border-line bg-white p-7">
+              <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                <i aria-hidden="true" className={`fas fa-${card.icon} text-xl`}></i>
+              </span>
+              <h3 className="font-serif text-xl font-semibold text-brand-900">{card.title}</h3>
+              <p className="mt-3 flex-1 leading-relaxed text-ink-muted">{card.description}</p>
+              <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
+                <span className="block font-serif text-3xl font-semibold text-brand-800">{card.highlight}</span>
                 {card.stat}
-              </div>
-            </div>
+              </p>
+            </article>
           ))}
         </div>
 
-        {/* Stats Section */}
-        <div className="mt-20 bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] text-white rounded-2xl p-10 shadow-lg">
-          <div className="flex flex-col md:flex-row items-center">
-            {/* Left Content */}
-            <div className="md:w-1/2 mb-10 md:mb-0 md:pr-8 text-center md:text-left">
-              <h3 className="text-3xl font-bold mb-4">{impactContent.stats_section?.title}</h3>
-              <p className="mb-6 text-gray-100 leading-relaxed">
-                {impactContent.stats_section?.description}
-              </p>
-              <a
-                href={impactContent.stats_section?.button_link}
-                className="inline-block bg-[#fbd502] hover:bg-[#e6c300] text-[#1e6508] font-bold py-3 px-8 rounded-full transition duration-300"
-              >
-                {impactContent.stats_section?.button_text}
-              </a>
-            </div>
+        {impactContent.stats_section && (
+          <div className="mt-16 overflow-hidden rounded-2xl bg-brand-900 text-white">
+            <div className="grid gap-10 p-8 md:p-12 lg:grid-cols-2 lg:items-center">
+              <div>
+                <h3 className="font-serif text-3xl font-semibold">{impactContent.stats_section.title}</h3>
+                <p className="mt-4 max-w-md leading-relaxed text-white/80">
+                  {impactContent.stats_section.description}
+                </p>
+                {impactContent.stats_section.button_text && (
+                  <a
+                    href={impactContent.stats_section.button_link}
+                    className="mt-8 inline-flex h-12 items-center rounded-lg bg-gold-400 px-6 font-semibold text-brand-950 transition-colors hover:bg-gold-300"
+                  >
+                    {impactContent.stats_section.button_text}
+                  </a>
+                )}
+              </div>
 
-            {/* Right Stats */}
-            <div className="md:w-1/2 grid grid-cols-2 gap-8 text-center">
-              {impactContent.stats_section?.stats?.map((stat, index) => (
-                <div key={index}>
-                  <div className="text-5xl font-extrabold mb-2 text-[#fbd502]">
-                    {stat.value}
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10">
+                {impactContent.stats_section.stats?.map((stat, index) => (
+                  <div key={index} className="flex flex-col gap-1 bg-brand-900 p-6">
+                    <dt className="text-sm text-white/75">{stat.label}</dt>
+                    <dd className="order-first font-serif text-4xl font-semibold text-gold-400">{stat.value}</dd>
                   </div>
-                  <p className="text-gray-100">{stat.label}</p>
-                </div>
-              ))}
+                ))}
+              </dl>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

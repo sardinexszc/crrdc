@@ -1,5 +1,8 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
+import SectionHeading from "./common/section-heading";
+
 interface ActivityCard {
   id?: number;
   category_tag: string;
@@ -109,57 +112,53 @@ export default function Activities({ content }: ActivitiesProps) {
   );
 
   return (
-    <section id="activities" className="py-20 bg-white">
-      <div className="container mx-auto px-6">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl md:text-4xl font-extrabold text-[#1e6508] mb-4">
-            {activitiesContent.section_title}
-          </h2>
-          <p className="text-lg text-gray-700 max-w-2xl mx-auto">
-            {activitiesContent.section_description}
-          </p>
-          <div className="w-24 h-1 bg-[#fbd502] mx-auto mt-4 rounded-full"></div>
-        </div>
+    <section id="activities" className="bg-white py-20 md:py-28">
+      <div className="mx-auto max-w-6xl px-5 lg:px-8">
+        <SectionHeading
+          title={activitiesContent.section_title}
+          description={activitiesContent.section_description}
+        />
 
         {orderedActivities.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No activities available at the moment.</p>
-          </div>
+          <p className="py-12 text-center text-lg text-ink-muted">No activities available at the moment.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {orderedActivities.map((activity) => (
-              <div
+              <article
                 key={activity.id || `${activity.card_title}-${activity.display_order || 0}`}
-                className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
               >
-                <div className="relative h-52 overflow-hidden">
+                <div className="relative aspect-[16/10] overflow-hidden bg-brand-100">
                   {activity.image_url ? (
                     <img
                       src={activity.image_url}
-                      alt={activity.card_title}
-                      className="w-full h-full object-cover"
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#1e6508] to-[#2a8f0c]" />
+                    <div className="h-full w-full bg-brand-800" />
                   )}
-                  <div className="absolute top-4 left-4">
-                    <span className="px-3 py-1 rounded-full text-sm font-semibold bg-white/90 text-[#1e6508]">
+                  {activity.category_tag && (
+                    <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
                       {activity.category_tag}
                     </span>
-                  </div>
+                  )}
                 </div>
 
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-[#1e6508] mb-3">{activity.card_title}</h3>
-                  <p className="text-gray-700 mb-5 leading-relaxed">{activity.description}</p>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="font-serif text-xl font-semibold text-brand-900">{activity.card_title}</h3>
+                  <p className="mt-3 flex-1 leading-relaxed text-ink-muted">{activity.description}</p>
                   <a
                     href={activity.learn_more_link || "/services"}
-                    className="inline-flex items-center font-semibold text-[#1e6508] hover:underline"
+                    className="mt-5 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900"
                   >
                     Learn More
+                    <span className="sr-only">about {activity.card_title}</span>
+                    <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </a>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}

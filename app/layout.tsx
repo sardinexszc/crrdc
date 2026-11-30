@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const sourceSerif = Source_Serif_4({
+    variable: "--font-source-serif",
+    subsets: ["latin"],
+    display: "swap",
+});
 
 export const metadata: Metadata = {
     title: "Crops and Resources Research and Development Center",
@@ -19,16 +23,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-            <head>
-                <link
-                    rel="stylesheet"
-                    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-                    integrity="sha512-bxK1oPq1s4T/7YQMgUdXclxEqmNslLxMEsxWZC82tq0gft4lqSeQzOyFbS5K8PYXAgKZdk2gQvmU9SOykbDsLQ=="
-                    crossOrigin="anonymous"
-                    referrerPolicy="no-referrer"
-                />
-            </head>
+        <html lang="en" className={`${inter.variable} ${sourceSerif.variable}`}>
             <body className="font-sans antialiased">
                 {children}
             </body>
