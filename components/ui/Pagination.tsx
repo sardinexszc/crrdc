@@ -52,51 +52,62 @@ export default function Pagination({
 
     if (totalPages <= 1) return null;
 
-    return (
-        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200">
-            <div className="flex items-center text-sm text-gray-700">
-                <span>
-                    Showing {startItem} to {endItem} of {totalItems} results
-                </span>
-            </div>
+    const navButton =
+        "inline-flex h-9 items-center gap-1 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:border-brand-700 disabled:cursor-not-allowed disabled:opacity-50";
 
-            <div className="flex items-center space-x-2">
+    return (
+        <nav aria-label="Pagination" className="mt-4 flex w-full flex-col items-center justify-between gap-3 sm:flex-row">
+            <p className="text-sm text-ink-muted" aria-live="polite">
+                Showing {startItem} to {endItem} of {totalItems} results
+            </p>
+
+            <div className="flex items-center gap-1.5">
                 <button
+                    type="button"
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                    aria-label="Previous page"
+                    className={navButton}
                 >
-                    <ChevronLeft className="w-4 h-4 mr-1" />
-                    Previous
+                    <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                    <span className="hidden sm:inline">Previous</span>
                 </button>
 
-                <div className="flex items-center space-x-1">
-                    {getVisiblePages().map((page, index) => (
+                {getVisiblePages().map((page, index) =>
+                    page === "..." ? (
+                        <span key={`dots-${index}`} aria-hidden="true" className="px-1 text-ink-muted">…</span>
+                    ) : (
                         <button
-                            key={index}
-                            onClick={() => typeof page === "number" && onPageChange(page)}
-                            disabled={page === "..."}
-                            className={`px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 hover:scale-105 ${page === currentPage
-                                    ? "bg-[#1e6508] text-white shadow-sm"
-                                    : page === "..."
-                                        ? "text-gray-400 cursor-not-allowed"
-                                    : "text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
-                                }`}
+                            key={page}
+                            type="button"
+                            onClick={() => onPageChange(page as number)}
+                            aria-label={`Page ${page}`}
+                            aria-current={page === currentPage ? "page" : undefined}
+                            className={`hidden h-9 min-w-9 rounded-lg px-2 text-sm font-medium transition-colors sm:inline-flex sm:items-center sm:justify-center ${
+                                page === currentPage
+                                    ? "bg-brand-700 text-white"
+                                    : "border border-line bg-white text-ink hover:border-brand-700"
+                            }`}
                         >
                             {page}
                         </button>
-                    ))}
-                </div>
+                    )
+                )}
+                <span className="px-2 text-sm text-ink-muted sm:hidden">
+                    {currentPage} / {totalPages}
+                </span>
 
                 <button
+                    type="button"
                     onClick={() => onPageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                    aria-label="Next page"
+                    className={navButton}
                 >
-                    Next
-                    <ChevronRight className="w-4 h-4 ml-1" />
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight aria-hidden="true" className="h-4 w-4" />
                 </button>
             </div>
-        </div>
+        </nav>
     );
 }
