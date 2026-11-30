@@ -836,7 +836,7 @@ export default function FacultiesStaffPage() {
                 });
                 setDriveConnecting(false);
             } catch (error: any) {
-                setDriveStatus({ connected: false, error: error?.message || "Unable to check Drive status." });
+                setDriveStatus({ connected: false, error: "Unable to check Drive status right now." });
                 setDriveConnecting(false);
             }
         };
