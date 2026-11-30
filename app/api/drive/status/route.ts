@@ -1,30 +1,25 @@
 import { NextResponse } from "next/server";
-import { getDriveOwnerEmail, readDriveToken } from "@/utils/google/drive";
+import { checkDriveConnection, getDriveOwnerEmail } from "@/utils/google/drive";
 import { requireModuleAccess } from "@/utils/auth/api-guard";
 
 export const runtime = "nodejs";
 
 export async function GET() {
-  const guard = await requireModuleAccess("/document-management");
+  const guard = await requireModuleAccess("/faculties-staff");
   if (!guard.ok) {
     return guard.response;
   }
 
   const ownerEmail = getDriveOwnerEmail();
-  try {
-    const token = await readDriveToken();
-    return NextResponse.json({
-      ok: true,
-      connected: true,
-      email: token.email,
-      ownerEmail,
-    });
-  } catch (error: any) {
-    return NextResponse.json({
-      ok: true,
-      connected: false,
-      ownerEmail,
-      error: error?.message || "Google Drive not connected.",
-    });
+  const result = await checkDriveConnection();
+  if (result.connected) {
+    return NextResponse.json({ ok: true, connected: true, email: result.email, ownerEmail });
   }
+  return NextResponse.json({
+    ok: true,
+    connected: false,
+    email: result.email,
+    ownerEmail,
+    error: result.reason,
+  });
 }

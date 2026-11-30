@@ -23,7 +23,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
-import { getGoogleOAuthErrorMessage } from "@/utils/auth/google-oauth";
 
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
@@ -59,6 +58,14 @@ interface Document {
   updated_at: string;
   hash: string; // for duplicate detection
 }
+
+const DRIVE_CONNECT_ERRORS: Record<string, string> = {
+  account: "Drive must be connected with the CRRDC Drive owner account.",
+  denied: "Google Drive access was not granted.",
+  state: "The Drive connection request expired. Please try again.",
+  token: "Google did not return a usable Drive token. Please try again.",
+  config: "Google Drive is not configured on the server.",
+};
 
 export default function DocumentManagementPage() {
   const titleCase = (s: string) =>
@@ -497,43 +504,32 @@ export default function DocumentManagementPage() {
   const isAdminEmail = Boolean(userEmail && userEmail.toLowerCase().endsWith("@clsu.edu.ph"));
   const canConnectDrive = isAdminEmail && !driveConnecting;
 
-  const handleConnectDrive = async () => {
+  const handleConnectDrive = () => {
     if (!isAdminEmail) {
       showToast("Only @clsu.edu.ph accounts can connect Google Drive.", "error");
       return;
     }
 
+    // Server-side flow: saves the Drive token without changing who is logged in.
     setDriveConnecting(true);
-    try {
-      const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-      const oauthBaseUrl =
-        configuredAppUrl && /^https?:\/\//.test(configuredAppUrl)
-          ? configuredAppUrl.replace(/\/$/, "")
-          : window.location.origin;
-
-      const callbackPath = "/document-management?drive=connected";
-
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${oauthBaseUrl}/auth/callback?next=${encodeURIComponent(callbackPath)}`,
-          queryParams: {
-            hd: "clsu.edu.ph",
-            prompt: "consent",
-            access_type: "offline",
-            scope: "openid email profile https://www.googleapis.com/auth/drive",
-          },
-        },
-      });
-
-      if (oauthError) {
-        throw new Error(getGoogleOAuthErrorMessage(oauthError.message));
-      }
-    } catch (error: any) {
-      showToast(error?.message || "Unable to start Google Drive connection.", "error");
-      setDriveConnecting(false);
-    }
+    window.location.assign("/api/drive/connect?returnTo=/document-management");
   };
+
+  // Show the result of a Drive connection attempt, then clean up the URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const driveError = params.get("drive_error");
+    const driveConnected = params.get("drive") === "connected";
+    if (!driveError && !driveConnected) return;
+
+    if (driveError) {
+      showToast(DRIVE_CONNECT_ERRORS[driveError] || "Unable to connect Google Drive.", "error");
+    } else {
+      showToast("Google Drive connected.", "success");
+    }
+    window.history.replaceState(null, "", window.location.pathname);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleMigrateOldFiles = async () => {
     if (!driveStatus?.connected) {
