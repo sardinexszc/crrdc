@@ -1,12 +1,13 @@
 "use client";
 
-export const dynamic = "force-dynamic";
-
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/utils/supabase/client";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
-import { ArrowRight, MapPin, Calendar } from "lucide-react";
+import { ArrowRight, MapPin, Calendar, Handshake, Star } from "lucide-react";
+import PageHero from "../components/common/page-hero";
+import FilterChips from "../components/common/filter-chips";
+import { CardGridSkeleton, EmptyState, ErrorState } from "../components/common/states";
 
 interface ExtensionActivity {
   id: string;
@@ -28,6 +29,7 @@ interface ExtensionActivity {
 export default function ExtensionActivitiesPublicPage() {
   const [activities, setActivities] = useState<ExtensionActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedYear, setSelectedYear] = useState("all");
   const [selectedMonth, setSelectedMonth] = useState("all");
@@ -85,6 +87,8 @@ export default function ExtensionActivitiesPublicPage() {
   }, [sessionId, trackEvent]);
 
   const fetchActivities = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data, error } = await supabase
         .from("extension_activities")
@@ -98,6 +102,7 @@ export default function ExtensionActivitiesPublicPage() {
       setActivities(data || []);
     } catch (error) {
       console.error("Error fetching extension activities:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -154,218 +159,204 @@ export default function ExtensionActivitiesPublicPage() {
     });
   }, [selectedCategory, selectedYear, selectedMonth, filteredActivities.length, sessionId, trackEvent]);
 
-  if (loading) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center hero-gradient z-50">
-        <img src="/images/logo.gif" alt="Loading..." className="w-32 h-32 sm:w-40 sm:h-40" />
-      </div>
-    );
-  }
+  const formatDate = (value: string) =>
+    new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  const linkProps = (link: string) =>
+    link.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const selectClass =
+    "h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30";
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50">
+    <main className="flex min-h-screen flex-col bg-paper">
       <Header />
 
-      <section className="hero-gradient text-white py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-4xl sm:text-5xl font-bold mb-6">Extension Activities</h1>
-            <p className="text-xl text-white/90">
-              Explore CRRDC extension initiatives and community engagements.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Extension Activities"
+        description="Explore CRRDC extension initiatives and community engagements."
+      />
 
-      <section className="bg-white border-b">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex gap-2 flex-wrap justify-center mb-4">
-            {categories.map((category) => (
-              <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
-                className={`px-6 py-2 rounded-full font-medium transition-all ${
-                  selectedCategory === category
-                    ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white shadow-lg"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {category.charAt(0).toUpperCase() + category.slice(1)}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col md:flex-row gap-3 justify-center">
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-            >
-              {years.map((year) => (
-                <option key={year} value={year}>
-                  {year === "all" ? "All Years" : year}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-            >
-              {months.map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          {featuredActivity && (
-            <article className="mb-10 bg-white rounded-2xl shadow-lg overflow-hidden border border-yellow-200">
-              <div className="grid grid-cols-1 md:grid-cols-2">
-                <div className="h-64 md:h-auto bg-gradient-to-br from-[#1e6508] to-[#fbd502]">
-                  {featuredActivity.image_url ? (
-                    <img
-                      src={featuredActivity.image_url}
-                      alt={featuredActivity.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : null}
-                </div>
-                <div className="p-8">
-                  <span className="inline-flex px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 text-xs font-bold mb-3">
-                    Featured Extension Activity
-                  </span>
-                  <h2 className="text-2xl font-extrabold text-gray-900 mb-3">{featuredActivity.title}</h2>
-                  <p className="text-gray-700 mb-4 leading-relaxed">{featuredActivity.summary}</p>
-                  <p className="text-sm text-gray-600 mb-2">
-                    {new Date(featuredActivity.activity_date).toLocaleDateString()}
-                    {featuredActivity.location ? ` • ${featuredActivity.location}` : ""}
-                  </p>
-                  {featuredActivity.partner && <p className="text-sm text-gray-600 mb-4">Partner: {featuredActivity.partner}</p>}
-                  {featuredActivity.cta_link && (
-                    <a
-                      href={featuredActivity.cta_link}
-                      target={featuredActivity.cta_link.startsWith("http") ? "_blank" : undefined}
-                      rel={featuredActivity.cta_link.startsWith("http") ? "noopener noreferrer" : undefined}
-                      onClick={() =>
-                        trackEvent("featured_cta_click", {
-                          activityId: featuredActivity.id,
-                          category: featuredActivity.category,
-                          filterYear: selectedYear,
-                          filterMonth: selectedMonth,
-                          metadata: {
-                            target: featuredActivity.cta_link,
-                            title: featuredActivity.title,
-                          },
-                        })
-                      }
-                      className="inline-flex items-center gap-2 font-semibold text-[#1e6508] hover:underline"
-                    >
-                      Learn More
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
-                  )}
-                </div>
+      <section className="flex-1 py-12 md:py-16">
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          {!loading && !loadError && (
+            <div className="mb-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <FilterChips
+                label="Filter activities by category"
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                options={categories.map((category) => ({
+                  value: category,
+                  label: category.charAt(0).toUpperCase() + category.slice(1),
+                }))}
+              />
+              <div className="flex gap-3">
+                <label className="sr-only" htmlFor="activity-year">Year</label>
+                <select id="activity-year" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className={selectClass}>
+                  {years.map((year) => (
+                    <option key={year} value={year}>{year === "all" ? "All Years" : year}</option>
+                  ))}
+                </select>
+                <label className="sr-only" htmlFor="activity-month">Month</label>
+                <select id="activity-month" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)} className={selectClass}>
+                  {months.map((month) => (
+                    <option key={month.value} value={month.value}>{month.label}</option>
+                  ))}
+                </select>
               </div>
-            </article>
+            </div>
           )}
 
-          {regularActivities.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="text-gray-500 text-lg">No published extension activities available yet.</p>
-            </div>
+          {loading ? (
+            <CardGridSkeleton />
+          ) : loadError ? (
+            <ErrorState onRetry={fetchActivities} />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {regularActivities.map((activity, index) => (
-                <article
-                  key={activity.id}
-                  className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-105"
-                  style={{ animationDelay: `${index * 80}ms` }}
-                >
-                  <div className="relative h-48 overflow-hidden bg-gradient-to-br from-[#1e6508] to-[#fbd502]">
-                    {activity.image_url ? (
-                      <img
-                        src={activity.image_url}
-                        alt={activity.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <span className="text-6xl font-bold text-white/30">
-                          {activity.title.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                    <div className="absolute top-4 right-4">
-                      <span className="px-3 py-1 bg-white/90 backdrop-blur-sm text-[#1e6508] rounded-full text-sm font-semibold">
-                        {activity.category}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-[#1e6508] transition-colors">
-                      {activity.title}
-                    </h2>
-                    <p className="text-gray-600 mb-4 line-clamp-3">{activity.summary}</p>
-
-                    <div className="space-y-2 mb-4 text-sm text-gray-600">
-                      <p className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#1e6508]" />
-                        {new Date(activity.activity_date).toLocaleDateString()}
-                      </p>
-                      {activity.location && (
-                        <p className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-[#1e6508]" />
-                          {activity.location}
-                        </p>
+            <>
+              {featuredActivity && (
+                <article className="mb-10 overflow-hidden rounded-2xl border border-line bg-white">
+                  <div className="grid grid-cols-1 md:grid-cols-2">
+                    <div className="aspect-[16/10] bg-brand-800 md:aspect-auto md:min-h-72">
+                      {featuredActivity.image_url && (
+                        <img src={featuredActivity.image_url} alt="" className="h-full w-full object-cover" />
                       )}
-                      {activity.partner && <p className="text-xs text-gray-500">Partner: {activity.partner}</p>}
                     </div>
-
-                    {activity.cta_link && (
-                      <a
-                        href={activity.cta_link}
-                        target={activity.cta_link.startsWith("http") ? "_blank" : undefined}
-                        rel={activity.cta_link.startsWith("http") ? "noopener noreferrer" : undefined}
-                        onClick={() =>
-                          trackEvent("cta_click", {
-                            activityId: activity.id,
-                            category: activity.category,
-                            filterYear: selectedYear,
-                            filterMonth: selectedMonth,
-                            metadata: {
-                              target: activity.cta_link,
-                              title: activity.title,
-                            },
-                          })
-                        }
-                        className="inline-flex items-center gap-2 text-[#1e6508] font-semibold hover:underline"
-                      >
-                        Learn More
-                        <ArrowRight className="w-4 h-4" />
-                      </a>
-                    )}
-
-                    {activity.tags && activity.tags.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {activity.tags.slice(0, 3).map((tag) => (
-                          <span key={tag} className="px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-600">
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="flex flex-col p-8 md:p-10">
+                      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-brand-950">
+                        <Star aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
+                        Featured Extension Activity
+                      </span>
+                      <h2 className="mt-4 font-serif text-2xl font-semibold text-brand-900 md:text-3xl">{featuredActivity.title}</h2>
+                      <p className="mt-3 leading-relaxed text-ink-muted">{featuredActivity.summary}</p>
+                      <ul className="mt-5 space-y-2 text-sm text-ink-muted">
+                        <li className="flex items-center gap-2">
+                          <Calendar aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                          {formatDate(featuredActivity.activity_date)}
+                        </li>
+                        {featuredActivity.location && (
+                          <li className="flex items-center gap-2">
+                            <MapPin aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                            {featuredActivity.location}
+                          </li>
+                        )}
+                        {featuredActivity.partner && (
+                          <li className="flex items-center gap-2">
+                            <Handshake aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                            Partner: {featuredActivity.partner}
+                          </li>
+                        )}
+                      </ul>
+                      {featuredActivity.cta_link && (
+                        <a
+                          href={featuredActivity.cta_link}
+                          {...linkProps(featuredActivity.cta_link)}
+                          onClick={() =>
+                            trackEvent("featured_cta_click", {
+                              activityId: featuredActivity.id,
+                              category: featuredActivity.category,
+                              filterYear: selectedYear,
+                              filterMonth: selectedMonth,
+                              metadata: { target: featuredActivity.cta_link, title: featuredActivity.title },
+                            })
+                          }
+                          className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-lg bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800"
+                        >
+                          Learn More
+                          <span className="sr-only">about {featuredActivity.title}</span>
+                          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </article>
-              ))}
-            </div>
+              )}
+
+              {regularActivities.length === 0 ? (
+                !featuredActivity && <EmptyState title="No published extension activities available yet." />
+              ) : (
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {regularActivities.map((activity) => (
+                    <article
+                      key={activity.id}
+                      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-brand-800">
+                        {activity.image_url ? (
+                          <img
+                            src={activity.image_url}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <span aria-hidden="true" className="font-serif text-6xl font-semibold text-white/25">
+                              {activity.title.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                        {activity.category && (
+                          <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
+                            {activity.category}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-1 flex-col p-6">
+                        <h2 className="font-serif text-xl font-semibold text-brand-900">{activity.title}</h2>
+                        <p className="mt-3 line-clamp-3 text-ink-muted">{activity.summary}</p>
+
+                        <ul className="mt-4 flex-1 space-y-1.5 text-sm text-ink-muted">
+                          <li className="flex items-center gap-2">
+                            <Calendar aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                            {formatDate(activity.activity_date)}
+                          </li>
+                          {activity.location && (
+                            <li className="flex items-center gap-2">
+                              <MapPin aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                              {activity.location}
+                            </li>
+                          )}
+                          {activity.partner && (
+                            <li className="flex items-center gap-2">
+                              <Handshake aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                              Partner: {activity.partner}
+                            </li>
+                          )}
+                        </ul>
+
+                        {activity.tags && activity.tags.length > 0 && (
+                          <ul className="mt-4 flex flex-wrap gap-2">
+                            {activity.tags.slice(0, 3).map((tag) => (
+                              <li key={tag} className="rounded-full bg-brand-50 px-2.5 py-1 text-xs text-brand-800">#{tag}</li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {activity.cta_link && (
+                          <a
+                            href={activity.cta_link}
+                            {...linkProps(activity.cta_link)}
+                            onClick={() =>
+                              trackEvent("cta_click", {
+                                activityId: activity.id,
+                                category: activity.category,
+                                filterYear: selectedYear,
+                                filterMonth: selectedMonth,
+                                metadata: { target: activity.cta_link, title: activity.title },
+                              })
+                            }
+                            className="mt-5 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900"
+                          >
+                            Learn More
+                            <span className="sr-only">about {activity.title}</span>
+                            <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

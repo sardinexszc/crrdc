@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { User, Lock, Bell, Settings, Database, Save, Download, Upload, Clock, AlertTriangle, CheckCircle, FileText, Monitor, Globe, Shield, Trash2, RefreshCw } from "lucide-react";
+import { useConfirm } from "@/components/ui/useConfirm";
+import PageHeader from "../components/common/page-header";
 import { supabase } from "@/utils/supabase/client";
 
 import { useToast } from "@/utils/hooks/use-toast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { createNotification } from "@/utils/notifications";
-import { useUserRole } from "@/utils/hooks/use-user-role";
+import { usePortalSession } from "../contexts/PortalSessionContext";
 import { isSuperUser } from "@/utils/auth/rbac";
 
 type Section = "profile" | "security" | "notifications" | "system" | "backup";
@@ -16,7 +18,8 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
   const [loading, setLoading] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
-  const { email, rawRole } = useUserRole();
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const { email, rawRole } = usePortalSession();
   const canSeeAdvancedSettings = isSuperUser(email, rawRole);
 
   const [profileData, setProfileData] = useState({
@@ -119,9 +122,12 @@ export default function SettingsPage() {
   };
 
   const handleSystemReset = async () => {
-    const confirmReset = window.confirm(
-      "Are you sure you want to reset all system settings to default? This action cannot be undone."
-    );
+    const confirmReset = await confirm({
+      title: "Reset system settings",
+      message: "Are you sure you want to reset all system settings to default? This action cannot be undone.",
+      confirmText: "Reset",
+      type: "danger",
+    });
 
     if (confirmReset) {
       setSystemSettings({
@@ -157,9 +163,12 @@ export default function SettingsPage() {
   };
 
   const handleClearCache = async () => {
-    const confirmClear = window.confirm(
-      "Are you sure you want to clear all cached data? This will require users to re-login."
-    );
+    const confirmClear = await confirm({
+      title: "Clear cache",
+      message: "Are you sure you want to clear all cached data? This will require users to re-login.",
+      confirmText: "Clear cache",
+      type: "warning",
+    });
 
     if (confirmClear) {
       try {
@@ -377,9 +386,12 @@ export default function SettingsPage() {
       }
 
       // Confirm restore action
-      const confirmRestore = window.confirm(
-        "WARNING: This will replace all current data with the backup data. This action cannot be undone. Are you sure you want to continue?"
-      );
+      const confirmRestore = await confirm({
+        title: "Restore backup",
+        message: "WARNING: This will replace all current data with the backup data. This action cannot be undone. Are you sure you want to continue?",
+        confirmText: "Restore",
+        type: "danger",
+      });
 
       if (!confirmRestore) {
         setBackupStatus('idle');
@@ -452,27 +464,27 @@ export default function SettingsPage() {
 
   return (
     <>
-      <main className="flex-1 overflow-y-auto p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
-            <p className="text-gray-600">Manage your application preferences</p>
-          </div>
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-7xl">
+          <PageHeader title="Settings" description="Manage your application preferences" />
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Settings Navigation */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-xl shadow-sm p-4">
-                <nav className="space-y-1">
+              <div className="rounded-xl border border-line bg-white p-4">
+                <nav aria-label="Settings sections" className="space-y-1">
                   {sections.map((section) => (
                     <button
                       key={section.id}
+                      type="button"
                       onClick={() => setActiveSection(section.id)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${activeSection === section.id
-                        ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                        : "text-gray-700 hover:bg-gray-100"
+                      aria-current={activeSection === section.id ? "page" : undefined}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-colors ${activeSection === section.id
+                        ? "bg-brand-700 text-white"
+                        : "text-ink hover:bg-brand-50 hover:text-brand-800"
                         }`}
                     >
-                      <section.icon className="w-5 h-5" />
+                      <section.icon aria-hidden="true" className="w-5 h-5" />
                       <span className="font-medium inline-flex items-center gap-1.5">
                         {section.name}
                         {canSeeAdvancedSettings && (section.id === "system" || section.id === "backup") && (
@@ -500,54 +512,54 @@ export default function SettingsPage() {
             <div className="lg:col-span-3">
               {/* Profile Section */}
               {activeSection === "profile" && (
-                <div className="bg-white rounded-xl shadow-sm p-6">
-                  <h2 className="text-xl font-bold text-gray-900 mb-6">Profile Settings</h2>
+                <div className="rounded-xl border border-line bg-white p-6">
+                  <h2 className="text-xl font-bold text-ink mb-6">Profile Settings</h2>
 
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="set-full-name" className="block text-sm font-medium text-ink mb-2">
                         Full Name
                       </label>
-                      <input
+                      <input id="set-full-name"
                         type="text"
                         value={profileData.full_name}
                         onChange={(e) =>
                           setProfileData({ ...profileData, full_name: e.target.value })
                         }
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="set-email" className="block text-sm font-medium text-ink mb-2">
                         Email
                       </label>
-                      <input
+                      <input id="set-email"
                         type="email"
                         value={profileData.email}
                         disabled
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100"
+                        className="w-full px-4 py-2 border border-line rounded-lg bg-paper"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="set-phone" className="block text-sm font-medium text-ink mb-2">
                         Phone
                       </label>
-                      <input
+                      <input id="set-phone"
                         type="tel"
                         value={profileData.phone}
                         onChange={(e) =>
                           setProfileData({ ...profileData, phone: e.target.value })
                         }
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       />
                     </div>
 
                     <button
                       onClick={handleProfileSave}
                       disabled={loading}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50"
+                      className="flex items-center gap-2 h-11 px-5 bg-brand-700 text-white font-semibold rounded-lg hover:bg-brand-800 transition-all disabled:opacity-50"
                     >
                       <Save className="w-5 h-5" />
                       Save Changes
@@ -558,56 +570,56 @@ export default function SettingsPage() {
 
               {/* Security Section */}
               {activeSection === "security" && (
-                <div className="bg-white rounded-xl shadow-sm p-6">
-                  <h2 className="text-xl font-bold text-gray-900 mb-6">Security Settings</h2>
+                <div className="rounded-xl border border-line bg-white p-6">
+                  <h2 className="text-xl font-bold text-ink mb-6">Security Settings</h2>
 
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="set-current-password" className="block text-sm font-medium text-ink mb-2">
                         Current Password
                       </label>
-                      <input
+                      <input id="set-current-password"
                         type="password"
                         value={securityData.currentPassword}
                         onChange={(e) =>
                           setSecurityData({ ...securityData, currentPassword: e.target.value })
                         }
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="set-new-password" className="block text-sm font-medium text-ink mb-2">
                         New Password
                       </label>
-                      <input
+                      <input id="set-new-password"
                         type="password"
                         value={securityData.newPassword}
                         onChange={(e) =>
                           setSecurityData({ ...securityData, newPassword: e.target.value })
                         }
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="set-confirm-new-password" className="block text-sm font-medium text-ink mb-2">
                         Confirm New Password
                       </label>
-                      <input
+                      <input id="set-confirm-new-password"
                         type="password"
                         value={securityData.confirmPassword}
                         onChange={(e) =>
                           setSecurityData({ ...securityData, confirmPassword: e.target.value })
                         }
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       />
                     </div>
 
                     <button
                       onClick={handlePasswordChange}
                       disabled={loading}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50"
+                      className="flex items-center gap-2 h-11 px-5 bg-brand-700 text-white font-semibold rounded-lg hover:bg-brand-800 transition-all disabled:opacity-50"
                     >
                       <Save className="w-5 h-5" />
                       Update Password
@@ -618,21 +630,21 @@ export default function SettingsPage() {
 
               {/* Notifications Section */}
               {activeSection === "notifications" && (
-                <div className="bg-white rounded-xl shadow-sm p-6">
-                  <h2 className="text-xl font-bold text-gray-900 mb-6">Notification Preferences</h2>
+                <div className="rounded-xl border border-line bg-white p-6">
+                  <h2 className="text-xl font-bold text-ink mb-6">Notification Preferences</h2>
 
                   <div className="space-y-4">
                     {Object.entries(notifications).map(([key, value]) => (
-                      <div key={key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div key={key} className="flex items-center justify-between p-4 bg-paper rounded-lg">
                         <div>
-                          <p className="font-medium text-gray-900">
+                          <p className="font-medium text-ink">
                             {key.replace(/([A-Z])/g, " $1").trim()}
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-ink-muted">
                             Receive {key.toLowerCase()} notifications
                           </p>
                         </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
+                        <label htmlFor="set-setnotifications-classname-sr-only-peer-" className="relative inline-flex items-center cursor-pointer">
                           <input
                             type="checkbox"
                             checked={value}
@@ -641,14 +653,14 @@ export default function SettingsPage() {
                             }
                             className="sr-only peer"
                           />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1e6508]"></div>
+                          <div className="w-11 h-6 bg-line peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-700/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-700"></div>
                         </label>
                       </div>
                     ))}
 
                     <button
                       onClick={() => showToast("Notification preferences saved!", "success")}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all"
+                      className="flex items-center gap-2 h-11 px-5 bg-brand-700 text-white font-semibold rounded-lg hover:bg-brand-800 transition-all"
                     >
                       <Save className="w-5 h-5" />
                       Save Preferences
@@ -661,45 +673,45 @@ export default function SettingsPage() {
               {canSeeAdvancedSettings && activeSection === "system" && (
                 <div className="space-y-6">
                   {/* General Settings */}
-                  <div className="bg-white rounded-xl shadow-sm p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                      <Monitor className="w-6 h-6 text-[#1e6508]" />
+                  <div className="rounded-xl border border-line bg-white p-6">
+                    <h2 className="text-xl font-bold text-ink mb-6 flex items-center gap-2">
+                      <Monitor className="w-6 h-6 text-brand-700" />
                       General Settings
                     </h2>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-sm font-medium text-ink mb-2">
                           Site Name
                         </label>
-                        <input
+                        <input id="set-setnotifications-classname-sr-only-peer-"
                           type="text"
                           value={systemSettings.siteName}
                           onChange={(e) => setSystemSettings({ ...systemSettings, siteName: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-site-description" className="block text-sm font-medium text-ink mb-2">
                           Site Description
                         </label>
-                        <input
+                        <input id="set-site-description"
                           type="text"
                           value={systemSettings.siteDescription}
                           onChange={(e) => setSystemSettings({ ...systemSettings, siteDescription: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-language" className="block text-sm font-medium text-ink mb-2">
                           Language
                         </label>
-                        <select
+                        <select id="set-language"
                           value={systemSettings.language}
                           onChange={(e) => setSystemSettings({ ...systemSettings, language: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                         >
                           <option value="en">English</option>
                           <option value="es">Spanish</option>
@@ -710,13 +722,13 @@ export default function SettingsPage() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-timezone" className="block text-sm font-medium text-ink mb-2">
                           Timezone
                         </label>
-                        <select
+                        <select id="set-timezone"
                           value={systemSettings.timezone}
                           onChange={(e) => setSystemSettings({ ...systemSettings, timezone: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                         >
                           <option value="Asia/Manila">Asia/Manila</option>
                           <option value="America/New_York">America/New_York</option>
@@ -727,13 +739,13 @@ export default function SettingsPage() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-theme" className="block text-sm font-medium text-ink mb-2">
                           Theme
                         </label>
-                        <select
+                        <select id="set-theme"
                           value={systemSettings.theme}
                           onChange={(e) => setSystemSettings({ ...systemSettings, theme: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                         >
                           <option value="light">Light</option>
                           <option value="dark">Dark</option>
@@ -742,14 +754,14 @@ export default function SettingsPage() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-session-timeout-minutes" className="block text-sm font-medium text-ink mb-2">
                           Session Timeout (minutes)
                         </label>
-                        <input
+                        <input id="set-session-timeout-minutes"
                           type="number"
                           value={systemSettings.sessionTimeout}
                           onChange={(e) => setSystemSettings({ ...systemSettings, sessionTimeout: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           min="5"
                           max="480"
                         />
@@ -763,9 +775,9 @@ export default function SettingsPage() {
                           id="maintenanceMode"
                           checked={systemSettings.maintenanceMode}
                           onChange={(e) => setSystemSettings({ ...systemSettings, maintenanceMode: e.target.checked })}
-                          className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                          className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                         />
-                        <label htmlFor="maintenanceMode" className="text-sm font-medium text-gray-700">
+                        <label htmlFor="maintenanceMode" className="text-sm font-medium text-ink">
                           Enable Maintenance Mode
                         </label>
                       </div>
@@ -776,57 +788,57 @@ export default function SettingsPage() {
                   </div>
 
                   {/* File Upload Settings */}
-                  <div className="bg-white rounded-xl shadow-sm p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                      <Globe className="w-6 h-6 text-[#1e6508]" />
+                  <div className="rounded-xl border border-line bg-white p-6">
+                    <h2 className="text-xl font-bold text-ink mb-6 flex items-center gap-2">
+                      <Globe className="w-6 h-6 text-brand-700" />
                       File Upload Settings
                     </h2>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-maximum-file-size-mb" className="block text-sm font-medium text-ink mb-2">
                           Maximum File Size (MB)
                         </label>
-                        <input
+                        <input id="set-maximum-file-size-mb"
                           type="number"
                           value={systemSettings.maxFileSize}
                           onChange={(e) => setSystemSettings({ ...systemSettings, maxFileSize: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           min="1"
                           max="100"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-allowed-file-types" className="block text-sm font-medium text-ink mb-2">
                           Allowed File Types
                         </label>
-                        <input
+                        <input id="set-allowed-file-types"
                           type="text"
                           value={systemSettings.allowedFileTypes}
                           onChange={(e) => setSystemSettings({ ...systemSettings, allowedFileTypes: e.target.value })}
                           placeholder="jpg,jpeg,png,pdf,doc,docx"
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                         />
-                        <p className="text-xs text-gray-500 mt-1">Separate file extensions with commas</p>
+                        <p className="text-xs text-ink-muted mt-1">Separate file extensions with commas</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Security Settings */}
-                  <div className="bg-white rounded-xl shadow-sm p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                      <Shield className="w-6 h-6 text-[#1e6508]" />
+                  <div className="rounded-xl border border-line bg-white p-6">
+                    <h2 className="text-xl font-bold text-ink mb-6 flex items-center gap-2">
+                      <Shield className="w-6 h-6 text-brand-700" />
                       Security Settings
                     </h2>
 
                     <div className="space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label htmlFor="set-login-attempts-limit" className="block text-sm font-medium text-ink mb-2">
                             Login Attempts Limit
                           </label>
-                          <input
+                          <input id="set-login-attempts-limit"
                             type="number"
                             value={systemSettings.securitySettings.loginAttempts}
                             onChange={(e) => setSystemSettings({
@@ -836,17 +848,17 @@ export default function SettingsPage() {
                                 loginAttempts: parseInt(e.target.value)
                               }
                             })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                             min="3"
                             max="10"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label htmlFor="set-lockout-duration-minutes" className="block text-sm font-medium text-ink mb-2">
                             Lockout Duration (minutes)
                           </label>
-                          <input
+                          <input id="set-lockout-duration-minutes"
                             type="number"
                             value={systemSettings.securitySettings.lockoutDuration}
                             onChange={(e) => setSystemSettings({
@@ -856,7 +868,7 @@ export default function SettingsPage() {
                                 lockoutDuration: parseInt(e.target.value)
                               }
                             })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                             min="5"
                             max="60"
                           />
@@ -864,10 +876,10 @@ export default function SettingsPage() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-ip-whitelist" className="block text-sm font-medium text-ink mb-2">
                           IP Whitelist
                         </label>
-                        <textarea
+                        <textarea id="set-ip-whitelist"
                           value={systemSettings.securitySettings.ipWhitelist}
                           onChange={(e) => setSystemSettings({
                             ...systemSettings,
@@ -877,13 +889,13 @@ export default function SettingsPage() {
                             }
                           })}
                           placeholder="192.168.1.1, 10.0.0.1"
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           rows={3}
                         />
-                        <p className="text-xs text-gray-500 mt-1">Enter IP addresses separated by commas (leave empty to allow all)</p>
+                        <p className="text-xs text-ink-muted mt-1">Enter IP addresses separated by commas (leave empty to allow all)</p>
                       </div>
 
-                      <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg">
+                      <div className="flex items-center gap-4 p-4 bg-paper rounded-lg">
                         <input
                           type="checkbox"
                           id="twoFactorAuth"
@@ -895,9 +907,9 @@ export default function SettingsPage() {
                               twoFactorAuth: e.target.checked
                             }
                           })}
-                          className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                          className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                         />
-                        <label htmlFor="twoFactorAuth" className="text-sm font-medium text-gray-700">
+                        <label htmlFor="twoFactorAuth" className="text-sm font-medium text-ink">
                           Enable Two-Factor Authentication
                         </label>
                       </div>
@@ -905,18 +917,18 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Password Policy */}
-                  <div className="bg-white rounded-xl shadow-sm p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                      <Lock className="w-6 h-6 text-[#1e6508]" />
+                  <div className="rounded-xl border border-line bg-white p-6">
+                    <h2 className="text-xl font-bold text-ink mb-6 flex items-center gap-2">
+                      <Lock className="w-6 h-6 text-brand-700" />
                       Password Policy
                     </h2>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-minimum-length" className="block text-sm font-medium text-ink mb-2">
                           Minimum Length
                         </label>
-                        <input
+                        <input id="set-minimum-length"
                           type="number"
                           value={systemSettings.passwordPolicy.minLength}
                           onChange={(e) => setSystemSettings({
@@ -926,7 +938,7 @@ export default function SettingsPage() {
                               minLength: parseInt(e.target.value)
                             }
                           })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           min="6"
                           max="20"
                         />
@@ -945,9 +957,9 @@ export default function SettingsPage() {
                                 requireUppercase: e.target.checked
                               }
                             })}
-                            className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                            className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                           />
-                          <label htmlFor="requireUppercase" className="text-sm text-gray-700">
+                          <label htmlFor="requireUppercase" className="text-sm text-ink">
                             Require Uppercase Letters
                           </label>
                         </div>
@@ -964,9 +976,9 @@ export default function SettingsPage() {
                                 requireLowercase: e.target.checked
                               }
                             })}
-                            className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                            className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                           />
-                          <label htmlFor="requireLowercase" className="text-sm text-gray-700">
+                          <label htmlFor="requireLowercase" className="text-sm text-ink">
                             Require Lowercase Letters
                           </label>
                         </div>
@@ -983,9 +995,9 @@ export default function SettingsPage() {
                                 requireNumbers: e.target.checked
                               }
                             })}
-                            className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                            className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                           />
-                          <label htmlFor="requireNumbers" className="text-sm text-gray-700">
+                          <label htmlFor="requireNumbers" className="text-sm text-ink">
                             Require Numbers
                           </label>
                         </div>
@@ -1002,9 +1014,9 @@ export default function SettingsPage() {
                                 requireSpecialChars: e.target.checked
                               }
                             })}
-                            className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                            className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                           />
-                          <label htmlFor="requireSpecialChars" className="text-sm text-gray-700">
+                          <label htmlFor="requireSpecialChars" className="text-sm text-ink">
                             Require Special Characters
                           </label>
                         </div>
@@ -1013,36 +1025,36 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Backup Settings */}
-                  <div className="bg-white rounded-xl shadow-sm p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                      <Database className="w-6 h-6 text-[#1e6508]" />
+                  <div className="rounded-xl border border-line bg-white p-6">
+                    <h2 className="text-xl font-bold text-ink mb-6 flex items-center gap-2">
+                      <Database className="w-6 h-6 text-brand-700" />
                       Backup Settings
                     </h2>
 
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="flex items-center justify-between p-4 bg-paper rounded-lg">
                         <div className="flex items-center gap-3">
                           <input
                             type="checkbox"
                             id="autoBackup"
                             checked={systemSettings.autoBackup}
                             onChange={(e) => setSystemSettings({ ...systemSettings, autoBackup: e.target.checked })}
-                            className="w-4 h-4 text-[#1e6508] border-gray-300 rounded focus:ring-[#1e6508]"
+                            className="w-4 h-4 text-brand-700 border-line rounded focus:ring-brand-700/30"
                           />
-                          <label htmlFor="autoBackup" className="text-sm font-medium text-gray-700">
+                          <label htmlFor="autoBackup" className="text-sm font-medium text-ink">
                             Enable Automatic Backup
                           </label>
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="set-backup-frequency" className="block text-sm font-medium text-ink mb-2">
                           Backup Frequency
                         </label>
-                        <select
+                        <select id="set-backup-frequency"
                           value={systemSettings.backupFrequency}
                           onChange={(e) => setSystemSettings({ ...systemSettings, backupFrequency: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                          className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           disabled={!systemSettings.autoBackup}
                         >
                           <option value="hourly">Hourly</option>
@@ -1055,9 +1067,9 @@ export default function SettingsPage() {
                   </div>
 
                   {/* System Actions */}
-                  <div className="bg-white rounded-xl shadow-sm p-6">
-                    <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                      <RefreshCw className="w-6 h-6 text-[#1e6508]" />
+                  <div className="rounded-xl border border-line bg-white p-6">
+                    <h2 className="text-xl font-bold text-ink mb-6 flex items-center gap-2">
+                      <RefreshCw className="w-6 h-6 text-brand-700" />
                       System Actions
                     </h2>
 
@@ -1065,7 +1077,7 @@ export default function SettingsPage() {
                       <button
                         onClick={handleSystemSettingsSave}
                         disabled={loading}
-                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50"
+                        className="flex items-center gap-2 h-11 px-5 bg-brand-700 text-white font-semibold rounded-lg hover:bg-brand-800 transition-all disabled:opacity-50"
                       >
                         <Save className="w-5 h-5" />
                         Save Settings
@@ -1073,7 +1085,7 @@ export default function SettingsPage() {
 
                       <button
                         onClick={handleSystemReset}
-                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white font-semibold rounded-lg hover:shadow-lg transition-all"
+                        className="flex items-center gap-2 h-11 px-5 bg-red-700 text-white font-semibold rounded-lg hover:bg-red-800 transition-all"
                       >
                         <RefreshCw className="w-5 h-5" />
                         Reset to Default
@@ -1081,7 +1093,7 @@ export default function SettingsPage() {
 
                       <button
                         onClick={handleClearCache}
-                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-500 to-gray-600 text-white font-semibold rounded-lg hover:shadow-lg transition-all"
+                        className="flex items-center gap-2 h-11 px-5 border border-line bg-white text-ink font-semibold rounded-lg hover:border-brand-700 hover:bg-brand-50 transition-all"
                       >
                         <Trash2 className="w-5 h-5" />
                         Clear Cache
@@ -1093,24 +1105,24 @@ export default function SettingsPage() {
 
               {/* Backup Section */}
               {canSeeAdvancedSettings && activeSection === "backup" && (
-                <div className="bg-white rounded-xl shadow-sm p-6">
-                  <h2 className="text-xl font-bold text-gray-900 mb-6">Backup & Restore</h2>
+                <div className="rounded-xl border border-line bg-white p-6">
+                  <h2 className="text-xl font-bold text-ink mb-6">Backup & Restore</h2>
 
                   <div className="space-y-6">
                     {/* Backup Status */}
                     {backupStatus !== 'idle' && (
                       <div className={`p-4 rounded-lg flex items-center gap-3 ${backupStatus === 'creating' ? 'bg-blue-50 border border-blue-200' :
                         backupStatus === 'restoring' ? 'bg-yellow-50 border border-yellow-200' :
-                          backupStatus === 'completed' ? 'bg-green-50 border border-green-200' :
+                          backupStatus === 'completed' ? 'bg-brand-50 border border-brand-100' :
                             'bg-red-50 border border-red-200'
                         }`}>
                         {backupStatus === 'creating' && <Database className="w-5 h-5 text-blue-600 animate-spin" />}
                         {backupStatus === 'restoring' && <Upload className="w-5 h-5 text-yellow-600 animate-spin" />}
-                        {backupStatus === 'completed' && <CheckCircle className="w-5 h-5 text-green-600" />}
+                        {backupStatus === 'completed' && <CheckCircle className="w-5 h-5 text-brand-700" />}
                         {backupStatus === 'error' && <AlertTriangle className="w-5 h-5 text-red-600" />}
                         <p className={`text-sm font-medium ${backupStatus === 'creating' ? 'text-blue-800' :
                           backupStatus === 'restoring' ? 'text-yellow-800' :
-                            backupStatus === 'completed' ? 'text-green-800' :
+                            backupStatus === 'completed' ? 'text-brand-900' :
                               'text-red-800'
                           }`}>
                           {backupStatus === 'creating' && 'Creating backup...'}
@@ -1122,19 +1134,19 @@ export default function SettingsPage() {
                     )}
 
                     {/* Create Backup Section */}
-                    <div className="border border-gray-200 rounded-lg p-6">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                        <Download className="w-5 h-5 text-[#1e6508]" />
+                    <div className="border border-line rounded-lg p-6">
+                      <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                        <Download className="w-5 h-5 text-brand-700" />
                         Create Backup
                       </h3>
-                      <p className="text-gray-600 mb-4">
+                      <p className="text-ink-muted mb-4">
                         Snapshot all key data tables (documents, projects, activities, services, staff, and more) and store it as a named backup in the system.
                       </p>
                       <div className="flex flex-wrap gap-3">
                         <button
                           onClick={handleBackup}
                           disabled={backupStatus === 'creating'}
-                          className="h-11 flex items-center gap-2 px-5 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white text-sm font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="h-11 flex items-center gap-2 px-5 bg-brand-700 text-white text-sm font-semibold rounded-lg hover:bg-brand-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Database className="w-5 h-5" />
                           {backupStatus === 'creating' ? 'Creating...' : 'Create Backup Now'}
@@ -1166,18 +1178,18 @@ export default function SettingsPage() {
                     </div>
 
                     {/* Restore Backup Section */}
-                    <div className="border border-gray-200 rounded-lg p-6">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                        <Upload className="w-5 h-5 text-[#1e6508]" />
+                    <div className="border border-line rounded-lg p-6">
+                      <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                        <Upload className="w-5 h-5 text-brand-700" />
                         Restore Backup
                       </h3>
-                      <p className="text-gray-600 mb-4">
+                      <p className="text-ink-muted mb-4">
                         Import data from a previously created backup file. This will replace all current data.
                       </p>
 
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-sm font-medium text-ink mb-2">
                             Select Backup File
                           </label>
                           <input
@@ -1185,11 +1197,11 @@ export default function SettingsPage() {
                             type="file"
                             accept=".json"
                             onChange={handleFileSelect}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           />
                           {selectedFile && (
-                            <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
-                              <p className="text-sm text-green-800">
+                            <div className="mt-2 p-3 bg-brand-50 border border-brand-100 rounded-lg">
+                              <p className="text-sm text-brand-900">
                                 <FileText className="w-4 h-4 inline mr-1" />
                                 {selectedFile.name} ({formatFileSize(selectedFile.size)})
                               </p>
@@ -1200,7 +1212,7 @@ export default function SettingsPage() {
                         <button
                           onClick={handleRestore}
                           disabled={!selectedFile || backupStatus === 'restoring'}
-                          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="flex items-center gap-2 h-11 px-5 bg-red-700 text-white font-semibold rounded-lg hover:bg-red-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Upload className="w-5 h-5" />
                           {backupStatus === 'restoring' ? 'Restoring...' : 'Restore Data'}
@@ -1209,41 +1221,41 @@ export default function SettingsPage() {
                     </div>
 
                     {/* Backup History */}
-                    <div className="border border-gray-200 rounded-lg p-6">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                        <Clock className="w-5 h-5 text-[#1e6508]" />
+                    <div className="border border-line rounded-lg p-6">
+                      <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-brand-700" />
                         Recent Backups
                       </h3>
 
                       {backupHistoryLoading && (
-                        <p className="text-sm text-gray-500">Loading backup history...</p>
+                        <p className="text-sm text-ink-muted">Loading backup history...</p>
                       )}
 
                       {!backupHistoryLoading && backupHistory.length === 0 && (
-                        <div className="p-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
-                          <p className="text-sm text-gray-500 italic">No backups yet.</p>
-                          <p className="text-xs text-gray-400 mt-1">Use Create Backup Now to generate your first system snapshot.</p>
+                        <div className="p-4 rounded-lg border border-dashed border-line bg-paper text-center">
+                          <p className="text-sm text-ink-muted italic">No backups yet.</p>
+                          <p className="text-xs text-ink-muted mt-1">Use Create Backup Now to generate your first system snapshot.</p>
                         </div>
                       )}
 
                       {!backupHistoryLoading && backupHistory.length > 0 && (
                         <div className="space-y-2">
                           {backupHistory.map((backup) => (
-                            <div key={backup.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div key={backup.id} className="flex items-center justify-between p-3 bg-paper rounded-lg">
                               <div className="flex items-center gap-3">
-                                <FileText className="w-4 h-4 text-gray-500" />
+                                <FileText className="w-4 h-4 text-ink-muted" />
                                 <div>
-                                  <p className="text-sm font-medium text-gray-900">{backup.backup_name}</p>
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-sm font-medium text-ink">{backup.backup_name}</p>
+                                  <p className="text-xs text-ink-muted">
                                     {new Date(backup.created_at).toLocaleString()} • {backup.backup_size_mb ? `${Number(backup.backup_size_mb).toFixed(2)} MB` : '—'}
                                   </p>
                                 </div>
                               </div>
                               <div className="text-right">
                                 <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                  backup.status === 'completed' ? 'bg-green-100 text-green-700' :
+                                  backup.status === 'completed' ? 'bg-brand-100 text-brand-900' :
                                   backup.status === 'restore_requested' ? 'bg-amber-100 text-amber-700' :
-                                  'bg-gray-100 text-gray-600'
+                                  'bg-paper text-ink-muted'
                                 }`}>
                                   {backup.status ?? 'completed'}
                                 </span>
@@ -1258,7 +1270,10 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
-        </main>
+        </div>
+      </main>
+
+      {confirmDialog}
 
       {/* Toast Container */}
       <ToastContainer toasts={toasts} onClose={removeToast} />

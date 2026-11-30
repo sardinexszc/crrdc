@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import emailjs from "@emailjs/browser";
+import { Mail, MapPin, Phone } from "lucide-react";
+import SectionHeading from "./common/section-heading";
 import { useToast } from "../../../utils/hooks/use-toast";
 import { ToastContainer } from "../../../components/ui/ToastContainer";
 
@@ -111,12 +113,6 @@ export default function Contact({ content }: ContactProps) {
     setIsSubmitting(true);
 
     try {
-      console.log("Attempting to send with:", {
-        serviceId: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID,
-        templateId: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID,
-        publicKey: process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY,
-      });
-
       await emailjs.send(
         process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "",
         process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "",
@@ -132,237 +128,161 @@ export default function Contact({ content }: ContactProps) {
       showToast("Message sent successfully! We'll get back to you soon.", "success");
       setFormData({ name: "", email: "", subject: "", message: "" });
     } catch (error: any) {
-      console.error('Full error:', error);
-      console.error('Error text:', error?.text);
-      console.error('Error message:', error?.message);
+      console.error("Contact form send failed", error?.text || error?.message || error);
       showToast("Failed to send message. Please try again.", "error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const socials = [
+    { url: contactContent.facebook_url, label: "Facebook", icon: "fab fa-facebook-f" },
+    { url: contactContent.twitter_url, label: "X (Twitter)", icon: "fab fa-twitter" },
+    { url: contactContent.instagram_url, label: "Instagram", icon: "fab fa-instagram" },
+    { url: contactContent.linkedin_url, label: "LinkedIn", icon: "fab fa-linkedin-in" },
+    { url: contactContent.youtube_url, label: "YouTube", icon: "fab fa-youtube" },
+  ].filter((social) => social.url && social.url !== "#");
+
+  const inputClass =
+    "w-full rounded-lg border border-line bg-white px-4 py-3 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30";
+
   return (
     <>
       <ToastContainer toasts={toasts} onClose={removeToast} />
-      <section id="contact" className="py-24 bg-white">
-        <div className="container mx-auto px-6 lg:px-12">
-          <div className="flex flex-col md:flex-row md:gap-12 lg:gap-16">
-            {/* Left side - contact info */}
-            <div className="md:w-1/2 flex flex-col justify-between">
-              <div>
-                <h2 className="text-3xl md:text-4xl font-extrabold mb-6 text-[#1e6508]">
-                  {contactContent.section_title}
-                </h2>
-                <p className="text-lg mb-10 text-gray-700 leading-relaxed max-w-lg">
-                  {contactContent.description}
-                </p>
+      <section id="contact" className="bg-white py-20 md:py-28">
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+            {/* Contact details */}
+            <div className="flex flex-col">
+              <SectionHeading
+                title={contactContent.section_title}
+                description={contactContent.description}
+                align="left"
+              />
 
-                {/* Contact Info */}
-                <div className="space-y-7">
-                  {/* Address */}
-                  <div className="flex items-start">
-                    <div className="flex-shrink-0 bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
-                      <i className="fas fa-map-marker-alt text-lg"></i>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-lg text-[#1e6508]">
-                        {contactContent.address_title}
-                      </h4>
-                      <p className="text-gray-600 text-sm leading-relaxed">
-                        {contactContent.full_address}
-                      </p>
-                    </div>
+              <ul className="space-y-6">
+                <li className="flex gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                    <MapPin aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-brand-900">{contactContent.address_title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">{contactContent.full_address}</p>
                   </div>
+                </li>
+                <li className="flex gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                    <Phone aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-brand-900">{contactContent.phone_label}</h3>
+                    <a
+                      href={`tel:${String(contactContent.phone_number || "").replace(/[^+\d]/g, "")}`}
+                      className="mt-1 block text-sm text-ink-muted hover:text-brand-800"
+                    >
+                      {contactContent.phone_number}
+                    </a>
+                  </div>
+                </li>
+                <li className="flex gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                    <Mail aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-brand-900">Email</h3>
+                    <a
+                      href={`mailto:${contactContent.email_address}`}
+                      className="mt-1 block text-sm text-ink-muted hover:text-brand-800"
+                    >
+                      {contactContent.email_address}
+                    </a>
+                  </div>
+                </li>
+              </ul>
 
-                  {/* Phone */}
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0 bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
-                      <i className="fas fa-phone-alt text-lg"></i>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-lg text-[#1e6508]">
-                        {contactContent.phone_label}
-                      </h4>
-                      <p className="text-gray-600 text-sm">{contactContent.phone_number}</p>
-                    </div>
-                  </div>
-
-                  {/* Email */}
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0 bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
-                      <i className="fas fa-envelope text-lg"></i>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-lg text-[#1e6508]">
-                        Email
-                      </h4>
-                      <p className="text-gray-600 text-sm">
-                        {contactContent.email_address}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Social Links */}
-                <div className="mt-12">
-                  <h4 className="font-semibold text-lg mb-4 text-[#1e6508]">
-                    Follow Us
-                  </h4>
-                  <div className="flex flex-wrap gap-4">
-                    {contactContent.facebook_url && contactContent.facebook_url !== "#" && (
-                      <a
-                        href={contactContent.facebook_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300"
-                      >
-                        <i className="fab fa-facebook-f text-lg"></i>
-                      </a>
-                    )}
-                    {contactContent.twitter_url && contactContent.twitter_url !== "#" && (
-                      <a
-                        href={contactContent.twitter_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300"
-                      >
-                        <i className="fab fa-twitter text-lg"></i>
-                      </a>
-                    )}
-                    {contactContent.instagram_url && contactContent.instagram_url !== "#" && (
-                      <a
-                        href={contactContent.instagram_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300"
-                      >
-                        <i className="fab fa-instagram text-lg"></i>
-                      </a>
-                    )}
-                    {contactContent.linkedin_url && contactContent.linkedin_url !== "#" && (
-                      <a
-                        href={contactContent.linkedin_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300"
-                      >
-                        <i className="fab fa-linkedin-in text-lg"></i>
-                      </a>
-                    )}
-                    {contactContent.youtube_url && contactContent.youtube_url !== "#" && (
-                      <a
-                        href={contactContent.youtube_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300"
-                      >
-                        <i className="fab fa-youtube text-lg"></i>
-                      </a>
-                    )}
-                  </div>
+              <div className="mt-10">
+                <h3 className="mb-4 font-semibold text-brand-900">Follow Us</h3>
+                <div className="flex flex-wrap gap-3">
+                  {socials.map((social) => (
+                    <a
+                      key={social.label}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${social.label} (opens in a new tab)`}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-brand-800 transition-colors hover:border-brand-700 hover:bg-brand-50"
+                    >
+                      <i aria-hidden="true" className={`${social.icon} text-lg`}></i>
+                    </a>
+                  ))}
                 </div>
               </div>
 
-              {/* Google Map */}
-              <div className="mt-12 rounded-2xl overflow-hidden shadow-lg border border-[#145006]/20">
+              <div className="mt-10 overflow-hidden rounded-2xl border border-line">
                 {contactContent.map_embed_url ? (
                   <iframe
                     title="CRRDC Location Map"
-                    className="w-full h-56 md:h-64"
+                    className="h-56 w-full md:h-64"
                     src={contactContent.map_embed_url}
                     allowFullScreen
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                   ></iframe>
                 ) : (
-                  <div className="w-full h-56 md:h-64 bg-gray-200 flex items-center justify-center">
-                    <p className="text-gray-500">Map embed URL not provided</p>
+                  <div className="flex h-56 w-full items-center justify-center bg-brand-50 md:h-64">
+                    <p className="text-ink-muted">Map embed URL not provided</p>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Right side - contact form */}
-            <div className="md:w-1/2 mt-10 md:mt-0">
+            {/* Contact form */}
+            <div>
               <form
-                className="bg-[#ebeceb] p-10 rounded-2xl shadow-lg border border-gray-200"
+                className="rounded-2xl border border-line bg-paper p-6 sm:p-10"
                 onSubmit={handleSubmit}
+                aria-labelledby="contact-form-title"
               >
-                <h3 className="text-2xl font-bold text-[#1e6508] mb-8">
+                <h3 id="contact-form-title" className="mb-8 font-serif text-2xl font-semibold text-brand-900">
                   Send Us a Message
                 </h3>
 
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div>
-                    <label htmlFor="name" className="block text-gray-700 font-medium mb-2">
+                    <label htmlFor="name" className="mb-2 block text-sm font-medium text-ink">
                       Your Name
                     </label>
-                    <input
-                      type="text"
-                      id="name"
-                      value={formData.name}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                      placeholder="Enter your name"
-                      required
-                    />
+                    <input type="text" id="name" autoComplete="name" value={formData.name} onChange={handleInputChange} className={inputClass} placeholder="Enter your name" required />
                   </div>
 
                   <div>
-                    <label htmlFor="email" className="block text-gray-700 font-medium mb-2">
+                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
                       Email Address
                     </label>
-                    <input
-                      type="email"
-                      id="email"
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                      placeholder="Enter your email"
-                      required
-                    />
+                    <input type="email" id="email" autoComplete="email" value={formData.email} onChange={handleInputChange} className={inputClass} placeholder="Enter your email" required />
                   </div>
 
                   <div>
-                    <label htmlFor="subject" className="block text-gray-700 font-medium mb-2">
+                    <label htmlFor="subject" className="mb-2 block text-sm font-medium text-ink">
                       Subject
                     </label>
-                    <input
-                      type="text"
-                      id="subject"
-                      value={formData.subject}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                      placeholder="Enter subject"
-                      required
-                    />
+                    <input type="text" id="subject" value={formData.subject} onChange={handleInputChange} className={inputClass} placeholder="Enter subject" required />
                   </div>
 
                   <div>
-                    <label htmlFor="message" className="block text-gray-700 font-medium mb-2">
+                    <label htmlFor="message" className="mb-2 block text-sm font-medium text-ink">
                       Message
                     </label>
-                    <textarea
-                      id="message"
-                      value={formData.message}
-                      onChange={handleInputChange}
-                      rows={5}
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                      placeholder="Write your message here..."
-                      required
-                    ></textarea>
+                    <textarea id="message" value={formData.message} onChange={handleInputChange} rows={5} className={inputClass} placeholder="Write your message here..." required></textarea>
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className={`w-full font-bold py-3 px-6 rounded-lg shadow-md transition duration-300 ${
-                      isSubmitting
-                        ? 'bg-gray-400 cursor-not-allowed text-gray-200'
-                        : 'bg-[#1e6508] hover:bg-[#154a06] text-white'
-                    }`}
+                    aria-busy={isSubmitting}
+                    className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-brand-700 px-6 font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-ink-muted/40"
                   >
-                    {isSubmitting ? 'Sending...' : 'Send Message'}
+                    {isSubmitting ? "Sending..." : "Send Message"}
                   </button>
                 </div>
               </form>

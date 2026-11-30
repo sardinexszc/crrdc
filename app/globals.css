@@ -1,16 +1,18 @@
 @import "tailwindcss";
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
+/* Design tokens. Brand: CLSU / CRRDC green and gold. Gold is never used as text on
+   white (contrast 1.4:1); use gold-700 for gold text on light backgrounds. */
 :root {
-	--background: #ffffff;
-	--foreground: #171717;
+	--background: #fafaf7;
+	--foreground: #1c1c17;
 	--primary: #1e6508;
 	--primary-light: #2a8f0c;
 	--accent: #fbd502;
-	--muted: #f8fafc;
-	--border: #e2e8f0;
+	--muted: #f3f7ef;
+	--border: #e4e4dc;
 	--ring: #1e6508;
-	--header-height: 5rem;
+	--header-height: 4rem;
 }
 
 @theme inline {
@@ -22,17 +24,25 @@
 	--color-muted: var(--muted);
 	--color-border: var(--border);
 	--color-ring: var(--ring);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
+	--font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+	--font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-		--muted: #1a1a1a;
-		--border: #2a2a2a;
-	}
+@theme {
+	--color-brand-950: #0b2a12;
+	--color-brand-900: #123f1a;
+	--color-brand-800: #17561f;
+	--color-brand-700: #1e6508;
+	--color-brand-600: #2a8f0c;
+	--color-brand-100: #e6f0df;
+	--color-brand-50: #f3f7ef;
+	--color-gold-400: #fbd502;
+	--color-gold-300: #fde35a;
+	--color-gold-700: #7a6100;
+	--color-paper: #fafaf7;
+	--color-ink: #1c1c17;
+	--color-ink-muted: #57574f;
+	--color-line: #e4e4dc;
 }
 
 * {
@@ -41,6 +51,20 @@
 
 html {
 	scroll-behavior: smooth;
+	scroll-padding-top: calc(var(--header-height) + 1rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
 }
 
 body {
@@ -48,7 +72,7 @@ body {
 	padding: 0;
 	background: var(--background);
 	color: var(--foreground);
-	font-family: "Poppins", var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-family: var(--font-sans);
 	line-height: 1.6;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
@@ -61,6 +85,12 @@ body {
 
 .public-layout main {
 	padding-top: var(--header-height);
+}
+
+@media (min-width: 640px) {
+	:root {
+		--header-height: 5.75rem;
+	}
 }
 
 /* Scrollbars */
@@ -253,51 +283,11 @@ body {
 	color: #fbd502;
 }
 
-#mobile-menu {
-	display: none;
-	flex-direction: column;
-	gap: 0.75rem;
-	padding: 1rem 1.5rem;
-	background-color: rgba(30, 101, 8, 0.95);
-	backdrop-filter: blur(6px);
-	border-top: 1px solid rgba(251, 213, 2, 0.3);
-	position: absolute;
-	top: 100%;
-	left: 0;
-	width: 100%;
-	z-index: 50;
-}
 
-#mobile-menu a {
-	color: #ffffff;
-	font-weight: 500;
-	padding: 0.5rem 0;
-	transition: color 0.3s;
-}
 
-#mobile-menu a:hover {
-	color: #fbd502;
-}
 
-#mobile-menu a.contact-btn {
-	background-color: #fbd502;
-	color: #1e6508;
-	text-align: center;
-	border-radius: 9999px;
-	padding: 0.5rem 1rem;
-	display: block;
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-	transition: background-color 0.3s, transform 0.2s;
-}
 
-#mobile-menu a.contact-btn:hover {
-	background-color: #fce14f;
-	transform: scale(1.03);
-}
 
-#mobile-menu.show {
-	display: flex;
-}
 
 #menu-toggle {
 	cursor: pointer;

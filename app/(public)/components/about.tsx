@@ -1,5 +1,7 @@
 "use client";
 
+import SectionHeading from "./common/section-heading";
+
 interface AboutContent {
   section_title?: string;
   first_paragraph?: string;
@@ -43,51 +45,38 @@ export default function About({ content }: AboutProps) {
   ];
 
   return (
-    <section id="about" className="py-24 bg-gradient-to-b from-[#f7f9f7] to-[#ebeceb]">
-      <div className="container mx-auto px-6 md:px-12 lg:px-20">
-        <div className="flex flex-col md:flex-row items-center gap-12 lg:gap-16">
-          {/* Text Column */}
-          <div className="md:w-1/2 space-y-8">
-            <h2 className="text-4xl md:text-5xl font-extrabold text-[#1e6508] leading-tight">
-              {aboutContent.section_title || "Who We Are"}
-            </h2>
-            <div className="w-24 h-1 bg-[#fbd502] rounded-full"></div>
+    <section id="about" className="bg-paper py-20 md:py-28">
+      <div className="mx-auto max-w-6xl px-5 lg:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+          <div>
+            <SectionHeading title={aboutContent.section_title || "Who We Are"} align="left" />
 
-            {aboutContent.first_paragraph && (
-              <p className="text-base md:text-lg text-gray-700 leading-relaxed text-justify">
-                {aboutContent.first_paragraph}
-              </p>
-            )}
+            <div className="max-w-prose space-y-5 text-base leading-relaxed text-ink-muted md:text-lg">
+              {aboutContent.first_paragraph && <p>{aboutContent.first_paragraph}</p>}
+              {aboutContent.second_paragraph && <p>{aboutContent.second_paragraph}</p>}
+            </div>
 
-            {aboutContent.second_paragraph && (
-              <p className="text-base md:text-lg text-gray-700 leading-relaxed text-justify">
-                {aboutContent.second_paragraph}
-              </p>
-            )}
-
-            {/* Stats Section */}
-            <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-6">
+            <dl className="mt-10 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-white">
               {stats.map((stat, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-xl p-5 text-center shadow-md hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-                >
-                  <h3 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-[#fbd502] to-[#1e6508] bg-clip-text text-transparent">
-                    {stat.value}
-                  </h3>
-                  <p className="text-gray-600 text-sm mt-1">{stat.label}</p>
+                <div key={i} className="flex flex-col gap-1 px-3 py-5 text-center sm:px-5">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-ink-muted sm:text-sm sm:normal-case sm:tracking-normal">
+                    {stat.label}
+                  </dt>
+                  <dd className="order-first font-serif text-2xl font-semibold text-brand-800 sm:text-4xl">{stat.value}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </div>
 
-          {/* Logo Column */}
-          <div className="md:w-1/2 flex justify-center">
-            <img
-              src={aboutContent.logo_image_url || "/images/logo.gif"}
-              alt="CRRDC Logo"
-              className="w-95 h-auto"
-            />
+          <div className="flex justify-center">
+            <div className="relative w-full max-w-md">
+              <div aria-hidden="true" className="absolute inset-6 -z-0 rounded-full bg-brand-100" />
+              <img
+                src={aboutContent.logo_image_url || "/images/logo.gif"}
+                alt="CRRDC Logo"
+                className="relative h-auto w-full"
+              />
+            </div>
           </div>
         </div>
       </div>

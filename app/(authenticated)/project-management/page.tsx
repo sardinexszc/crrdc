@@ -1,7 +1,7 @@
 /**
  * PROJECT MANAGEMENT PAGE
  * 
- * ⚠️  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `projects` table.
+ *  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `projects` table.
  * 
  * Setup Instructions:
  * 1. Go to Supabase Dashboard → SQL Editor
@@ -20,8 +20,12 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Edit2, Trash2, Plus, Search, X, Download, CheckSquare, Square, Flag, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Edit2, Trash2, Plus, Search, Download, CheckSquare, Square, Flag, Loader2, X, FileSpreadsheet, FileText, AlertTriangle } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { ui } from "@/components/ui/styles";
+import PageHeader from "../components/common/page-header";
+import { EmptyTable, TableSkeleton } from "../components/common/list-parts";
 import { supabase } from "@/utils/supabase/client";
 
 import { useToast } from "@/utils/hooks/use-toast";
@@ -74,6 +78,22 @@ export default function ProjectManagementPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingProject, setViewingProject] = useState<Project | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close the export menu on outside click or Escape.
+  useEffect(() => {
+    if (!showExportMenu) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) setShowExportMenu(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setShowExportMenu(false);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showExportMenu]);
   const [duplicateCount, setDuplicateCount] = useState(0);
   const [staffNames, setStaffNames] = useState<string[]>([]);
 
@@ -461,35 +481,79 @@ export default function ProjectManagementPage() {
 
   return (
     <>
-      <main className="flex-1 overflow-y-auto p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Project Management</h1>
-            <p className="text-gray-600">Track and manage all funded and internally supported projects</p>
-          </div>
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-7xl">
+          <PageHeader
+            title="Project Management"
+            description="Track and manage all funded and internally supported projects"
+            actions={
+              <>
+                <div className="relative" ref={exportMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setShowExportMenu(!showExportMenu)}
+                    aria-expanded={showExportMenu}
+                    aria-haspopup="menu"
+                    className={ui.btnSecondary}
+                  >
+                    <Download aria-hidden="true" className="h-4 w-4" />
+                    Export
+                  </button>
+                  {showExportMenu && (
+                    <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
+                      <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                        <FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                        Export as Excel
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                        <FileText aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                        Export as PDF
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetForm();
+                    setIsModalOpen(true);
+                  }}
+                  className={ui.btnPrimary}
+                >
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  New Project
+                </button>
+              </>
+            }
+          />
 
           {/* Controls */}
-          <div className="mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-line bg-white p-4 md:grid-cols-[2fr_1fr_1fr]">
             <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-600" />
+              <label htmlFor="project-search" className="sr-only">Search projects</label>
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
               <input
-                type="text"
+                id="project-search"
+                type="search"
                 placeholder="Search by title, leader, agency..."
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
                   resetPage();
                 }}
-                className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-500"
+                className={`${ui.input} pl-9`}
               />
             </div>
 
+            <label htmlFor="project-status-filter" className="sr-only">Filter by project status</label>
             <select
+              id="project-status-filter"
               value={filterStatus}
               onChange={(e) => {
                 setFilterStatus(e.target.value);
                 resetPage();
               }}
-              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+              className={ui.input}
             >
               <option value="">All Status</option>
               {projectStatuses.map((status) => (
@@ -499,13 +563,15 @@ export default function ProjectManagementPage() {
               ))}
             </select>
 
+            <label htmlFor="project-agency-filter" className="sr-only">Filter by agency</label>
             <select
+              id="project-agency-filter"
               value={filterAgencyStatus}
               onChange={(e) => {
                 setFilterAgencyStatus(e.target.value);
                 resetPage();
               }}
-              className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+              className={ui.input}
             >
               <option value="">All Agencies</option>
               {agencyStatuses.map((status) => (
@@ -514,72 +580,40 @@ export default function ProjectManagementPage() {
                 </option>
               ))}
             </select>
-
-            <div className="relative">
-              <button
-                onClick={() => setShowExportMenu(!showExportMenu)}
-                className="w-full border-2 border-[#1e6508] text-[#1e6508] hover:bg-green-50 font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition"
-              >
-                <Download className="h-4 w-4" />
-                Export
-              </button>
-              {showExportMenu && (
-                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
-                  <button
-                    onClick={() => handleExport("excel")}
-                    className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-200 font-medium text-gray-900"
-                  >
-                    📊 Export as Excel
-                  </button>
-                  <button
-                    onClick={() => handleExport("pdf")}
-                    className="w-full text-left px-4 py-2 hover:bg-gray-100 font-medium text-gray-900"
-                  >
-                    📄 Export as PDF
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={() => {
-                resetForm();
-                setIsModalOpen(true);
-              }}
-              className="bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              New Project
-            </button>
           </div>
 
           {/* Data Quality Info */}
           {duplicateCount > 0 && (
-            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
-              <p className="text-sm font-medium text-yellow-800">
-                ⚠️ Data Quality: {duplicateCount} potential duplicate project{duplicateCount !== 1 ? "s" : ""} detected.
+            <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
+              <p className="text-sm font-medium text-amber-900">
+                Data Quality: {duplicateCount} potential duplicate project{duplicateCount !== 1 ? "s" : ""} detected.
               </p>
             </div>
           )}
 
           {/* View Toggle */}
-          <div className="mb-4 flex gap-2">
+          <div role="group" aria-label="View" className="mb-4 inline-flex gap-1 rounded-lg border border-line bg-white p-1">
             <button
+              type="button"
+              aria-pressed={viewType === "list"}
               onClick={() => setViewType("list")}
-              className={`px-4 py-2 rounded-lg font-medium ${
+              className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "list"
-                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                  : "bg-gray-200 text-gray-700"
+                  ? "bg-brand-700 text-white"
+                  : "border border-line bg-white text-ink hover:border-brand-700"
               }`}
             >
               List View
             </button>
             <button
+              type="button"
+              aria-pressed={viewType === "grid"}
               onClick={() => setViewType("grid")}
-              className={`px-4 py-2 rounded-lg font-medium ${
+              className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "grid"
-                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                  : "bg-gray-200 text-gray-700"
+                  ? "bg-brand-700 text-white"
+                  : "border border-line bg-white text-ink hover:border-brand-700"
               }`}
             >
               Grid View
@@ -588,40 +622,40 @@ export default function ProjectManagementPage() {
 
           {/* Projects */}
           {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <p className="text-gray-500">Loading projects...</p>
+            <div className="overflow-hidden rounded-xl border border-line bg-white">
+              <TableSkeleton />
             </div>
           ) : filteredProjects.length === 0 ? (
-            <div className="flex justify-center items-center h-64">
-              <p className="text-gray-500">No projects found</p>
+            <div className="rounded-xl border border-line bg-white">
+              <EmptyTable>No projects found</EmptyTable>
             </div>
           ) : viewType === "list" ? (
             <div>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-gray-300">
-                  <thead className="bg-gray-100">
+              <div className="overflow-x-auto rounded-xl border border-line bg-white">
+                <table className="w-full border-collapse text-sm">
+                  <thead className="bg-paper">
                     <tr>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Title</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Leader</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Status</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Agency</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Amount</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">IP Status</th>
-                      <th className="border border-gray-300 px-4 py-2 font-bold text-gray-900">Actions</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Title</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Leader</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Agency</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Amount</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">IP Status</th>
+                      <th className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedProjects.map((project) => (
-                      <tr key={project.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setViewingProject(project)}>
-                        <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{project.project_title}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-gray-800">{project.project_leader}</td>
-                        <td className="border border-gray-300 px-4 py-2">
+                      <tr key={project.id} className="cursor-pointer transition-colors hover:bg-brand-50/40" onClick={() => setViewingProject(project)}>
+                        <td className="border-b border-line px-4 py-3 text-ink font-medium">{project.project_title}</td>
+                        <td className="border-b border-line px-4 py-3 text-ink">{project.project_leader}</td>
+                        <td className="border-b border-line px-4 py-3">
                           <span
-                            className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               project.project_status === "completed"
-                                ? "bg-green-100 text-green-800"
+                                ? "bg-brand-100 text-brand-900"
                                 : project.project_status === "submitted"
-                                ? "bg-blue-100 text-blue-800"
+                                ? "bg-sky-100 text-sky-900"
                                 : project.project_status === "proposal in writing"
                                 ? "bg-yellow-100 text-yellow-800"
                                 : project.project_status === "deferred"
@@ -632,34 +666,38 @@ export default function ProjectManagementPage() {
                             {titleCase(project.project_status)}
                           </span>
                         </td>
-                        <td className="border border-gray-300 px-4 py-2 text-gray-800">{project.funding_agency_name}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-gray-800">₱{project.funding_amount.toLocaleString()}</td>
-                        <td className="border border-gray-300 px-4 py-2">
+                        <td className="border-b border-line px-4 py-3 text-ink">{project.funding_agency_name}</td>
+                        <td className="border-b border-line px-4 py-3 text-ink">₱{project.funding_amount.toLocaleString()}</td>
+                        <td className="border-b border-line px-4 py-3">
                           <span
-                            className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               project.ip_status === "granted"
-                                ? "bg-green-100 text-green-800"
+                                ? "bg-brand-100 text-brand-900"
                                 : project.ip_status === "on review"
                                 ? "bg-yellow-100 text-yellow-800"
-                                : "bg-gray-100 text-gray-800"
+                                : "bg-line text-ink-muted"
                             }`}
                           >
                             {titleCase(project.ip_status)}
                           </span>
                         </td>
-                        <td className="border border-gray-300 px-4 py-2">
-                          <div className="flex gap-2 justify-center">
+                        <td className="border-b border-line px-4 py-3">
+                          <div className="flex gap-2 justify-center" onClick={(e) => e.stopPropagation()}>
                             <button
+                              aria-label="Edit project"
+                              title="Edit project"
                               onClick={() => handleEdit(project)}
-                              className="text-[#1e6508] hover:text-[#154a06] font-bold"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                             >
-                              <Edit2 className="h-4 w-4" />
+                              <Edit2 aria-hidden="true" className="h-4 w-4" />
                             </button>
                             <button
+                              aria-label="Delete project"
+                              title="Delete project"
                               onClick={() => handleDelete(project.id)}
-                              className="text-red-600 hover:text-red-800 font-bold"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-700 hover:bg-red-50"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 aria-hidden="true" className="h-4 w-4" />
                             </button>
                           </div>
                         </td>
@@ -670,14 +708,14 @@ export default function ProjectManagementPage() {
               </div>
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-ink-muted">
                     Showing {startIndex + 1} to {Math.min(endIndex, filteredProjects.length)} of {filteredProjects.length} projects
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Previous
                     </button>
@@ -688,8 +726,8 @@ export default function ProjectManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                              : "border border-gray-300 text-gray-700 hover:bg-gray-100"
+                              ? "bg-brand-700 text-white"
+                              : "border border-line text-ink hover:bg-brand-50"
                           }`}
                         >
                           {page}
@@ -699,7 +737,7 @@ export default function ProjectManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Next
                     </button>
@@ -713,18 +751,18 @@ export default function ProjectManagementPage() {
                 {paginatedProjects.map((project) => (
                   <div
                     key={project.id}
-                    className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200 cursor-pointer hover:bg-gray-50"
+                    className="cursor-pointer rounded-xl border border-line bg-white p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
                     onClick={() => setViewingProject(project)}
                   >
                     <div className="mb-4">
-                      <h3 className="font-bold text-lg text-gray-900 mb-2">{project.project_title}</h3>
-                      <p className="text-sm text-gray-700 mb-3 font-medium">{project.project_summary}</p>
+                      <h3 className="font-bold text-lg text-ink mb-2">{project.project_title}</h3>
+                      <p className="text-sm text-ink mb-3 font-medium">{project.project_summary}</p>
                       <div className="flex gap-2 mb-3 flex-wrap">
                         <span className={`text-xs px-2 py-1 rounded font-medium ${
                           project.project_status === "completed"
-                            ? "bg-green-100 text-green-800"
+                            ? "bg-brand-100 text-brand-900"
                             : project.project_status === "submitted"
-                            ? "bg-blue-100 text-blue-800"
+                            ? "bg-sky-100 text-sky-900"
                             : project.project_status === "proposal in writing"
                             ? "bg-yellow-100 text-yellow-800"
                             : project.project_status === "deferred"
@@ -743,17 +781,17 @@ export default function ProjectManagementPage() {
                       </div>
                     </div>
 
-                    <div className="text-xs text-gray-700 mb-4 font-medium space-y-1">
-                      <p><span className="text-gray-900">Leader:</span> {project.project_leader}</p>
-                      <p><span className="text-gray-900">Agency:</span> {project.funding_agency_name}</p>
-                      <p><span className="text-gray-900">Funding:</span> ₱{project.funding_amount.toLocaleString()}</p>
-                      <p><span className="text-gray-900">IP Category:</span> {titleCase(project.ip_category)}</p>
+                    <div className="text-xs text-ink mb-4 font-medium space-y-1">
+                      <p><span className="text-ink">Leader:</span> {project.project_leader}</p>
+                      <p><span className="text-ink">Agency:</span> {project.funding_agency_name}</p>
+                      <p><span className="text-ink">Funding:</span> ₱{project.funding_amount.toLocaleString()}</p>
+                      <p><span className="text-ink">IP Category:</span> {titleCase(project.ip_category)}</p>
                     </div>
 
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleEdit(project)}
-                        className="flex-1 text-[#1e6508] hover:text-[#154a06] font-bold py-1 hover:bg-green-50 rounded transition"
+                        className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-brand-50 rounded transition"
                       >
                         Edit
                       </button>
@@ -769,14 +807,14 @@ export default function ProjectManagementPage() {
               </div>
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-ink-muted">
                     Showing {startIndex + 1} to {Math.min(endIndex, filteredProjects.length)} of {filteredProjects.length} projects
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Previous
                     </button>
@@ -787,8 +825,8 @@ export default function ProjectManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                              : "border border-gray-300 text-gray-700 hover:bg-gray-100"
+                              ? "bg-brand-700 text-white"
+                              : "border border-line text-ink hover:bg-brand-50"
                           }`}
                         >
                           {page}
@@ -798,7 +836,7 @@ export default function ProjectManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Next
                     </button>
@@ -807,49 +845,56 @@ export default function ProjectManagementPage() {
               )}
             </div>
           )}
-        </main>
+        </div>
+      </main>
 
       {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-lg max-w-4xl w-full max-h-[95vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">
-                  {editingId ? "Edit Project" : "New Project"}
-                </h2>
-                <p className="text-sm text-gray-600 mt-1">Fields marked with * are required</p>
-              </div>
-              <button
-                onClick={() => {
-                  setIsModalOpen(false);
-                  resetForm();
-                }}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
+      <Dialog
+        open={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          resetForm();
+        }}
+        title={editingId ? "Edit Project" : "New Project"}
+        description="Fields marked with * are required"
+        size="xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setIsModalOpen(false);
+                resetForm();
+              }}
+              className={ui.btnSecondary}
+            >
+              Cancel
+            </button>
+            <button type="button" onClick={handleSave} className={ui.btnPrimary}>
+              {editingId ? "Update Project" : "Create Project"}
+            </button>
+          </>
+        }
+      >
+            <div className="space-y-6">
               {/* Row 1: Title and Summary */}
               <div className="grid grid-cols-1 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Title *</label>
-                  <input
+                  <label htmlFor="prj-project-title" className="block text-sm font-semibold text-ink mb-2">Project Title *</label>
+                  <input id="prj-project-title"
                     type="text"
                     value={formData.project_title}
                     onChange={(e) => setFormData({ ...formData, project_title: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Enter project title"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Summary</label>
-                  <textarea
+                  <label htmlFor="prj-project-summary" className="block text-sm font-semibold text-ink mb-2">Project Summary</label>
+                  <textarea id="prj-project-summary"
                     value={formData.project_summary}
                     onChange={(e) => setFormData({ ...formData, project_summary: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Brief summary of the project"
                     rows={3}
                   />
@@ -859,8 +904,8 @@ export default function ProjectManagementPage() {
               {/* Row 2: Leader and Project Status */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="relative">
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Leader *</label>
-                  <input
+                  <label htmlFor="prj-project-leader" className="block text-sm font-semibold text-ink mb-2">Project Leader *</label>
+                  <input id="prj-project-leader"
                     type="text"
                     value={formData.project_leader}
                     onChange={(e) => {
@@ -870,11 +915,11 @@ export default function ProjectManagementPage() {
                     }}
                     onFocus={(e) => setLeaderMatches(getNameMatches(e.target.value))}
                     onBlur={() => setTimeout(() => setLeaderMatches([]), 150)}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Name of project leader"
                   />
                   {leaderMatches.length > 0 && (
-                    <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                    <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-line bg-white shadow-lg">
                       {leaderMatches.map((name) => (
                         <button
                           type="button"
@@ -884,7 +929,7 @@ export default function ProjectManagementPage() {
                             setFormData({ ...formData, project_leader: name });
                             setLeaderMatches([]);
                           }}
-                          className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-brand-50"
                         >
                           {name}
                         </button>
@@ -893,11 +938,11 @@ export default function ProjectManagementPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Status *</label>
-                  <select
+                  <label htmlFor="prj-project-status" className="block text-sm font-semibold text-ink mb-2">Project Status *</label>
+                  <select id="prj-project-status"
                     value={formData.project_status}
                     onChange={(e) => setFormData({ ...formData, project_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {projectStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -910,7 +955,7 @@ export default function ProjectManagementPage() {
 
               {/* Row 3: Project Staff */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Project Staff (Add/Remove as needed)</label>
+                <label htmlFor="prj-project-staff-add-remove-as-needed-class" className="block text-sm font-semibold text-ink mb-2">Project Staff (Add/Remove as needed)</label>
                 <div className="space-y-3">
                   {formData.project_staff.map((staff, index) => (
                     <div key={index} className="flex gap-2 items-end">
@@ -940,11 +985,11 @@ export default function ProjectManagementPage() {
                               150
                             )
                           }
-                          className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                          className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                           placeholder="Staff name"
                         />
                         {staffMatches[index]?.length ? (
-                          <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                          <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-line bg-white shadow-lg">
                             {staffMatches[index].map((name) => (
                               <button
                                 type="button"
@@ -956,7 +1001,7 @@ export default function ProjectManagementPage() {
                                   setFormData({ ...formData, project_staff: newStaff });
                                   setStaffMatches((prev) => ({ ...prev, [index]: [] }));
                                 }}
-                                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                                className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-brand-50"
                               >
                                 {name}
                               </button>
@@ -973,18 +1018,20 @@ export default function ProjectManagementPage() {
                             newStaff[index].role = e.target.value;
                             setFormData({ ...formData, project_staff: newStaff });
                           }}
-                          className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                          className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                           placeholder="Role (optional)"
                         />
                       </div>
                       <button
+                        type="button"
                         onClick={() => {
                           const newStaff = formData.project_staff.filter((_, i) => i !== index);
                           setFormData({ ...formData, project_staff: newStaff });
                         }}
-                        className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium"
+                        aria-label="Remove staff member"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-red-700 hover:bg-red-50"
                       >
-                        <X className="h-4 w-4" />
+                        <X aria-hidden="true" className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
@@ -994,7 +1041,7 @@ export default function ProjectManagementPage() {
                     const newStaff = [...formData.project_staff, { name: "", role: "" }];
                     setFormData({ ...formData, project_staff: newStaff });
                   }}
-                  className="mt-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white rounded-lg font-medium text-sm"
+                  className="mt-2 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-lg font-medium text-sm"
                 >
                   + Add Staff
                 </button>
@@ -1003,21 +1050,21 @@ export default function ProjectManagementPage() {
               {/* Row 4: Funding Information */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Funding Agency Name *</label>
-                  <input
+                  <label className="block text-sm font-semibold text-ink mb-2">Funding Agency Name *</label>
+                  <input id="prj-project-staff-add-remove-as-needed-class"
                     type="text"
                     value={formData.funding_agency_name}
                     onChange={(e) => setFormData({ ...formData, funding_agency_name: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Name of funding agency"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Agency Status *</label>
-                  <select
+                  <label htmlFor="prj-agency-status" className="block text-sm font-semibold text-ink mb-2">Agency Status *</label>
+                  <select id="prj-agency-status"
                     value={formData.agency_status}
                     onChange={(e) => setFormData({ ...formData, agency_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {agencyStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1030,23 +1077,23 @@ export default function ProjectManagementPage() {
 
               {/* Row 5: Funding Amount */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Funding Amount (₱)</label>
-                <input
+                <label htmlFor="prj-funding-amount" className="block text-sm font-semibold text-ink mb-2">Funding Amount (₱)</label>
+                <input id="prj-funding-amount"
                   type="number"
                   value={formData.funding_amount}
                   onChange={(e) => setFormData({ ...formData, funding_amount: parseFloat(e.target.value) || 0 })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                   placeholder="Enter funding amount"
                 />
               </div>
 
               {/* Row 6: Terminal Report */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Terminal Report Status</label>
-                <select
+                <label htmlFor="prj-terminal-report-status" className="block text-sm font-semibold text-ink mb-2">Terminal Report Status</label>
+                <select id="prj-terminal-report-status"
                   value={formData.terminal_report_status}
                   onChange={(e) => setFormData({ ...formData, terminal_report_status: e.target.value as any })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                 >
                     {terminalReportStatuses.map((status) => (
                     <option key={status} value={status}>
@@ -1058,7 +1105,7 @@ export default function ProjectManagementPage() {
 
               {/* Row 7: Publication */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Publication Status</label>
+                <label htmlFor="prj-publication-status-setformdata-classname" className="block text-sm font-semibold text-ink mb-2">Publication Status</label>
                 <div className="flex items-center gap-4">
                   <label className="flex items-center gap-2">
                     <input
@@ -1072,7 +1119,7 @@ export default function ProjectManagementPage() {
                       }
                       className="h-4 w-4"
                     />
-                    <span className="text-gray-900 font-medium">Published</span>
+                    <span className="text-ink font-medium">Published</span>
                   </label>
                   {formData.publication.is_published && (
                     <input
@@ -1084,7 +1131,7 @@ export default function ProjectManagementPage() {
                           publication: { ...formData.publication, doi: e.target.value },
                         })
                       }
-                      className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                      className="flex-1 px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                       placeholder="DOI"
                     />
                   )}
@@ -1094,11 +1141,11 @@ export default function ProjectManagementPage() {
               {/* Row 8: IP Information */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">IP Status</label>
-                  <select
+                  <label className="block text-sm font-semibold text-ink mb-2">IP Status</label>
+                  <select id="prj-publication-status-setformdata-classname"
                     value={formData.ip_status}
                     onChange={(e) => setFormData({ ...formData, ip_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {ipStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1108,11 +1155,11 @@ export default function ProjectManagementPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">IP Category</label>
-                  <select
+                  <label htmlFor="prj-ip-category" className="block text-sm font-semibold text-ink mb-2">IP Category</label>
+                  <select id="prj-ip-category"
                     value={formData.ip_category}
                     onChange={(e) => setFormData({ ...formData, ip_category: e.target.value as any })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {ipCategories.map((category) => (
                       <option key={category} value={category}>
@@ -1123,73 +1170,50 @@ export default function ProjectManagementPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-6 border-t border-gray-200">
-                <button
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    resetForm();
-                  }}
-                  className="flex-1 px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSave}
-                  className="flex-1 px-6 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white rounded-lg font-bold"
-                >
-                  {editingId ? "Update Project" : "Create Project"}
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
 
       {/* Project Detail View Modal */}
-      {viewingProject && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-lg max-w-3xl w-full max-h-[95vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center sticky top-0">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">Project Details</h2>
-                <p className="text-sm text-gray-600 mt-1">View complete project information</p>
-              </div>
-              <button
-                onClick={() => setViewingProject(null)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
+      <Dialog
+        open={!!viewingProject}
+        onClose={() => setViewingProject(null)}
+        title="Project Details"
+        description="View complete project information"
+        size="xl"
+        footer={
+          <button type="button" onClick={() => setViewingProject(null)} className={ui.btnSecondary}>
+            Close
+          </button>
+        }
+      >
+        {viewingProject && (
+            <div className="space-y-6">
               {/* Basic Info */}
               <div className="grid grid-cols-1 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Title</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.project_title}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Project Title</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.project_title}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Summary</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium whitespace-pre-wrap">{viewingProject.project_summary}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Summary</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium whitespace-pre-wrap">{viewingProject.project_summary}</div>
                 </div>
               </div>
 
               {/* Leader and Status */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Leader</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.project_leader}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Project Leader</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.project_leader}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Project Status</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  <label className="block text-sm font-semibold text-ink mb-2">Project Status</label>
+                  <div className="px-4 py-3 bg-paper rounded-lg">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.project_status === "completed"
-                        ? "bg-green-100 text-green-800"
+                        ? "bg-brand-100 text-brand-900"
                         : viewingProject.project_status === "submitted"
-                        ? "bg-blue-100 text-blue-800"
+                        ? "bg-sky-100 text-sky-900"
                         : viewingProject.project_status === "proposal in writing"
                         ? "bg-yellow-100 text-yellow-800"
                         : viewingProject.project_status === "deferred"
@@ -1204,18 +1228,18 @@ export default function ProjectManagementPage() {
 
               {/* Project Staff */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Project Staff</label>
-                <div className="px-4 py-3 bg-gray-100 rounded-lg">
+                <label className="block text-sm font-semibold text-ink mb-2">Project Staff</label>
+                <div className="px-4 py-3 bg-paper rounded-lg">
                   {viewingProject.project_staff.length > 0 ? (
                     <ul className="space-y-1">
                       {viewingProject.project_staff.map((staff, index) => (
-                        <li key={index} className="text-gray-900 font-medium">
+                        <li key={index} className="text-ink font-medium">
                           • {staff.name} {staff.role && `(${staff.role})`}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-gray-900 font-medium">No staff assigned</span>
+                    <span className="text-ink font-medium">No staff assigned</span>
                   )}
                 </div>
               </div>
@@ -1223,13 +1247,13 @@ export default function ProjectManagementPage() {
               {/* Funding Info */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Funding Agency</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.funding_agency_name}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Funding Agency</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.funding_agency_name}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Agency Status</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  <label className="block text-sm font-semibold text-ink mb-2">Agency Status</label>
+                  <div className="px-4 py-3 bg-paper rounded-lg">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.agency_status === "internally"
                         ? "bg-purple-100 text-purple-800"
                         : "bg-indigo-100 text-indigo-800"
@@ -1242,25 +1266,25 @@ export default function ProjectManagementPage() {
 
               {/* Funding Amount */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Funding Amount</label>
-                <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">₱{viewingProject.funding_amount.toLocaleString()}</div>
+                <label className="block text-sm font-semibold text-ink mb-2">Funding Amount</label>
+                <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">₱{viewingProject.funding_amount.toLocaleString()}</div>
               </div>
 
               {/* Terminal Report */}
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Terminal Report Status</label>
-                <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{titleCase(viewingProject.terminal_report_status)}</div>
+                <label className="block text-sm font-semibold text-ink mb-2">Terminal Report Status</label>
+                <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{titleCase(viewingProject.terminal_report_status)}</div>
               </div>
 
               {/* Publication */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Published</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  <label className="block text-sm font-semibold text-ink mb-2">Published</label>
+                  <div className="px-4 py-3 bg-paper rounded-lg">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.publication.is_published
-                        ? "bg-green-100 text-green-800"
-                        : "bg-gray-100 text-gray-800"
+                        ? "bg-brand-100 text-brand-900"
+                        : "bg-line text-ink-muted"
                     }`}>
                       {viewingProject.publication.is_published ? "Yes" : "No"}
                     </span>
@@ -1268,8 +1292,8 @@ export default function ProjectManagementPage() {
                 </div>
                 {viewingProject.publication.is_published && viewingProject.publication.doi && (
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-2">DOI</label>
-                    <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingProject.publication.doi}</div>
+                    <label className="block text-sm font-semibold text-ink mb-2">DOI</label>
+                    <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.publication.doi}</div>
                   </div>
                 )}
               </div>
@@ -1277,44 +1301,44 @@ export default function ProjectManagementPage() {
               {/* IP Information */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">IP Status</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  <label className="block text-sm font-semibold text-ink mb-2">IP Status</label>
+                  <div className="px-4 py-3 bg-paper rounded-lg">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.ip_status === "granted"
-                        ? "bg-green-100 text-green-800"
+                        ? "bg-brand-100 text-brand-900"
                         : viewingProject.ip_status === "on review"
                         ? "bg-yellow-100 text-yellow-800"
-                        : "bg-gray-100 text-gray-800"
+                        : "bg-line text-ink-muted"
                     }`}>
                       {titleCase(viewingProject.ip_status)}
                     </span>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">IP Category</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{titleCase(viewingProject.ip_category)}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">IP Category</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{titleCase(viewingProject.ip_category)}</div>
                 </div>
               </div>
 
               {/* Dates */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Created Date</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingProject.created_at).toLocaleDateString()}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Created Date</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingProject.created_at).toLocaleDateString()}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Last Updated</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingProject.updated_at).toLocaleDateString()}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Last Updated</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingProject.updated_at).toLocaleDateString()}</div>
                 </div>
               </div>
 
                 {/* Milestones Panel */}
-                <div className="pt-5 border-t border-gray-200">
+                <div className="pt-5 border-t border-line">
                   <div className="flex items-center gap-2 mb-4">
-                    <Flag className="w-4 h-4 text-[#1e6508]" />
-                    <h3 className="text-base font-semibold text-gray-900">Milestones</h3>
+                    <Flag className="w-4 h-4 text-brand-700" />
+                    <h3 className="text-base font-semibold text-ink">Milestones</h3>
                     {milestonesLoading && (
-                      <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                      <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
                         <Loader2 className="w-3 h-3 animate-spin" />
                         Loading...
                       </span>
@@ -1323,35 +1347,35 @@ export default function ProjectManagementPage() {
 
                   <div className="space-y-2 mb-4">
                     {milestones.length === 0 && !milestonesLoading && (
-                      <div className="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
-                        <p className="text-xs text-gray-500 italic">No milestones yet. Add one below to start tracking progress.</p>
+                      <div className="p-3 rounded-lg border border-dashed border-line bg-paper text-center">
+                        <p className="text-xs text-ink-muted italic">No milestones yet. Add one below to start tracking progress.</p>
                       </div>
                     )}
                     {milestones.map(m => (
-                      <div key={m.id} className="flex items-center gap-2.5 p-2.5 bg-gray-50 rounded-lg">
+                      <div key={m.id} className="flex items-center gap-2.5 p-2.5 bg-paper rounded-lg">
                         <button
                           onClick={() => handleToggleMilestone(m)}
                           className="shrink-0 disabled:opacity-50"
                           disabled={milestoneTogglingId === m.id}
                         >
                           {milestoneTogglingId === m.id ? (
-                            <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                            <Loader2 className="w-4 h-4 text-ink-muted animate-spin" />
                           ) : m.status === "completed" ? (
-                            <CheckSquare className="w-4 h-4 text-green-600" />
+                            <CheckSquare className="w-4 h-4 text-brand-700" />
                           ) : (
-                            <Square className="w-4 h-4 text-gray-400" />
+                            <Square className="w-4 h-4 text-ink-muted" />
                           )}
                         </button>
-                        <span className={`flex-1 text-sm ${m.status === "completed" ? "line-through text-gray-400" : "text-gray-800"}`}>
+                        <span className={`flex-1 text-sm ${m.status === "completed" ? "line-through text-ink-muted" : "text-ink"}`}>
                           {m.title}
                         </span>
                         {m.due_date && (
-                          <span className="text-xs text-gray-400">{new Date(m.due_date).toLocaleDateString()}</span>
+                          <span className="text-xs text-ink-muted">{new Date(m.due_date).toLocaleDateString()}</span>
                         )}
                         <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                          m.status === "completed" ? "bg-green-100 text-green-700" :
-                          m.status === "in_progress" ? "bg-blue-100 text-blue-700" :
-                          "bg-gray-100 text-gray-600"
+                          m.status === "completed" ? "bg-brand-100 text-brand-900" :
+                          m.status === "in_progress" ? "bg-sky-100 text-sky-900" :
+                          "bg-paper text-ink-muted"
                         }`}>{m.status}</span>
                       </div>
                     ))}
@@ -1364,37 +1388,28 @@ export default function ProjectManagementPage() {
                       value={newMilestoneTitle}
                       onChange={e => setNewMilestoneTitle(e.target.value)}
                       placeholder="Milestone title..."
-                      className="flex-1 h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                      className="flex-1 h-10 px-3 text-sm border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       onKeyDown={e => e.key === "Enter" && !milestoneSaving && handleAddMilestone()}
                     />
                     <input
                       type="date"
                       value={newMilestoneDue}
                       onChange={e => setNewMilestoneDue(e.target.value)}
-                      className="h-10 px-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                      className="h-10 px-2.5 text-sm border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                     />
                     <button
                       onClick={handleAddMilestone}
                       disabled={!newMilestoneTitle.trim() || milestoneSaving}
-                      className="h-10 min-w-10 px-3 bg-[#1e6508] text-white text-sm rounded-lg hover:bg-[#154a06] disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="h-10 min-w-10 px-3 bg-brand-700 text-white text-sm rounded-lg hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {milestoneSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
-              <div className="flex gap-3 pt-6 border-t border-gray-200">
-                <button
-                  onClick={() => setViewingProject(null)}
-                  className="flex-1 px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100"
-                >
-                  Close
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      )}
+        )}
+      </Dialog>
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
     </>

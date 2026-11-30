@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Save, History, RotateCcw } from "lucide-react";
+import { Save, History, RotateCcw, Info, Home, ClipboardList, Mail, Target, Megaphone, BarChart3, X } from "lucide-react";
+import PageHeader from "../components/common/page-header";
 import { supabase } from "@/utils/supabase/client";
 
 import { useToast } from "@/utils/hooks/use-toast";
@@ -40,6 +41,7 @@ const EDITORIAL_STATUS_LABELS: Record<EditorialStatus, string> = {
 export default function ContentManagementPage() {
   const [activeSection, setActiveSection] = useState<Section>("hero");
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
   const [editorialStatuses, setEditorialStatuses] = useState<Record<Section, EditorialStatus>>(DEFAULT_EDITORIAL_STATUSES);
   const [editorialNotes, setEditorialNotes] = useState<Record<Section, string>>(DEFAULT_EDITORIAL_NOTES);
@@ -212,7 +214,6 @@ export default function ContentManagementPage() {
   const fetchSectionData = useCallback(async () => {
     try {
       setLoading(true);
-      console.log("Fetching data for section:", activeSection);
 
       switch (activeSection) {
         case "hero":
@@ -228,7 +229,6 @@ export default function ContentManagementPage() {
           }
 
           if (heroSection) {
-            console.log("Hero section data found:", heroSection);
             setHeroData({
               main_heading: heroSection.main_heading || "",
               subtitle: heroSection.subtitle || "",
@@ -238,7 +238,6 @@ export default function ContentManagementPage() {
               secondary_button_link: heroSection.secondary_button_link || "",
             });
           } else {
-            console.log("No hero section data found, using defaults");
             setHeroData({
               main_heading: "",
               subtitle: "",
@@ -440,7 +439,6 @@ export default function ContentManagementPage() {
           console.error("Database connection test failed:", error);
           showToast(`Database connection error: ${error.message}`, "error");
         } else {
-          console.log("Database connection successful");
         }
       } catch (err) {
         console.error("Database connection test error:", err);
@@ -518,13 +516,11 @@ export default function ContentManagementPage() {
       return;
     }
 
-    setLoading(true);
+    setSaving(true);
     try {
-      console.log("Saving section:", activeSection);
 
       switch (activeSection) {
         case "hero":
-          console.log("Hero data:", heroData);
 
           // First, try to update existing record
           const { data: existingHero, error: selectError } = await supabase
@@ -554,7 +550,6 @@ export default function ContentManagementPage() {
               .eq("id", existingHero.id);
 
             if (heroError) throw heroError;
-            console.log("Hero section updated successfully");
           } else {
             // Insert new record
             const { error: heroError } = await supabase
@@ -572,7 +567,6 @@ export default function ContentManagementPage() {
               });
 
             if (heroError) throw heroError;
-            console.log("Hero section created successfully");
           }
           break;
 
@@ -725,73 +719,50 @@ export default function ContentManagementPage() {
       console.error("Detailed error:", errorMessage);
       showToast(`Error saving content: ${errorMessage}`, "error");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
   const sections = [
-    { id: "hero" as Section, name: "Banner", icon: "🏠" },
-    { id: "about" as Section, name: "About", icon: "ℹ️" },
-    { id: "activities" as Section, name: "Activities", icon: "📋" },
-    { id: "contact" as Section, name: "Contact", icon: "📧" },
-    { id: "mission" as Section, name: "Mission & Vision", icon: "🎯" },
-    { id: "cta" as Section, name: "Call-to-Action", icon: "📢" },
-    { id: "impact" as Section, name: "Impact", icon: "📊" },
+    { id: "hero" as Section, name: "Banner", icon: Home },
+    { id: "about" as Section, name: "About", icon: Info },
+    { id: "activities" as Section, name: "Activities", icon: ClipboardList },
+    { id: "contact" as Section, name: "Contact", icon: Mail },
+    { id: "mission" as Section, name: "Mission & Vision", icon: Target },
+    { id: "cta" as Section, name: "Call-to-Action", icon: Megaphone },
+    { id: "impact" as Section, name: "Impact", icon: BarChart3 },
   ];
 
   return (
     <>
-      <main className="flex-1 overflow-y-auto p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Content Management</h1>
-            <p className="text-gray-600">Edit and update website content sections dynamically</p>
-            <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <div className="flex items-center gap-2 text-blue-800">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span className="text-sm font-medium">Tip:</span>
-                <span className="text-sm">Changes are saved to the database and will appear on your public website immediately.</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <p className="text-sm text-gray-600 mb-1">Total Sections</p>
-              <p className="text-3xl font-bold text-gray-900">7</p>
-            </div>
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <p className="text-sm text-gray-600 mb-1">Activities</p>
-              <p className="text-3xl font-bold text-green-600">6</p>
-            </div>
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <p className="text-sm text-gray-600 mb-1">Images</p>
-              <p className="text-3xl font-bold text-purple-600">12</p>
-            </div>
-            <div className="bg-white rounded-xl shadow-sm p-6">
-              <p className="text-sm text-gray-600 mb-1">Last Updated</p>
-              <p className="text-xl font-bold text-gray-900">Today</p>
-            </div>
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-7xl">
+          <PageHeader title="Content Management" description="Edit and update website content sections dynamically" />
+          <div role="note" className="mb-6 flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sky-900">
+            <Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+            <p className="text-sm">
+              <span className="font-medium">Tip:</span> Changes are saved to the database and will appear on your public website immediately.
+            </p>
           </div>
 
           {/* Content Sections */}
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Section Navigation */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-xl shadow-sm p-4">
-                <nav className="space-y-1">
+              <div className="rounded-xl border border-line bg-white p-4">
+                <nav aria-label="Website sections" className="flex gap-1 overflow-x-auto lg:block lg:space-y-1">
                   {sections.map((section) => (
                     <button
                       key={section.id}
+                      type="button"
                       onClick={() => setActiveSection(section.id)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${activeSection === section.id
-                        ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                        : "text-gray-700 hover:bg-gray-100"
+                      aria-current={activeSection === section.id ? "page" : undefined}
+                      className={`flex shrink-0 items-center gap-3 rounded-lg px-4 py-2.5 text-sm transition-colors lg:w-full ${activeSection === section.id
+                        ? "bg-brand-700 text-white"
+                        : "text-ink hover:bg-brand-50 hover:text-brand-800"
                         }`}
                     >
-                      <span>{section.icon}</span>
+                      <section.icon aria-hidden="true" className="h-5 w-5 shrink-0" />
                       <span className="font-medium">{section.name}</span>
                     </button>
                   ))}
@@ -802,19 +773,23 @@ export default function ContentManagementPage() {
             {/* Section Editor */}
             <div className="lg:col-span-3">
               {loading ? (
-                <div className="bg-white rounded-xl shadow-sm p-12 flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#1e6508] border-t-transparent"></div>
+                <div aria-busy="true" className="space-y-4 rounded-xl border border-line bg-white p-6">
+                  <div className="h-6 w-48 animate-pulse rounded bg-line" />
+                  <div className="h-10 w-full animate-pulse rounded-lg bg-line/70" />
+                  <div className="h-24 w-full animate-pulse rounded-lg bg-line/70" />
+                  <div className="h-10 w-2/3 animate-pulse rounded-lg bg-line/70" />
+                  <span className="sr-only">Loading section…</span>
                 </div>
               ) : (
-                <div className="bg-white rounded-xl shadow-sm">
+                <div className="rounded-xl border border-line bg-white">
                   {/* Section Header */}
-                  <div className="border-b border-gray-200 p-6">
-                    <div className="flex items-center justify-between">
+                  <div className="border-b border-line p-6">
+                    <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                       <div>
-                        <h2 className="text-xl font-bold text-gray-900">
+                        <h2 className="text-xl font-semibold text-ink">
                           {sections.find(s => s.id === activeSection)?.name} Section
                         </h2>
-                        <p className="text-sm text-gray-600 mt-1">
+                        <p className="text-sm text-ink-muted mt-1">
                           {activeSection === "hero" && "Manage the main hero banner content and call-to-action buttons"}
                           {activeSection === "about" && "Manage the About section content and statistics"}
                           {activeSection === "mission" && "Manage mission statement, vision, divisions, and R&D facilities"}
@@ -824,9 +799,11 @@ export default function ContentManagementPage() {
                           {activeSection === "contact" && "Manage contact information and form settings"}
                         </p>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="hidden md:flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label htmlFor="editorial-status" className="sr-only">Editorial status</label>
                           <select
+                            id="editorial-status"
                             value={editorialStatuses[activeSection]}
                             onChange={(e) =>
                               setEditorialStatuses((prev) => ({
@@ -834,7 +811,7 @@ export default function ContentManagementPage() {
                                 [activeSection]: e.target.value as EditorialStatus,
                               }))
                             }
-                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                            className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           >
                             {(Object.keys(EDITORIAL_STATUS_LABELS) as EditorialStatus[]).map((status) => (
                               <option key={status} value={status}>
@@ -843,7 +820,9 @@ export default function ContentManagementPage() {
                             ))}
                           </select>
 
+                          <label htmlFor="editorial-note" className="sr-only">Editorial note</label>
                           <input
+                            id="editorial-note"
                             type="text"
                             value={editorialNotes[activeSection] || ""}
                             onChange={(e) =>
@@ -852,37 +831,40 @@ export default function ContentManagementPage() {
                                 [activeSection]: e.target.value,
                               }))
                             }
-                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
+                            className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                             placeholder="Editorial note (optional)"
                           />
                         </div>
 
                         <button
                           onClick={handleSave}
-                          disabled={loading}
-                          className="h-10 flex items-center gap-2 px-4 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white text-sm font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          disabled={loading || saving}
+                          aria-busy={saving}
+                          className="h-10 flex items-center gap-2 px-4 bg-brand-700 text-white text-sm font-semibold rounded-lg hover:bg-brand-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Save className="w-5 h-5" />
-                          {loading ? "Saving..." : "Save Changes"}
+                          <Save aria-hidden="true" className="w-4 h-4" />
+                          {saving ? "Saving..." : "Save Changes"}
                         </button>
 
                         <button
                           onClick={handleSaveVersion}
-                          disabled={loading || saveVersionLoading}
+                          disabled={loading || saving || saveVersionLoading}
                           title="Save a snapshot of the current section content"
-                          className="h-10 flex items-center gap-2 px-3 border border-[#1e6508] text-[#1e6508] text-sm font-semibold rounded-lg hover:bg-green-50 transition-all disabled:opacity-50"
+                          className="h-10 flex items-center gap-2 px-3 border border-brand-700 text-brand-700 text-sm font-semibold rounded-lg hover:bg-brand-50 transition-all disabled:opacity-50"
                         >
                           <History className={`w-4 h-4 ${saveVersionLoading ? "animate-spin" : ""}`} />
                           {saveVersionLoading ? "Saving..." : "Save Version"}
                         </button>
 
                         <button
+                          type="button"
+                          aria-expanded={versionPanelOpen}
                           onClick={() => {
                             const next = !versionPanelOpen;
                             setVersionPanelOpen(next);
                             if (next) fetchVersions(activeSection);
                           }}
-                          className="h-10 flex items-center gap-2 px-3 border border-gray-300 text-gray-600 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-all"
+                          className="h-10 flex items-center gap-2 px-3 border border-line text-ink-muted text-sm font-semibold rounded-lg hover:bg-brand-50 transition-all"
                         >
                           <RotateCcw className="w-4 h-4" />
                           History
@@ -900,41 +882,41 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Main Content Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Main Content
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-main-heading" className="block text-sm font-medium text-ink mb-2">
                                     Main Heading
                                   </label>
-                                  <input
+                                  <input id="cms-main-heading"
                                     type="text"
                                     value={heroData.main_heading}
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, main_heading: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Building a Sustainable Future Together"
                                   />
-                                  <p className="text-xs text-gray-500 mt-1">
-                                    The last word will be highlighted with a gradient effect
+                                  <p className="text-xs text-ink-muted mt-1">
+                                    The last word will be highlighted in gold
                                   </p>
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-subtitle" className="block text-sm font-medium text-ink mb-2">
                                     Subtitle
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-subtitle"
                                     rows={3}
                                     value={heroData.subtitle}
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, subtitle: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900 resize-vertical"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
                                     placeholder="e.g., Dedicated to environmental conservation, community empowerment, and lasting positive change."
                                   />
                                 </div>
@@ -942,37 +924,37 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Primary Button Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Primary Button
                               </h3>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-button-text" className="block text-sm font-medium text-ink mb-2">
                                     Button Text
                                   </label>
-                                  <input
+                                  <input id="cms-button-text"
                                     type="text"
                                     value={heroData.primary_button_text}
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, primary_button_text: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Our Mission"
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-button-link" className="block text-sm font-medium text-ink mb-2">
                                     Button Link
                                   </label>
-                                  <input
+                                  <input id="cms-button-link"
                                     type="text"
                                     value={heroData.primary_button_link}
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, primary_button_link: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., #mission"
                                   />
                                 </div>
@@ -980,37 +962,37 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Secondary Button Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Secondary Button
                               </h3>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-button-text-2" className="block text-sm font-medium text-ink mb-2">
                                     Button Text
                                   </label>
-                                  <input
+                                  <input id="cms-button-text-2"
                                     type="text"
                                     value={heroData.secondary_button_text}
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, secondary_button_text: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Get Involved"
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-button-link-2" className="block text-sm font-medium text-ink mb-2">
                                     Button Link
                                   </label>
-                                  <input
+                                  <input id="cms-button-link-2"
                                     type="text"
                                     value={heroData.secondary_button_link}
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, secondary_button_link: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., #contact"
                                   />
                                 </div>
@@ -1018,18 +1000,18 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] rounded-lg p-6 text-white">
+                              <div className="bg-brand-900 rounded-lg p-6 text-white">
                                 <div className="text-center">
                                   <h1 className="text-2xl md:text-3xl font-extrabold mb-4 leading-tight">
                                     {heroData.main_heading ? (
                                       <>
                                         {heroData.main_heading.split(' ').slice(0, -1).join(' ')} <br />
-                                        <span className="bg-gradient-to-r from-[#fbd502] to-[#fff27c] bg-clip-text text-transparent">
+                                        <span className="text-gold-400">
                                           {heroData.main_heading.split(' ').slice(-1)[0]}
                                         </span>
                                       </>
@@ -1043,7 +1025,7 @@ export default function ContentManagementPage() {
                                   </p>
 
                                   <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
-                                    <button className="bg-[#fbd502] text-[#1e6508] font-semibold py-2 px-6 rounded-full shadow-lg">
+                                    <button className="bg-gold-400 text-brand-950 font-semibold py-2 px-6 rounded-full shadow-lg">
                                       {heroData.primary_button_text || "Primary Button"}
                                     </button>
                                     <button className="border-2 border-white text-white hover:bg-white/10 font-semibold py-2 px-6 rounded-full transition-all duration-300">
@@ -1063,23 +1045,23 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Header Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Section Header
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-section-title" className="block text-sm font-medium text-ink mb-2">
                                     Section Title
                                   </label>
-                                  <input
+                                  <input id="cms-section-title"
                                     type="text"
                                     value={aboutData.section_title}
                                     onChange={(e) =>
                                       setAboutData({ ...aboutData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Who We Are"
                                   />
                                 </div>
@@ -1087,38 +1069,38 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Content Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Content
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-first-paragraph" className="block text-sm font-medium text-ink mb-2">
                                     First Paragraph
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-first-paragraph"
                                     rows={4}
                                     value={aboutData.first_paragraph}
                                     onChange={(e) =>
                                       setAboutData({ ...aboutData, first_paragraph: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900 resize-vertical"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
                                     placeholder="Enter the first paragraph of your about section..."
                                   />
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-second-paragraph" className="block text-sm font-medium text-ink mb-2">
                                     Second Paragraph
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-second-paragraph"
                                     rows={4}
                                     value={aboutData.second_paragraph}
                                     onChange={(e) =>
                                       setAboutData({ ...aboutData, second_paragraph: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900 resize-vertical"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
                                     placeholder="Enter the second paragraph of your about section..."
                                   />
                                 </div>
@@ -1126,41 +1108,41 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Statistics Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Statistics
                               </h3>
                               <div className="space-y-6">
                                 {/* Statistic 1 */}
-                                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                                  <h4 className="text-md font-medium text-gray-800 mb-3">Statistic 1</h4>
+                                <div className="bg-white rounded-lg p-4 border border-line">
+                                  <h4 className="text-md font-medium text-ink mb-3">Statistic 1</h4>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                      <label htmlFor="cms-number" className="block text-sm font-medium text-ink mb-2">
                                         Number
                                       </label>
-                                      <input
+                                      <input id="cms-number"
                                         type="text"
                                         value={aboutData.stat1_number}
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat1_number: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., 25+"
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                      <label htmlFor="cms-label" className="block text-sm font-medium text-ink mb-2">
                                         Label
                                       </label>
-                                      <input
+                                      <input id="cms-label"
                                         type="text"
                                         value={aboutData.stat1_label}
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat1_label: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., Years of Excellence"
                                       />
                                     </div>
@@ -1168,34 +1150,34 @@ export default function ContentManagementPage() {
                                 </div>
 
                                 {/* Statistic 2 */}
-                                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                                  <h4 className="text-md font-medium text-gray-800 mb-3">Statistic 2</h4>
+                                <div className="bg-white rounded-lg p-4 border border-line">
+                                  <h4 className="text-md font-medium text-ink mb-3">Statistic 2</h4>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                      <label htmlFor="cms-number-2" className="block text-sm font-medium text-ink mb-2">
                                         Number
                                       </label>
-                                      <input
+                                      <input id="cms-number-2"
                                         type="text"
                                         value={aboutData.stat2_number}
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat2_number: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., 150+"
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                      <label htmlFor="cms-label-2" className="block text-sm font-medium text-ink mb-2">
                                         Label
                                       </label>
-                                      <input
+                                      <input id="cms-label-2"
                                         type="text"
                                         value={aboutData.stat2_label}
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat2_label: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., Dedicated Staff"
                                       />
                                     </div>
@@ -1203,34 +1185,34 @@ export default function ContentManagementPage() {
                                 </div>
 
                                 {/* Statistic 3 */}
-                                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                                  <h4 className="text-md font-medium text-gray-800 mb-3">Statistic 3</h4>
+                                <div className="bg-white rounded-lg p-4 border border-line">
+                                  <h4 className="text-md font-medium text-ink mb-3">Statistic 3</h4>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                      <label htmlFor="cms-number-3" className="block text-sm font-medium text-ink mb-2">
                                         Number
                                       </label>
-                                      <input
+                                      <input id="cms-number-3"
                                         type="text"
                                         value={aboutData.stat3_number}
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat3_number: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., 500+"
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                      <label htmlFor="cms-label-3" className="block text-sm font-medium text-ink mb-2">
                                         Label
                                       </label>
-                                      <input
+                                      <input id="cms-label-3"
                                         type="text"
                                         value={aboutData.stat3_label}
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat3_label: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., Projects Completed"
                                       />
                                     </div>
@@ -1240,30 +1222,30 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Logo Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Logo
                               </h3>
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-logo-image-url" className="block text-sm font-medium text-ink mb-2">
                                   Logo Image URL
                                 </label>
-                                <input
+                                <input id="cms-logo-image-url"
                                   type="url"
                                   value={aboutData.logo_image_url}
                                   onChange={(e) =>
                                     setAboutData({ ...aboutData, logo_image_url: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., /images/logo.gif or https://example.com/logo.png"
                                 />
                                 {aboutData.logo_image_url && (
                                   <div className="mt-3">
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-preview-preview-alt-logo-preview-classna" className="block text-sm font-medium text-ink mb-2">
                                       Preview
                                     </label>
-                                    <div className="border border-gray-200 rounded-lg p-4 bg-white">
+                                    <div className="border border-line rounded-lg p-4 bg-white">
                                       <img
                                         src={aboutData.logo_image_url}
                                         alt="Logo Preview"
@@ -1280,28 +1262,28 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-gradient-to-b from-[#f7f9f7] to-[#ebeceb] rounded-lg p-8">
+                              <div className="bg-paper rounded-lg border border-line p-8">
                                 <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
                                   {/* Text Column */}
                                   <div className="md:w-1/2 space-y-6">
-                                    <h2 className="text-3xl md:text-4xl font-extrabold text-[#1e6508] leading-tight">
+                                    <h2 className="text-3xl md:text-4xl font-extrabold text-brand-700 leading-tight">
                                       {aboutData.section_title || "Section Title"}
                                     </h2>
-                                    <div className="w-24 h-1 bg-[#fbd502] rounded-full"></div>
+                                    <div className="w-24 h-1 bg-gold-400 rounded-full"></div>
 
                                     {aboutData.first_paragraph && (
-                                      <p className="text-base text-gray-700 leading-relaxed text-justify">
+                                      <p className="text-base text-ink leading-relaxed text-justify">
                                         {aboutData.first_paragraph}
                                       </p>
                                     )}
 
                                     {aboutData.second_paragraph && (
-                                      <p className="text-base text-gray-700 leading-relaxed text-justify">
+                                      <p className="text-base text-ink leading-relaxed text-justify">
                                         {aboutData.second_paragraph}
                                       </p>
                                     )}
@@ -1309,22 +1291,22 @@ export default function ContentManagementPage() {
                                     {/* Stats Section */}
                                     <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4">
                                       <div className="bg-white rounded-lg p-3 text-center shadow-md hover:shadow-lg transition-all duration-300">
-                                        <h3 className="text-xl md:text-2xl font-extrabold bg-gradient-to-r from-[#fbd502] to-[#1e6508] bg-clip-text text-transparent">
+                                        <h3 className="font-serif text-xl md:text-2xl font-semibold text-brand-800">
                                           {aboutData.stat1_number || "0"}
                                         </h3>
-                                        <p className="text-gray-600 text-xs mt-1">{aboutData.stat1_label || "Label"}</p>
+                                        <p className="text-ink-muted text-xs mt-1">{aboutData.stat1_label || "Label"}</p>
                                       </div>
                                       <div className="bg-white rounded-lg p-3 text-center shadow-md hover:shadow-lg transition-all duration-300">
-                                        <h3 className="text-xl md:text-2xl font-extrabold bg-gradient-to-r from-[#fbd502] to-[#1e6508] bg-clip-text text-transparent">
+                                        <h3 className="font-serif text-xl md:text-2xl font-semibold text-brand-800">
                                           {aboutData.stat2_number || "0"}
                                         </h3>
-                                        <p className="text-gray-600 text-xs mt-1">{aboutData.stat2_label || "Label"}</p>
+                                        <p className="text-ink-muted text-xs mt-1">{aboutData.stat2_label || "Label"}</p>
                                       </div>
                                       <div className="bg-white rounded-lg p-3 text-center shadow-md hover:shadow-lg transition-all duration-300">
-                                        <h3 className="text-xl md:text-2xl font-extrabold bg-gradient-to-r from-[#fbd502] to-[#1e6508] bg-clip-text text-transparent">
+                                        <h3 className="font-serif text-xl md:text-2xl font-semibold text-brand-800">
                                           {aboutData.stat3_number || "0"}
                                         </h3>
-                                        <p className="text-gray-600 text-xs mt-1">{aboutData.stat3_label || "Label"}</p>
+                                        <p className="text-ink-muted text-xs mt-1">{aboutData.stat3_label || "Label"}</p>
                                       </div>
                                     </div>
                                   </div>
@@ -1342,8 +1324,8 @@ export default function ContentManagementPage() {
                                         }}
                                       />
                                     ) : (
-                                      <div className="w-full max-w-md h-64 bg-gray-200 rounded-lg flex items-center justify-center">
-                                        <p className="text-gray-500 text-sm">Logo preview will appear here</p>
+                                      <div className="w-full max-w-md h-64 bg-line rounded-lg flex items-center justify-center">
+                                        <p className="text-ink-muted text-sm">Logo preview will appear here</p>
                                       </div>
                                     )}
                                   </div>
@@ -1360,23 +1342,23 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Section Header */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Section Header
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label className="block text-sm font-medium text-ink mb-2">
                                     Section Title
                                   </label>
-                                  <input
+                                  <input id="cms-preview-preview-alt-logo-preview-classna"
                                     type="text"
                                     value={missionData.section_title}
                                     onChange={(e) =>
                                       setMissionData({ ...missionData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Program Components"
                                   />
                                 </div>
@@ -1384,38 +1366,38 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Mission & Vision */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Mission & Vision
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-mission-statement" className="block text-sm font-medium text-ink mb-2">
                                     Mission Statement
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-mission-statement"
                                     rows={4}
                                     value={missionData.mission_statement}
                                     onChange={(e) =>
                                       setMissionData({ ...missionData, mission_statement: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Enter the mission statement..."
                                   />
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-vision-statement" className="block text-sm font-medium text-ink mb-2">
                                     Vision Statement
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-vision-statement"
                                     rows={4}
                                     value={missionData.vision_statement}
                                     onChange={(e) =>
                                       setMissionData({ ...missionData, vision_statement: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Enter the vision statement..."
                                   />
                                 </div>
@@ -1423,9 +1405,9 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Divisions */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 CRRDC Divisions
                               </h3>
                               <div className="space-y-2">
@@ -1439,7 +1421,7 @@ export default function ContentManagementPage() {
                                         newDivisions[index] = e.target.value;
                                         setMissionData({ ...missionData, divisions: newDivisions });
                                       }}
-                                      className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="flex-1 px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder={`Division ${index + 1}`}
                                     />
                                     {missionData.divisions.length > 1 && (
@@ -1459,7 +1441,7 @@ export default function ContentManagementPage() {
                                 ))}
                                 <button
                                   onClick={() => setMissionData({ ...missionData, divisions: [...missionData.divisions, ""] })}
-                                  className="flex items-center gap-2 px-4 py-2 text-blue-600 hover:text-blue-800 transition-colors"
+                                  className="flex items-center gap-2 px-4 py-2 text-brand-700 hover:text-brand-900 transition-colors"
                                 >
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1470,9 +1452,9 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* R&D Facilities */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 R&D Facilities
                               </h3>
                               <div className="space-y-2">
@@ -1486,7 +1468,7 @@ export default function ContentManagementPage() {
                                         newFacilities[index] = e.target.value;
                                         setMissionData({ ...missionData, rd_facilities: newFacilities });
                                       }}
-                                      className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="flex-1 px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder={`Facility ${index + 1}`}
                                     />
                                     {missionData.rd_facilities.length > 1 && (
@@ -1506,7 +1488,7 @@ export default function ContentManagementPage() {
                                 ))}
                                 <button
                                   onClick={() => setMissionData({ ...missionData, rd_facilities: [...missionData.rd_facilities, ""] })}
-                                  className="flex items-center gap-2 px-4 py-2 text-blue-600 hover:text-blue-800 transition-colors"
+                                  className="flex items-center gap-2 px-4 py-2 text-brand-700 hover:text-brand-900 transition-colors"
                                 >
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1518,39 +1500,39 @@ export default function ContentManagementPage() {
 
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
                               <div className="bg-white rounded-lg p-6">
                                 <div className="text-center mb-8">
-                                  <h2 className="text-2xl font-extrabold text-[#1e6508] mb-2">
+                                  <h2 className="text-2xl font-extrabold text-brand-700 mb-2">
                                     {missionData.section_title || "Program Components"}
                                   </h2>
-                                  <div className="w-16 h-1 bg-[#fbd502] mx-auto rounded-full"></div>
+                                  <div className="w-16 h-1 bg-gold-400 mx-auto rounded-full"></div>
                                 </div>
 
                                 <div className="grid md:grid-cols-2 gap-6">
                                   {/* Mission Card */}
-                                  <div className="bg-gradient-to-br from-[#fff9d9] to-[#fbd502]/70 p-6 rounded-xl shadow-sm">
+                                  <div className="bg-brand-50 border border-line p-6 rounded-xl">
                                     <div className="flex items-center mb-4">
-                                      <div className="w-10 h-10 flex items-center justify-center bg-[#1e6508] text-white rounded-full shadow-md">
+                                      <div className="w-10 h-10 flex items-center justify-center bg-brand-700 text-white rounded-full shadow-md">
                                         <i className="fas fa-bullseye text-lg"></i>
                                       </div>
-                                      <h3 className="ml-3 text-lg font-bold text-[#1e6508]">
+                                      <h3 className="ml-3 text-lg font-bold text-brand-700">
                                         Our Mission
                                       </h3>
                                     </div>
-                                    <p className="text-gray-800 text-sm leading-relaxed">
+                                    <p className="text-ink text-sm leading-relaxed">
                                       {missionData.mission_statement || "To develop packages of appropriate technologies, processes, and systems adaptive to sustainable agro-industrial production."}
                                     </p>
                                   </div>
 
                                   {/* Vision Card */}
-                                  <div className="bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] text-white p-6 rounded-xl shadow-sm">
+                                  <div className="bg-brand-900 text-white p-6 rounded-xl">
                                     <div className="flex items-center mb-4">
-                                      <div className="w-10 h-10 flex items-center justify-center bg-[#fbd502] text-[#1e6508] rounded-full shadow-md">
+                                      <div className="w-10 h-10 flex items-center justify-center bg-gold-400 text-brand-950 rounded-full shadow-md">
                                         <i className="fas fa-eye text-lg"></i>
                                       </div>
                                       <h3 className="ml-3 text-lg font-bold">Our Goal</h3>
@@ -1561,43 +1543,43 @@ export default function ContentManagementPage() {
                                   </div>
 
                                   {/* Divisions Card */}
-                                  <div className="bg-white border border-gray-200 p-6 rounded-xl shadow-sm">
+                                  <div className="bg-white border border-line p-6 rounded-xl shadow-sm">
                                     <div className="flex items-center mb-4">
-                                      <div className="w-10 h-10 flex items-center justify-center bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] text-white rounded-full shadow-md">
+                                      <div className="w-10 h-10 flex items-center justify-center bg-brand-100 text-brand-800 rounded-xl">
                                         <i className="fas fa-hand-holding-heart text-lg"></i>
                                       </div>
-                                      <h3 className="ml-3 text-lg font-bold text-[#1e6508]">
+                                      <h3 className="ml-3 text-lg font-bold text-brand-700">
                                         CRRDC Divisions
                                       </h3>
                                     </div>
-                                    <ul className="space-y-2 text-gray-800">
+                                    <ul className="space-y-2 text-ink">
                                       {missionData.divisions?.filter(div => div.trim()).map((division, index) => (
                                         <li key={index} className="text-sm">
-                                          <i className="fas fa-check text-[#1e6508] mr-2"></i>{division}
+                                          <i className="fas fa-check text-brand-700 mr-2"></i>{division}
                                         </li>
                                       ))}
                                       {(!missionData.divisions || missionData.divisions.filter(div => div.trim()).length === 0) && (
-                                        <li className="text-sm text-gray-500">No divisions added yet</li>
+                                        <li className="text-sm text-ink-muted">No divisions added yet</li>
                                       )}
                                     </ul>
                                   </div>
 
                                   {/* R&D Facilities Card */}
-                                  <div className="bg-white border border-gray-200 p-6 rounded-xl shadow-sm">
+                                  <div className="bg-white border border-line p-6 rounded-xl shadow-sm">
                                     <div className="flex items-center mb-4">
-                                      <div className="w-10 h-10 flex items-center justify-center bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] text-white rounded-full shadow-md">
+                                      <div className="w-10 h-10 flex items-center justify-center bg-brand-100 text-brand-800 rounded-xl">
                                         <i className="fas fa-flask text-lg"></i>
                                       </div>
-                                      <h3 className="ml-3 text-lg font-bold text-[#1e6508]">
+                                      <h3 className="ml-3 text-lg font-bold text-brand-700">
                                         R&D Facilities
                                       </h3>
                                     </div>
-                                    <ul className="space-y-2 text-gray-800">
+                                    <ul className="space-y-2 text-ink">
                                       {missionData.rd_facilities?.filter(facility => facility.trim()).map((facility, index) => (
                                         <li key={index} className="text-sm">{facility}</li>
                                       ))}
                                       {(!missionData.rd_facilities || missionData.rd_facilities.filter(facility => facility.trim()).length === 0) && (
-                                        <li className="text-sm text-gray-500">No facilities added yet</li>
+                                        <li className="text-sm text-ink-muted">No facilities added yet</li>
                                       )}
                                     </ul>
                                   </div>
@@ -1614,38 +1596,38 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Section Header */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Section Header
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-section-title-2" className="block text-sm font-medium text-ink mb-2">
                                     Section Title
                                   </label>
-                                  <input
+                                  <input id="cms-section-title-2"
                                     type="text"
                                     value={impactData.section_title}
                                     onChange={(e) =>
                                       setImpactData({ ...impactData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Our Impact"
                                   />
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-section-description" className="block text-sm font-medium text-ink mb-2">
                                     Section Description
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-section-description"
                                     rows={3}
                                     value={impactData.section_description}
                                     onChange={(e) =>
                                       setImpactData({ ...impactData, section_description: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Brief description of the impact section..."
                                   />
                                 </div>
@@ -1653,10 +1635,10 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Impact Cards */}
-                            <div className="bg-gray-50 rounded-lg p-6">
+                            <div className="bg-paper rounded-lg p-6">
                               <div className="flex items-center justify-between mb-4">
-                                <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                                  <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                                <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
+                                  <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                   Impact Cards
                                 </h3>
                                 <button
@@ -1673,7 +1655,7 @@ export default function ContentManagementPage() {
                                       impact_cards: [...impactData.impact_cards, newCard]
                                     });
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all"
+                                  className="flex items-center gap-2 px-4 py-2 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-all"
                                 >
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1683,9 +1665,9 @@ export default function ContentManagementPage() {
                               </div>
                               <div className="space-y-4">
                                 {impactData.impact_cards.map((card, cardIndex) => (
-                                  <div key={cardIndex} className="border border-gray-200 rounded-lg p-4 bg-white">
+                                  <div key={cardIndex} className="border border-line rounded-lg p-4 bg-white">
                                     <div className="flex justify-between items-center mb-4">
-                                      <h4 className="text-lg font-medium text-gray-900">Card {cardIndex + 1}</h4>
+                                      <h4 className="text-lg font-medium text-ink">Card {cardIndex + 1}</h4>
                                       {impactData.impact_cards.length > 1 && (
                                         <button
                                           onClick={() => {
@@ -1702,10 +1684,10 @@ export default function ContentManagementPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                       <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="cms-icon-fontawesome-class" className="block text-sm font-medium text-ink mb-2">
                                           Icon (FontAwesome class)
                                         </label>
-                                        <input
+                                        <input id="cms-icon-fontawesome-class"
                                           type="text"
                                           value={card.icon}
                                           onChange={(e) => {
@@ -1713,15 +1695,15 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].icon = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                           placeholder="e.g., tree, lightbulb, users"
                                         />
                                       </div>
                                       <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="cms-title" className="block text-sm font-medium text-ink mb-2">
                                           Title
                                         </label>
-                                        <input
+                                        <input id="cms-title"
                                           type="text"
                                           value={card.title}
                                           onChange={(e) => {
@@ -1729,14 +1711,14 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].title = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         />
                                       </div>
                                       <div className="md:col-span-2">
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="cms-description" className="block text-sm font-medium text-ink mb-2">
                                           Description
                                         </label>
-                                        <textarea
+                                        <textarea id="cms-description"
                                           rows={3}
                                           value={card.description}
                                           onChange={(e) => {
@@ -1744,14 +1726,14 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].description = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         />
                                       </div>
                                       <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="cms-highlight" className="block text-sm font-medium text-ink mb-2">
                                           Highlight
                                         </label>
-                                        <input
+                                        <input id="cms-highlight"
                                           type="text"
                                           value={card.highlight}
                                           onChange={(e) => {
@@ -1759,15 +1741,15 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].highlight = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                           placeholder="e.g., 650,000+, 85%, 92%"
                                         />
                                       </div>
                                       <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="cms-stat-label" className="block text-sm font-medium text-ink mb-2">
                                           Stat Label
                                         </label>
-                                        <input
+                                        <input id="cms-stat-label"
                                           type="text"
                                           value={card.stat}
                                           onChange={(e) => {
@@ -1775,7 +1757,7 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].stat = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                           placeholder="e.g., Trees Planted, Reduction in Kerosene Use"
                                         />
                                       </div>
@@ -1793,7 +1775,7 @@ export default function ContentManagementPage() {
                                       stat: "",
                                     }]
                                   })}
-                                  className="flex items-center gap-2 px-4 py-2 text-blue-600 hover:text-blue-800 transition-colors"
+                                  className="flex items-center gap-2 px-4 py-2 text-brand-700 hover:text-brand-900 transition-colors"
                                 >
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1804,15 +1786,15 @@ export default function ContentManagementPage() {
                             </div>
 
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label htmlFor="cms-stats-section-stats-section-title" className="block text-sm font-medium text-ink mb-2">
                                 Stats Section
                               </label>
-                              <div className="border border-gray-200 rounded-lg p-4 space-y-4">
+                              <div className="border border-line rounded-lg p-4 space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label className="block text-sm font-medium text-ink mb-2">
                                     Stats Section Title
                                   </label>
-                                  <input
+                                  <input id="cms-stats-section-stats-section-title"
                                     type="text"
                                     value={impactData.stats_section.title}
                                     onChange={(e) =>
@@ -1821,14 +1803,14 @@ export default function ContentManagementPage() {
                                         stats_section: { ...impactData.stats_section, title: e.target.value }
                                       })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-stats-section-description" className="block text-sm font-medium text-ink mb-2">
                                     Stats Section Description
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-stats-section-description"
                                     rows={3}
                                     value={impactData.stats_section.description}
                                     onChange={(e) =>
@@ -1837,15 +1819,15 @@ export default function ContentManagementPage() {
                                         stats_section: { ...impactData.stats_section, description: e.target.value }
                                       })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-button-text-3" className="block text-sm font-medium text-ink mb-2">
                                       Button Text
                                     </label>
-                                    <input
+                                    <input id="cms-button-text-3"
                                       type="text"
                                       value={impactData.stats_section.button_text}
                                       onChange={(e) =>
@@ -1854,14 +1836,14 @@ export default function ContentManagementPage() {
                                           stats_section: { ...impactData.stats_section, button_text: e.target.value }
                                         })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-button-link-3" className="block text-sm font-medium text-ink mb-2">
                                       Button Link
                                     </label>
-                                    <input
+                                    <input id="cms-button-link-3"
                                       type="text"
                                       value={impactData.stats_section.button_link}
                                       onChange={(e) =>
@@ -1870,12 +1852,12 @@ export default function ContentManagementPage() {
                                           stats_section: { ...impactData.stats_section, button_link: e.target.value }
                                         })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     />
                                   </div>
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-statistics-classname-flex-gap-2-classnam" className="block text-sm font-medium text-ink mb-2">
                                     Statistics
                                   </label>
                                   <div className="space-y-3">
@@ -1892,7 +1874,7 @@ export default function ContentManagementPage() {
                                               stats_section: { ...impactData.stats_section, stats: newStats }
                                             });
                                           }}
-                                          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                          className="flex-1 px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                           placeholder={`Stat ${statIndex + 1} value`}
                                         />
                                         <input
@@ -1906,7 +1888,7 @@ export default function ContentManagementPage() {
                                               stats_section: { ...impactData.stats_section, stats: newStats }
                                             });
                                           }}
-                                          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                          className="flex-1 px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                           placeholder={`Stat ${statIndex + 1} label`}
                                         />
                                         {impactData.stats_section.stats.length > 1 && (
@@ -1935,7 +1917,7 @@ export default function ContentManagementPage() {
                                           stats: [...impactData.stats_section.stats, { value: "", label: "" }]
                                         }
                                       })}
-                                      className="flex items-center gap-2 px-4 py-2 text-blue-600 hover:text-blue-800 transition-colors"
+                                      className="flex items-center gap-2 px-4 py-2 text-brand-700 hover:text-brand-900 transition-colors"
                                     >
                                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1948,37 +1930,37 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
                               <div className="bg-[#f5f6f5] rounded-lg p-6">
                                 <div className="text-center mb-8">
-                                  <h2 className="text-2xl font-extrabold mb-2 text-[#1e6508]">
+                                  <h2 className="text-2xl font-extrabold mb-2 text-brand-700">
                                     {impactData.section_title || "Our Impact"}
                                   </h2>
-                                  <p className="text-gray-700 mb-4">
+                                  <p className="text-ink mb-4">
                                     {impactData.section_description || "Transforming lives and landscapes through sustainable action"}
                                   </p>
-                                  <div className="w-16 h-1 bg-[#fbd502] mx-auto rounded-full"></div>
+                                  <div className="w-16 h-1 bg-gold-400 mx-auto rounded-full"></div>
                                 </div>
 
                                 {/* Impact Cards Preview */}
                                 <div className="grid md:grid-cols-3 gap-6 mb-8">
                                   {impactData.impact_cards?.map((card, index) => (
                                     <div key={index} className="bg-white p-6 rounded-xl shadow-sm">
-                                      <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center rounded-full bg-gradient-to-br from-[#fbd502] to-[#ffe666] text-[#1e6508]">
+                                      <div className="w-12 h-12 mx-auto mb-4 flex items-center justify-center rounded-xl bg-brand-100 text-brand-800">
                                         <i className={`fas fa-${card.icon || 'tree'} text-lg`}></i>
                                       </div>
-                                      <h3 className="text-lg font-bold mb-2 text-[#1e6508] text-center">
+                                      <h3 className="text-lg font-bold mb-2 text-brand-700 text-center">
                                         {card.title || "Sample Title"}
                                       </h3>
-                                      <p className="text-gray-600 mb-3 text-sm text-center">
+                                      <p className="text-ink-muted mb-3 text-sm text-center">
                                         {card.description || "Sample description text"}
                                       </p>
-                                      <div className="text-[#1e6508] font-semibold text-center">
-                                        <span className="text-[#fbd502] font-bold">{card.highlight || "100%"}</span>{" "}
+                                      <div className="text-brand-700 font-semibold text-center">
+                                        <span className="text-gold-400 font-bold">{card.highlight || "100%"}</span>{" "}
                                         {card.stat || "Sample Stat"}
                                       </div>
                                     </div>
@@ -1987,21 +1969,21 @@ export default function ContentManagementPage() {
 
                                 {/* Stats Section Preview */}
                                 {impactData.stats_section && (
-                                  <div className="bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] text-white rounded-xl p-6">
+                                  <div className="bg-brand-900 text-white rounded-xl p-6">
                                     <div className="flex flex-col md:flex-row items-center">
                                       <div className="md:w-1/2 mb-4 md:mb-0 md:pr-4 text-center md:text-left">
                                         <h3 className="text-xl font-bold mb-2">{impactData.stats_section.title || "Our Progress in Numbers"}</h3>
                                         <p className="mb-4 text-gray-100 text-sm">
                                           {impactData.stats_section.description || "We measure our success not just by projects completed, but by lives transformed and ecosystems restored."}
                                         </p>
-                                        <button className="bg-[#fbd502] hover:bg-[#e6c300] text-[#1e6508] font-bold py-2 px-4 rounded-full text-sm">
+                                        <button className="bg-gold-400 hover:bg-[#e6c300] text-brand-700 font-bold py-2 px-4 rounded-full text-sm">
                                           {impactData.stats_section.button_text || "Read Our Annual Report"}
                                         </button>
                                       </div>
                                       <div className="md:w-1/2 grid grid-cols-2 gap-4 text-center">
                                         {impactData.stats_section.stats?.map((stat, index) => (
                                           <div key={index}>
-                                            <div className="text-2xl font-extrabold mb-1 text-[#fbd502]">
+                                            <div className="text-2xl font-extrabold mb-1 text-gold-400">
                                               {stat.value || "85%"}
                                             </div>
                                             <p className="text-gray-100 text-sm">{stat.label || "Project Success Rate"}</p>
@@ -2038,7 +2020,7 @@ export default function ContentManagementPage() {
                                   activities: [...activitiesData.activities, newActivity]
                                 });
                               }}
-                              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all"
+                              className="flex items-center gap-2 px-4 py-2 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-all"
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -2049,10 +2031,10 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {activitiesData.activities.map((activity, index) => (
-                              <div key={activity.id} className="bg-gray-50 rounded-lg p-6">
+                              <div key={activity.id} className="bg-paper rounded-lg p-6">
                                 <div className="flex items-center justify-between mb-4">
-                                  <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                                    <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                                  <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
+                                    <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                     Activity {index + 1}
                                   </h3>
                                   {activitiesData.activities.length > 1 && (
@@ -2073,10 +2055,10 @@ export default function ContentManagementPage() {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label className="block text-sm font-medium text-ink mb-2">
                                       Category Tag
                                     </label>
-                                    <input
+                                    <input id="cms-statistics-classname-flex-gap-2-classnam"
                                       type="text"
                                       value={activity.category_tag}
                                       onChange={(e) => {
@@ -2084,16 +2066,16 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, category_tag: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="e.g., Research, Extension, Training"
                                     />
                                   </div>
 
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-card-title" className="block text-sm font-medium text-ink mb-2">
                                       Card Title
                                     </label>
-                                    <input
+                                    <input id="cms-card-title"
                                       type="text"
                                       value={activity.card_title}
                                       onChange={(e) => {
@@ -2101,17 +2083,17 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, card_title: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="e.g., Sustainable Agriculture Research"
                                     />
                                   </div>
                                 </div>
 
                                 <div className="mt-4">
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-description-2" className="block text-sm font-medium text-ink mb-2">
                                     Description
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-description-2"
                                     rows={3}
                                     value={activity.description}
                                     onChange={(e) => {
@@ -2119,17 +2101,17 @@ export default function ContentManagementPage() {
                                       updatedActivities[index] = { ...activity, description: e.target.value };
                                       setActivitiesData({ activities: updatedActivities });
                                     }}
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Describe the activity in detail..."
                                   />
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-image-url" className="block text-sm font-medium text-ink mb-2">
                                       Image URL
                                     </label>
-                                    <input
+                                    <input id="cms-image-url"
                                       type="url"
                                       value={activity.image_url}
                                       onChange={(e) => {
@@ -2137,16 +2119,16 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, image_url: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="https://example.com/image.jpg"
                                     />
                                   </div>
 
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-learn-more-link" className="block text-sm font-medium text-ink mb-2">
                                       Learn More Link
                                     </label>
-                                    <input
+                                    <input id="cms-learn-more-link"
                                       type="url"
                                       value={activity.learn_more_link}
                                       onChange={(e) => {
@@ -2154,17 +2136,17 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, learn_more_link: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="https://example.com/learn-more"
                                     />
                                   </div>
                                 </div>
 
                                 <div className="mt-4">
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-display-order" className="block text-sm font-medium text-ink mb-2">
                                     Display Order
                                   </label>
-                                  <input
+                                  <input id="cms-display-order"
                                     type="number"
                                     value={activity.display_order}
                                     onChange={(e) => {
@@ -2172,36 +2154,36 @@ export default function ContentManagementPage() {
                                       updatedActivities[index] = { ...activity, display_order: parseInt(e.target.value) || 0 };
                                       setActivitiesData({ activities: updatedActivities });
                                     }}
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     min="0"
                                     placeholder="0"
                                   />
-                                  <p className="text-xs text-gray-500 mt-1">Lower numbers appear first</p>
+                                  <p className="text-xs text-ink-muted mt-1">Lower numbers appear first</p>
                                 </div>
                               </div>
                             ))}
 
                             {activitiesData.activities.length === 0 && (
-                              <div className="text-center py-8 text-gray-500">
+                              <div className="text-center py-8 text-ink-muted">
                                 <p>No activities added yet. Click "Add Activity" to get started.</p>
                               </div>
                             )}
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-gradient-to-b from-white via-[#f9faf9] to-[#eef4ee] rounded-lg p-6">
+                              <div className="bg-white rounded-lg border border-line p-6">
                                 <div className="text-center mb-8">
-                                  <h2 className="text-3xl font-extrabold mb-2 text-[#1e6508]">
+                                  <h2 className="text-3xl font-extrabold mb-2 text-brand-700">
                                     Our Core Activities
                                   </h2>
-                                  <p className="text-gray-600 mb-4">
+                                  <p className="text-ink-muted mb-4">
                                     Empowering communities and ecosystems through science, innovation, and sustainable action.
                                   </p>
-                                  <div className="w-20 h-1 bg-gradient-to-r from-[#fbd502] to-[#ffeb80] mx-auto rounded-full"></div>
+                                  <div className="w-20 h-1 bg-gold-400 mx-auto rounded-full"></div>
                                 </div>
 
                                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -2218,20 +2200,20 @@ export default function ContentManagementPage() {
                                           }}
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-[#1e6508]/70 to-transparent"></div>
-                                        <span className="absolute top-3 left-3 bg-gradient-to-r from-[#fbd502] to-[#ffec7a] text-[#1e6508] text-xs font-semibold py-1 px-3 rounded-full">
+                                        <span className="absolute top-3 left-3 bg-white text-brand-800 text-xs font-semibold py-1 px-3 rounded-full">
                                           {activity.category_tag || "Category"}
                                         </span>
                                       </div>
                                       <div className="p-4">
-                                        <h3 className="text-lg font-bold mb-2 text-[#1e6508]">
+                                        <h3 className="text-lg font-bold mb-2 text-brand-700">
                                           {activity.card_title || "Sample Activity"}
                                         </h3>
-                                        <p className="text-gray-600 mb-3 text-sm leading-relaxed">
+                                        <p className="text-ink-muted mb-3 text-sm leading-relaxed">
                                           {activity.description || "Sample description text for this activity."}
                                         </p>
                                         <a
                                           href={activity.learn_more_link || "#"}
-                                          className="inline-flex items-center text-sm font-semibold text-[#1e6508] hover:text-[#fbd502] transition-colors"
+                                          className="inline-flex items-center text-sm font-semibold text-brand-700 hover:text-gold-400 transition-colors"
                                         >
                                           Learn More
                                           <i className="fas fa-arrow-right ml-1 text-xs"></i>
@@ -2252,61 +2234,61 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label htmlFor="cms-main-heading-2" className="block text-sm font-medium text-ink mb-2">
                                 Main Heading
                               </label>
-                              <input
+                              <input id="cms-main-heading-2"
                                 type="text"
                                 value={ctaData.main_heading}
                                 onChange={(e) =>
                                   setCtaData({ ...ctaData, main_heading: e.target.value })
                                 }
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                 placeholder="e.g., Join Our Mission"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label htmlFor="cms-description-3" className="block text-sm font-medium text-ink mb-2">
                                 Description
                               </label>
-                              <textarea
+                              <textarea id="cms-description-3"
                                 rows={3}
                                 value={ctaData.description}
                                 onChange={(e) =>
                                   setCtaData({ ...ctaData, description: e.target.value })
                                 }
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                 placeholder="Brief description of the call-to-action..."
                               />
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-button-1-text" className="block text-sm font-medium text-ink mb-2">
                                   Button 1 Text
                                 </label>
-                                <input
+                                <input id="cms-button-1-text"
                                   type="text"
                                   value={ctaData.button1_text}
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button1_text: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., Get Started"
                                 />
                               </div>
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-button-1-link" className="block text-sm font-medium text-ink mb-2">
                                   Button 1 Link
                                 </label>
-                                <input
+                                <input id="cms-button-1-link"
                                   type="url"
                                   value={ctaData.button1_link}
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button1_link: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="https://example.com"
                                 />
                               </div>
@@ -2314,30 +2296,30 @@ export default function ContentManagementPage() {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-button-2-text" className="block text-sm font-medium text-ink mb-2">
                                   Button 2 Text
                                 </label>
-                                <input
+                                <input id="cms-button-2-text"
                                   type="text"
                                   value={ctaData.button2_text}
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button2_text: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., Learn More"
                                 />
                               </div>
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-button-2-link" className="block text-sm font-medium text-ink mb-2">
                                   Button 2 Link
                                 </label>
-                                <input
+                                <input id="cms-button-2-link"
                                   type="url"
                                   value={ctaData.button2_link}
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button2_link: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="https://example.com"
                                 />
                               </div>
@@ -2345,60 +2327,60 @@ export default function ContentManagementPage() {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-button-3-text" className="block text-sm font-medium text-ink mb-2">
                                   Button 3 Text
                                 </label>
-                                <input
+                                <input id="cms-button-3-text"
                                   type="text"
                                   value={ctaData.button3_text}
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button3_text: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., Contact Us"
                                 />
                               </div>
                               <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="cms-button-3-link" className="block text-sm font-medium text-ink mb-2">
                                   Button 3 Link
                                 </label>
-                                <input
+                                <input id="cms-button-3-link"
                                   type="url"
                                   value={ctaData.button3_link}
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button3_link: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="https://example.com"
                                 />
                               </div>
                             </div>
 
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label htmlFor="cms-background-image-url" className="block text-sm font-medium text-ink mb-2">
                                 Background Image URL
                               </label>
-                              <input
+                              <input id="cms-background-image-url"
                                 type="url"
                                 value={ctaData.background_image_url}
                                 onChange={(e) =>
                                   setCtaData({ ...ctaData, background_image_url: e.target.value })
                                 }
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-transparent text-gray-900"
+                                className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                 placeholder="https://example.com/background.jpg"
                               />
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-gradient-to-br from-[#1e6508] to-[#2a8f0c] rounded-lg p-8 text-white relative overflow-hidden">
+                              <div className="bg-brand-800 rounded-lg p-8 text-white relative overflow-hidden">
                                 {/* Decorative lights */}
                                 <div className="absolute inset-0">
-                                  <div className="absolute w-32 h-32 bg-[#fbd502]/20 rounded-full blur-2xl top-4 left-4 animate-pulse"></div>
+                                  <div className="absolute w-32 h-32 bg-gold-400/20 rounded-full blur-2xl top-4 left-4 animate-pulse"></div>
                                   <div className="absolute w-36 h-36 bg-white/10 rounded-full blur-2xl bottom-4 right-4 animate-pulse"></div>
                                 </div>
 
@@ -2412,7 +2394,7 @@ export default function ContentManagementPage() {
 
                                   <div className="flex flex-col sm:flex-row justify-center gap-3">
                                     {ctaData.button1_text && (
-                                      <button className="bg-gradient-to-r from-[#fbd502] to-[#ffec7a] text-[#1e6508] font-bold py-2 px-6 rounded-full shadow-md hover:shadow-xl transition-all duration-300">
+                                      <button className="bg-gold-400 text-brand-950 font-semibold py-2 px-6 rounded-lg hover:bg-gold-300 transition-colors">
                                         {ctaData.button1_text}
                                       </button>
                                     )}
@@ -2444,37 +2426,37 @@ export default function ContentManagementPage() {
                           <div className="space-y-8">
                             {/* Header Section */}
                             <div className="bg-blue-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
                                 Header Information
                               </h3>
                               <div className="space-y-4">
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-section-title-3" className="block text-sm font-medium text-ink mb-2">
                                     Section Title
                                   </label>
-                                  <input
+                                  <input id="cms-section-title-3"
                                     type="text"
                                     value={contactData.section_title}
                                     onChange={(e) =>
                                       setContactData({ ...contactData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                     placeholder="e.g., Get In Touch"
                                   />
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-description-4" className="block text-sm font-medium text-ink mb-2">
                                     Description
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-description-4"
                                     rows={3}
                                     value={contactData.description}
                                     onChange={(e) =>
                                       setContactData({ ...contactData, description: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900 resize-vertical"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink resize-vertical"
                                     placeholder="Brief description for the contact section..."
                                   />
                                 </div>
@@ -2483,7 +2465,7 @@ export default function ContentManagementPage() {
 
                             {/* Contact Information Section */}
                             <div className="bg-green-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-green-500 rounded-full"></span>
                                 Contact Information
                               </h3>
@@ -2491,76 +2473,76 @@ export default function ContentManagementPage() {
                               <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-address-title" className="block text-sm font-medium text-ink mb-2">
                                       Address Title
                                     </label>
-                                    <input
+                                    <input id="cms-address-title"
                                       type="text"
                                       value={contactData.address_title}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, address_title: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="e.g., Our Office"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-phone-label" className="block text-sm font-medium text-ink mb-2">
                                       Phone Label
                                     </label>
-                                    <input
+                                    <input id="cms-phone-label"
                                       type="text"
                                       value={contactData.phone_label}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, phone_label: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="e.g., Phone"
                                     />
                                   </div>
                                 </div>
 
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  <label htmlFor="cms-full-address" className="block text-sm font-medium text-ink mb-2">
                                     Full Address
                                   </label>
-                                  <textarea
+                                  <textarea id="cms-full-address"
                                     rows={3}
                                     value={contactData.full_address}
                                     onChange={(e) =>
                                       setContactData({ ...contactData, full_address: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900 resize-vertical"
+                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink resize-vertical"
                                     placeholder="Complete address..."
                                   />
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-phone-number" className="block text-sm font-medium text-ink mb-2">
                                       Phone Number
                                     </label>
-                                    <input
+                                    <input id="cms-phone-number"
                                       type="tel"
                                       value={contactData.phone_number}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, phone_number: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="+1 (555) 123-4567"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-email-address" className="block text-sm font-medium text-ink mb-2">
                                       Email Address
                                     </label>
-                                    <input
+                                    <input id="cms-email-address"
                                       type="email"
                                       value={contactData.email_address}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, email_address: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="contact@crrdc.edu"
                                     />
                                   </div>
@@ -2570,7 +2552,7 @@ export default function ContentManagementPage() {
 
                             {/* Social Media Section */}
                             <div className="bg-purple-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
                                 Social Media Links
                               </h3>
@@ -2578,30 +2560,30 @@ export default function ContentManagementPage() {
                               <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-facebook-url" className="block text-sm font-medium text-ink mb-2">
                                       Facebook URL
                                     </label>
-                                    <input
+                                    <input id="cms-facebook-url"
                                       type="url"
                                       value={contactData.facebook_url}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, facebook_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://facebook.com/crrdc"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-twitter-url" className="block text-sm font-medium text-ink mb-2">
                                       Twitter URL
                                     </label>
-                                    <input
+                                    <input id="cms-twitter-url"
                                       type="url"
                                       value={contactData.twitter_url}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, twitter_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://twitter.com/crrdc"
                                     />
                                   </div>
@@ -2609,30 +2591,30 @@ export default function ContentManagementPage() {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-instagram-url" className="block text-sm font-medium text-ink mb-2">
                                       Instagram URL
                                     </label>
-                                    <input
+                                    <input id="cms-instagram-url"
                                       type="url"
                                       value={contactData.instagram_url}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, instagram_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://instagram.com/crrdc"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-linkedin-url" className="block text-sm font-medium text-ink mb-2">
                                       LinkedIn URL
                                     </label>
-                                    <input
+                                    <input id="cms-linkedin-url"
                                       type="url"
                                       value={contactData.linkedin_url}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, linkedin_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://linkedin.com/company/crrdc"
                                     />
                                   </div>
@@ -2640,30 +2622,30 @@ export default function ContentManagementPage() {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-youtube-url" className="block text-sm font-medium text-ink mb-2">
                                       YouTube URL
                                     </label>
-                                    <input
+                                    <input id="cms-youtube-url"
                                       type="url"
                                       value={contactData.youtube_url}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, youtube_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://youtube.com/c/crrdc"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="cms-map-embed-url" className="block text-sm font-medium text-ink mb-2">
                                       Map Embed URL
                                     </label>
-                                    <input
+                                    <input id="cms-map-embed-url"
                                       type="url"
                                       value={contactData.map_embed_url}
                                       onChange={(e) =>
                                         setContactData({ ...contactData, map_embed_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://maps.google.com/embed?..."
                                     />
                                   </div>
@@ -2672,12 +2654,12 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-gray-50 rounded-lg p-6">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#1e6508] rounded-full"></span>
+                            <div className="bg-paper rounded-lg p-6">
+                              <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+                                <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                              <div className="bg-white rounded-lg border border-line overflow-hidden">
                                 {/* Contact Section Preview */}
                                 <section className="py-16 bg-white">
                                   <div className="container mx-auto px-6">
@@ -2685,10 +2667,10 @@ export default function ContentManagementPage() {
                                       {/* Left side - contact info */}
                                       <div className="md:w-1/2 flex flex-col justify-between">
                                         <div>
-                                          <h2 className="text-3xl md:text-4xl font-extrabold mb-6 text-[#1e6508]">
+                                          <h2 className="text-3xl md:text-4xl font-extrabold mb-6 text-brand-700">
                                             {contactData.section_title || "Get In Touch"}
                                           </h2>
-                                          <p className="text-lg mb-10 text-gray-700 leading-relaxed max-w-lg">
+                                          <p className="text-lg mb-10 text-ink leading-relaxed max-w-lg">
                                             {contactData.description || "Have questions about our work or want to explore partnership opportunities? We'd love to hear from you."}
                                           </p>
 
@@ -2696,14 +2678,14 @@ export default function ContentManagementPage() {
                                           <div className="space-y-7">
                                             {/* Address */}
                                             <div className="flex items-start">
-                                              <div className="flex-shrink-0 bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
+                                              <div className="flex-shrink-0 bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
                                                 <i className="fas fa-map-marker-alt text-lg"></i>
                                               </div>
                                               <div>
-                                                <h4 className="font-semibold text-lg text-[#1e6508]">
+                                                <h4 className="font-semibold text-lg text-brand-700">
                                                   {contactData.address_title || "Headquarters"}
                                                 </h4>
-                                                <p className="text-gray-600 text-sm leading-relaxed">
+                                                <p className="text-ink-muted text-sm leading-relaxed">
                                                   {contactData.full_address || "RET Complex Building, Central Luzon State University, Science City of Muñoz, Nueva Ecija, 3120"}
                                                 </p>
                                               </div>
@@ -2711,27 +2693,27 @@ export default function ContentManagementPage() {
 
                                             {/* Phone */}
                                             <div className="flex items-center">
-                                              <div className="flex-shrink-0 bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
+                                              <div className="flex-shrink-0 bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
                                                 <i className="fas fa-phone-alt text-lg"></i>
                                               </div>
                                               <div>
-                                                <h4 className="font-semibold text-lg text-[#1e6508]">
+                                                <h4 className="font-semibold text-lg text-brand-700">
                                                   {contactData.phone_label || "Phone (CLSU)"}
                                                 </h4>
-                                                <p className="text-gray-600 text-sm">{contactData.phone_number || "+63 9537 267 511"}</p>
+                                                <p className="text-ink-muted text-sm">{contactData.phone_number || "+63 9537 267 511"}</p>
                                               </div>
                                             </div>
 
                                             {/* Email */}
                                             <div className="flex items-center">
-                                              <div className="flex-shrink-0 bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
+                                              <div className="flex-shrink-0 bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full mr-4 shadow-md">
                                                 <i className="fas fa-envelope text-lg"></i>
                                               </div>
                                               <div>
-                                                <h4 className="font-semibold text-lg text-[#1e6508]">
+                                                <h4 className="font-semibold text-lg text-brand-700">
                                                   Email
                                                 </h4>
-                                                <p className="text-gray-600 text-sm">
+                                                <p className="text-ink-muted text-sm">
                                                   {contactData.email_address || "researchoffice@clsu.edu.ph"}
                                                 </p>
                                               </div>
@@ -2740,32 +2722,32 @@ export default function ContentManagementPage() {
 
                                           {/* Social Links */}
                                           <div className="mt-12">
-                                            <h4 className="font-semibold text-lg mb-4 text-[#1e6508]">
+                                            <h4 className="font-semibold text-lg mb-4 text-brand-700">
                                               Follow Us
                                             </h4>
                                             <div className="flex flex-wrap gap-4">
                                               {contactData.facebook_url && contactData.facebook_url !== "#" && (
-                                                <div className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
+                                                <div className="bg-[#ebeceb] hover:bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
                                                   <i className="fab fa-facebook-f text-lg"></i>
                                                 </div>
                                               )}
                                               {contactData.twitter_url && contactData.twitter_url !== "#" && (
-                                                <div className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
+                                                <div className="bg-[#ebeceb] hover:bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
                                                   <i className="fab fa-twitter text-lg"></i>
                                                 </div>
                                               )}
                                               {contactData.instagram_url && contactData.instagram_url !== "#" && (
-                                                <div className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
+                                                <div className="bg-[#ebeceb] hover:bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
                                                   <i className="fab fa-instagram text-lg"></i>
                                                 </div>
                                               )}
                                               {contactData.linkedin_url && contactData.linkedin_url !== "#" && (
-                                                <div className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
+                                                <div className="bg-[#ebeceb] hover:bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
                                                   <i className="fab fa-linkedin-in text-lg"></i>
                                                 </div>
                                               )}
                                               {contactData.youtube_url && contactData.youtube_url !== "#" && (
-                                                <div className="bg-[#ebeceb] hover:bg-[#fbd502] text-[#1e6508] w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
+                                                <div className="bg-[#ebeceb] hover:bg-gold-400 text-brand-950 w-12 h-12 flex items-center justify-center rounded-full shadow-sm transition duration-300 cursor-pointer">
                                                   <i className="fab fa-youtube text-lg"></i>
                                                 </div>
                                               )}
@@ -2774,7 +2756,7 @@ export default function ContentManagementPage() {
                                                 (!contactData.instagram_url || contactData.instagram_url === "#") &&
                                                 (!contactData.linkedin_url || contactData.linkedin_url === "#") &&
                                                 (!contactData.youtube_url || contactData.youtube_url === "#") && (
-                                                  <p className="text-gray-500 text-sm">Add social media URLs to see them here</p>
+                                                  <p className="text-ink-muted text-sm">Add social media URLs to see them here</p>
                                                 )}
                                             </div>
                                           </div>
@@ -2794,9 +2776,9 @@ export default function ContentManagementPage() {
                                           ) : (
                                             <div className="w-full h-48 md:h-56 bg-gray-200 flex items-center justify-center">
                                               <div className="text-center">
-                                                <i className="fas fa-map-marker-alt text-4xl text-gray-400 mb-2"></i>
-                                                <p className="text-gray-500 text-sm">Map embed URL not provided</p>
-                                                <p className="text-gray-400 text-xs mt-1">Add a Google Maps embed URL to see the map here</p>
+                                                <i className="fas fa-map-marker-alt text-4xl text-ink-muted mb-2"></i>
+                                                <p className="text-ink-muted text-sm">Map embed URL not provided</p>
+                                                <p className="text-ink-muted text-xs mt-1">Add a Google Maps embed URL to see the map here</p>
                                               </div>
                                             </div>
                                           )}
@@ -2805,59 +2787,59 @@ export default function ContentManagementPage() {
 
                                       {/* Right side - contact form */}
                                       <div className="md:w-1/2 mt-10 md:mt-0">
-                                        <form className="bg-[#ebeceb] p-8 rounded-2xl shadow-lg border border-gray-200">
-                                          <h3 className="text-2xl font-bold text-[#1e6508] mb-8">
+                                        <form className="bg-[#ebeceb] p-8 rounded-2xl shadow-lg border border-line">
+                                          <h3 className="text-2xl font-bold text-brand-700 mb-8">
                                             Send Us a Message
                                           </h3>
 
                                           <div className="space-y-6">
                                             <div>
-                                              <label htmlFor="preview-name" className="block text-gray-700 font-medium mb-2">
+                                              <label htmlFor="preview-name" className="block text-ink font-medium mb-2">
                                                 Your Name
                                               </label>
                                               <input
                                                 type="text"
                                                 id="preview-name"
-                                                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900 bg-white"
+                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
                                                 placeholder="Enter your name"
                                                 disabled
                                               />
                                             </div>
 
                                             <div>
-                                              <label htmlFor="preview-email" className="block text-gray-700 font-medium mb-2">
+                                              <label htmlFor="preview-email" className="block text-ink font-medium mb-2">
                                                 Email Address
                                               </label>
                                               <input
                                                 type="email"
                                                 id="preview-email"
-                                                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900 bg-white"
+                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
                                                 placeholder="Enter your email"
                                                 disabled
                                               />
                                             </div>
 
                                             <div>
-                                              <label htmlFor="preview-subject" className="block text-gray-700 font-medium mb-2">
+                                              <label htmlFor="preview-subject" className="block text-ink font-medium mb-2">
                                                 Subject
                                               </label>
                                               <input
                                                 type="text"
                                                 id="preview-subject"
-                                                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900 bg-white"
+                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
                                                 placeholder="Enter subject"
                                                 disabled
                                               />
                                             </div>
 
                                             <div>
-                                              <label htmlFor="preview-message" className="block text-gray-700 font-medium mb-2">
+                                              <label htmlFor="preview-message" className="block text-ink font-medium mb-2">
                                                 Message
                                               </label>
                                               <textarea
                                                 id="preview-message"
                                                 rows={5}
-                                                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900 bg-white"
+                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
                                                 placeholder="Write your message here..."
                                                 disabled
                                               ></textarea>
@@ -2865,7 +2847,7 @@ export default function ContentManagementPage() {
 
                                             <button
                                               type="button"
-                                              className="w-full bg-[#1e6508] hover:bg-[#154a06] text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300"
+                                              className="w-full bg-brand-700 hover:bg-brand-800 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300"
                                               disabled
                                             >
                                               Send Message
@@ -2887,24 +2869,32 @@ export default function ContentManagementPage() {
               )}
             </div>
           </div>
-        </main>
+        </div>
+      </main>
 
       {/* Version History Panel */}
       {versionPanelOpen && (
         <div className="fixed inset-y-0 right-0 z-40 flex">
-          <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setVersionPanelOpen(false)} />
-          <div className="relative ml-auto w-[400px] bg-white shadow-2xl flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50">
+          <div aria-hidden="true" className="fixed inset-0 bg-black/40" onClick={() => setVersionPanelOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="version-history-title" className="relative ml-auto flex w-full max-w-[400px] flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-paper">
               <div className="flex items-center gap-2">
-                <History className="w-5 h-5 text-[#1e6508]" />
-                <h3 className="font-semibold text-gray-900 text-sm">Version History - {activeSection}</h3>
+                <History className="w-5 h-5 text-brand-700" />
+                <h3 id="version-history-title" className="font-semibold text-ink text-sm">Version History - {activeSection}</h3>
               </div>
-              <button onClick={() => setVersionPanelOpen(false)} className="text-gray-400 hover:text-gray-600">x</button>
+              <button
+                type="button"
+                onClick={() => setVersionPanelOpen(false)}
+                aria-label="Close version history"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-ink"
+              >
+                <X aria-hidden="true" className="h-5 w-5" />
+              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
               {versionsLoading && (
-                <p className="text-sm text-gray-400">Loading versions...</p>
+                <p className="text-sm text-ink-muted">Loading versions...</p>
               )}
               {!versionsLoading && versionsError && (
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200">
@@ -2912,26 +2902,26 @@ export default function ContentManagementPage() {
                 </div>
               )}
               {!versionsLoading && !versionsError && versions.length === 0 && (
-                <div className="p-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center">
-                  <p className="text-sm text-gray-500 italic">No saved versions yet.</p>
-                  <p className="text-xs text-gray-400 mt-1">Click Save Version to create your first snapshot.</p>
+                <div className="p-4 rounded-lg border border-dashed border-line bg-paper text-center">
+                  <p className="text-sm text-ink-muted italic">No saved versions yet.</p>
+                  <p className="text-xs text-ink-muted mt-1">Click Save Version to create your first snapshot.</p>
                 </div>
               )}
               <div className="space-y-3">
                 {versions.map((v) => (
-                  <div key={v.id} className="p-3 border border-gray-200 rounded-lg bg-gray-50">
+                  <div key={v.id} className="p-3 border border-line rounded-lg bg-paper">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-semibold text-gray-700">{new Date(v.created_at).toLocaleString()}</span>
+                      <span className="text-xs font-semibold text-ink">{new Date(v.created_at).toLocaleString()}</span>
                       <button
                         onClick={() => handleRollback(v.id)}
                         disabled={rollbackLoadingId === v.id}
-                        className="flex items-center gap-1 px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-white text-xs rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <RotateCcw className={`w-3 h-3 ${rollbackLoadingId === v.id ? "animate-spin" : ""}`} />
                         {rollbackLoadingId === v.id ? "Rolling back..." : "Rollback"}
                       </button>
                     </div>
-                    {v.saved_by_email && <p className="text-xs text-gray-400">by {v.saved_by_email}</p>}
+                    {v.saved_by_email && <p className="text-xs text-ink-muted">by {v.saved_by_email}</p>}
                   </div>
                 ))}
               </div>

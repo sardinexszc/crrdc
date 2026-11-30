@@ -99,14 +99,21 @@ export default function HomePage() {
   };
 
   if (loading) {
+    // Lightweight skeleton instead of the full-screen 5.8 MB GIF.
     return (
-      <div className="fixed inset-0 flex items-center justify-center hero-gradient z-50">
-        <img
-          src="/images/logo.gif"
-          alt="Loading..."
-          className="w-32 h-32 sm:w-40 sm:h-40"
-        />
-      </div>
+      <main className="min-h-screen flex flex-col" aria-busy="true">
+        <Header />
+        <div className="bg-brand-900">
+          <div className="mx-auto max-w-6xl px-5 py-24 md:py-32 lg:px-8 lg:py-40 animate-pulse">
+            <div className="h-1 w-14 rounded-full bg-gold-400/60 mb-6" />
+            <div className="h-12 w-3/4 max-w-2xl rounded-lg bg-white/15" />
+            <div className="mt-4 h-12 w-1/2 max-w-md rounded-lg bg-white/15" />
+            <div className="mt-8 h-5 w-full max-w-xl rounded bg-white/10" />
+            <div className="mt-3 h-5 w-2/3 max-w-lg rounded bg-white/10" />
+          </div>
+        </div>
+        <span className="sr-only">Loading content…</span>
+      </main>
     );
   }
 

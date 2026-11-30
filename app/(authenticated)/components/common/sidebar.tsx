@@ -1,134 +1,123 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, FileText, Menu, X, Briefcase, Users, Wrench, Settings, ClipboardList, ShieldCheck } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, X } from "lucide-react";
+import { canAccessRoute } from "@/utils/auth/rbac";
 import { useSidebar } from "../../contexts/SidebarContext";
-import { useUserRole } from "@/utils/hooks/use-user-role";
-
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: Home },
-  { name: "People Management", href: "/faculties-staff", icon: Users },
-  { name: "Portal Access", href: "/user-approvals", icon: ShieldCheck },
-  { name: "Web Content", href: "/content-management", icon: FileText },
-  { name: "Documents", href: "/document-management", icon: ClipboardList },
-  { name: "Projects", href: "/project-management", icon: Briefcase },
-  { name: "Services", href: "/services-management", icon: Wrench },
-  { name: "Extension Activities", href: "/extension-activities-management", icon: FileText },
-  { name: "System Settings", href: "/settings", icon: Settings },
-];
+import { usePortalSession } from "../../contexts/PortalSessionContext";
+import { PORTAL_NAV, isNavItemActive } from "./nav-config";
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { isLoading } = useUserRole();
-  const {
-    isCollapsed,
-    isMobileOpen,
-    setIsMobileOpen,
-    toggleSidebar,
-    closeMobileSidebar
-  } = useSidebar();
+  const session = usePortalSession();
+  const { isCollapsed, isMobileOpen, toggleSidebar, closeMobileSidebar } = useSidebar();
 
-  const baseNavigation = navigation.filter((item) => {
-    if (isLoading) {
-      return item.href === "/dashboard" || item.href === "/faculties-staff";
-    }
-    return true;
-  });
+  // Only show links this role can open.
+  const groups = PORTAL_NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => canAccessRoute(session.role, item.href, session.email, session.rawRole)),
+  })).filter((group) => group.items.length > 0);
 
-  const visibleNavigation = baseNavigation;
+  // Close the mobile drawer on navigation and with Escape.
+  useEffect(() => {
+    closeMobileSidebar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && closeMobileSidebar();
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isMobileOpen, closeMobileSidebar]);
+
+  // Collapsed rail only applies on desktop; the mobile drawer always shows labels.
+  const collapsed = isCollapsed && !isMobileOpen;
 
   return (
     <>
-      {/* Mobile Menu Button - Open */}
-      {!isMobileOpen && (
-        <button
-          onClick={() => setIsMobileOpen(true)}
-          className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg hover:bg-gray-50 transition-all duration-200"
-        >
-          <Menu className="w-6 h-6 text-gray-700" />
-        </button>
-      )}
-
-      {/* Mobile Overlay */}
       {isMobileOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black/30 backdrop-blur-sm z-40 animate-fade-in"
-          onClick={closeMobileSidebar}
-        />
+        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={closeMobileSidebar} />
       )}
 
-      {/* Sidebar */}
       <aside
-        className={`${isCollapsed ? "w-20" : "w-64"
-          } fixed lg:sticky top-0 left-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-50 shadow-lg ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-          }`}
+        id="portal-sidebar"
+        aria-label="Portal navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col bg-brand-950 text-white transition-[width,transform] duration-200 lg:sticky lg:translate-x-0 ${
+          collapsed ? "lg:w-[4.5rem]" : "lg:w-64"
+        } w-72 ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
-        {/* Logo */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
-          {!isCollapsed && (
-            <Link href="/dashboard" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-200 overflow-hidden">
-                <img
-                  src="/images/crrdc.png"
-                  alt="CRRDC Logo"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="animate-fade-in">
-                <p className="font-bold text-gray-900 text-sm">CRRDC</p>
-                <p className="text-xs text-gray-500">Admin Portal</p>
-              </div>
-            </Link>
-          )}
-          
-          {/* Desktop Toggle Button */}
+        <div className={`flex h-16 shrink-0 items-center border-b border-white/10 px-4 ${collapsed ? "justify-center" : "justify-between"}`}>
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-3 rounded-md" aria-label="CRRDC Portal, go to dashboard">
+            <img src="/images/crrdc.png" alt="" className="h-9 w-9 shrink-0" />
+            {!collapsed && (
+              <span className="min-w-0">
+                <span className="block font-serif text-base font-semibold leading-tight">CRRDC</span>
+                <span className="block text-xs text-white/60">Staff Portal</span>
+              </span>
+            )}
+          </Link>
           <button
-            onClick={toggleSidebar}
-            className="hidden lg:block p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 hover:scale-105"
-          >
-            <Menu className="w-5 h-5 text-gray-600" />
-          </button>
-
-          {/* Mobile Close Button */}
-          <button
+            type="button"
             onClick={closeMobileSidebar}
-            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg bg-white rounded-lg shadow-lg transition-all duration-200 hover:scale-105"
+            aria-label="Close menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 lg:hidden"
           >
-            <X className="w-5 h-5 text-gray-600" />
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem)]">
-          {visibleNavigation.map((item, index) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                onClick={closeMobileSidebar}
-                className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${isActive
-                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white shadow-md"
-                  : "text-gray-700 hover:bg-gray-100 hover:text-[#1e6508]"
-                  } ${isCollapsed ? "justify-center" : ""} animate-fade-in`}
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                <Icon className="w-5 h-5 flex-shrink-0" />
-                {!isCollapsed && (
-                  <span className="font-medium transition-all duration-200">
-                    {item.name}
-                  </span>
-                )}
-                {isActive && !isCollapsed && (
-                  <div className="ml-auto w-2 h-2 bg-white rounded-full animate-pulse-slow" />
-                )}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          {groups.map((group) => (
+            <div key={group.label} className="mb-5 last:mb-0">
+              {collapsed ? (
+                <div aria-hidden="true" className="mx-auto mb-2 h-px w-6 bg-white/10" />
+              ) : (
+                <p className="mb-1.5 px-3 text-[0.6875rem] font-semibold uppercase tracking-wider text-white/45">{group.label}</p>
+              )}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active = isNavItemActive(pathname, item.href);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        aria-label={collapsed ? item.name : undefined}
+                        title={collapsed ? item.name : undefined}
+                        className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                          collapsed ? "justify-center" : ""
+                        } ${active ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"}`}
+                      >
+                        {active && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-gold-400" />}
+                        <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${active ? "text-gold-400" : ""}`} />
+                        {!collapsed && <span className="truncate">{item.name}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
+
+        <div className="hidden shrink-0 border-t border-white/10 p-3 lg:block">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            aria-controls="portal-sidebar"
+            className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-white/70 hover:bg-white/5 hover:text-white ${
+              collapsed ? "justify-center" : ""
+            }`}
+          >
+            {collapsed ? <ChevronsRight aria-hidden="true" className="h-5 w-5" /> : <ChevronsLeft aria-hidden="true" className="h-5 w-5" />}
+            {!collapsed && <span>Collapse</span>}
+          </button>
+        </div>
       </aside>
     </>
   );

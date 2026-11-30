@@ -5,7 +5,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Mail, Phone, Download, GraduationCap, Eye, ArrowUpDown, Upload, FileSpreadsheet, FileText, HardDrive, AlertTriangle } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { ui } from "@/components/ui/styles";
+import PageHeader from "../components/common/page-header";
 import { supabase } from "@/utils/supabase/client";
 
 import Pagination from "@/components/ui/Pagination";
@@ -14,7 +17,7 @@ import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportToExcel, exportToPDF, findDuplicates } from "@/utils/exportData";
 import { createNotification } from "@/utils/notifications";
-import { useUserRole } from "@/utils/hooks/use-user-role";
+import { usePortalSession } from "../contexts/PortalSessionContext";
 import { isSuperUser } from "@/utils/auth/rbac";
 
 type DriveFileMeta = {
@@ -130,7 +133,8 @@ const DRIVE_CONNECT_ERRORS: Record<string, string> = {
 };
 
 export default function FacultiesStaffPage() {
-    const { email: roleEmail, rawRole, isLoading: roleLoading } = useUserRole();
+    const { email: roleEmail, rawRole } = usePortalSession();
+    const roleLoading = false;
     const hasSuperAccess = isSuperUser(roleEmail, rawRole);
     const [academicEmployees, setAcademicEmployees] = useState<AcademicEmployee[]>([]);
     const [nonAcademicEmployees, setNonAcademicEmployees] = useState<NonAcademicEmployee[]>([]);
@@ -148,6 +152,22 @@ export default function FacultiesStaffPage() {
     const [memberNameToDelete, setMemberNameToDelete] = useState<string | null>(null);
     const [memberTypeToDelete, setMemberTypeToDelete] = useState<"academic" | "non-academic" | null>(null);
     const [showExportMenu, setShowExportMenu] = useState(false);
+    const exportMenuRef = useRef<HTMLDivElement>(null);
+
+    // Close the export menu on outside click or Escape.
+    useEffect(() => {
+        if (!showExportMenu) return;
+        const onPointerDown = (event: MouseEvent) => {
+            if (!exportMenuRef.current?.contains(event.target as Node)) setShowExportMenu(false);
+        };
+        const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setShowExportMenu(false);
+        document.addEventListener("mousedown", onPointerDown);
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.removeEventListener("mousedown", onPointerDown);
+            document.removeEventListener("keydown", onKeyDown);
+        };
+    }, [showExportMenu]);
     const [duplicateCount, setDuplicateCount] = useState(0);
     const [divisionFilter, setDivisionFilter] = useState("all");
     const [statusFilter, setStatusFilter] = useState("all");
@@ -834,8 +854,8 @@ export default function FacultiesStaffPage() {
                     error: data.error,
                 });
                 setDriveConnecting(false);
-            } catch (error: any) {
-                setDriveStatus({ connected: false, error: error?.message || "Unable to check Drive status." });
+            } catch {
+                setDriveStatus({ connected: false, error: "Unable to check Drive status right now." });
                 setDriveConnecting(false);
             }
         };
@@ -1505,8 +1525,8 @@ export default function FacultiesStaffPage() {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <div className="text-center">
-                    <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
-                    <p className="text-gray-600 font-medium">Loading profile...</p>
+                    <div className="animate-spin rounded-full h-16 w-16 border-4 border-brand-700 border-t border-line-transparent mx-auto mb-4"></div>
+                    <p className="text-ink-muted font-medium">Loading profile...</p>
                 </div>
             </div>
         );
@@ -1515,74 +1535,74 @@ export default function FacultiesStaffPage() {
     if (!hasSuperAccess) {
         return (
             <>
-                <main className="flex-1 overflow-y-auto p-6 space-y-6">
+                <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
-                            <p className="text-gray-600">Update your personal information and account security settings.</p>
+                            <h1 className="text-2xl font-bold text-ink">My Profile</h1>
+                            <p className="text-ink-muted">Update your personal information and account security settings.</p>
                         </div>
 
-                        <section className="bg-white rounded-xl shadow-sm p-6">
-                            <h2 className="text-lg font-semibold text-gray-900 mb-4">Profile Information</h2>
+                        <section className="rounded-xl border border-line bg-white p-6">
+                            <h2 className="text-lg font-semibold text-ink mb-4">Profile Information</h2>
                             <form onSubmit={handleSelfProfileSave} className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                                        <input
+                                        <label htmlFor="ppl-full-name" className="block text-sm font-medium text-ink mb-2">Full Name</label>
+                                        <input id="ppl-full-name"
                                             type="text"
                                             required
                                             value={formData.full_name}
                                             onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Division</label>
-                                        <input
+                                        <label htmlFor="ppl-division" className="block text-sm font-medium text-ink mb-2">Division</label>
+                                        <input id="ppl-division"
                                             type="text"
                                             value={formData.division || "Not assigned"}
                                             disabled
-                                            className="w-full px-4 py-2 border border-gray-200 bg-gray-50 rounded-lg text-gray-500"
+                                            className="w-full px-4 py-2 border border-line bg-paper rounded-lg text-ink-muted"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">CLSU Email</label>
-                                        <input
+                                        <label htmlFor="ppl-clsu-email" className="block text-sm font-medium text-ink mb-2">CLSU Email</label>
+                                        <input id="ppl-clsu-email"
                                             type="email"
                                             required
                                             value={formData.clsu_email}
                                             onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">CLSU2 Email</label>
-                                        <input
+                                        <label htmlFor="ppl-clsu2-email" className="block text-sm font-medium text-ink mb-2">CLSU2 Email</label>
+                                        <input id="ppl-clsu2-email"
                                             type="email"
                                             required
                                             value={formData.clsu2_email}
                                             onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                                    <input
+                                    <label htmlFor="ppl-phone" className="block text-sm font-medium text-ink mb-2">Phone</label>
+                                    <input id="ppl-phone"
                                         type="tel"
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Avatar Upload</label>
-                                        <input
+                                        <label htmlFor="ppl-avatar-upload" className="block text-sm font-medium text-ink mb-2">Avatar Upload</label>
+                                        <input id="ppl-avatar-upload"
                                             type="file"
                                             accept="image/*"
                                             disabled={uploadingField === "avatar"}
@@ -1590,12 +1610,12 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("avatar", file);
                                             }}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">PDS Upload (PDF)</label>
-                                        <input
+                                        <label htmlFor="ppl-pds-upload-pdf" className="block text-sm font-medium text-ink mb-2">PDS Upload (PDF)</label>
+                                        <input id="ppl-pds-upload-pdf"
                                             type="file"
                                             accept="application/pdf,.pdf"
                                             disabled={uploadingField === "pds"}
@@ -1603,15 +1623,15 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("pds", file);
                                             }}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">CV Upload (PDF)</label>
-                                        <input
+                                        <label htmlFor="ppl-cv-upload-pdf" className="block text-sm font-medium text-ink mb-2">CV Upload (PDF)</label>
+                                        <input id="ppl-cv-upload-pdf"
                                             type="file"
                                             accept="application/pdf,.pdf"
                                             disabled={uploadingField === "cv"}
@@ -1619,12 +1639,12 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("cv", file);
                                             }}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Study Leave Document (PDF)</label>
-                                        <input
+                                        <label htmlFor="ppl-study-leave-document-pdf" className="block text-sm font-medium text-ink mb-2">Study Leave Document (PDF)</label>
+                                        <input id="ppl-study-leave-document-pdf"
                                             type="file"
                                             accept="application/pdf,.pdf"
                                             disabled={uploadingField === "study_leave"}
@@ -1632,15 +1652,15 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("study_leave", file);
                                             }}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
 
                                 {activeTab === "academic" && (
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Faculty Workload (PDF)</label>
-                                        <input
+                                        <label htmlFor="ppl-faculty-workload-pdf" className="block text-sm font-medium text-ink mb-2">Faculty Workload (PDF)</label>
+                                        <input id="ppl-faculty-workload-pdf"
                                             type="file"
                                             accept="application/pdf,.pdf"
                                             disabled={uploadingField === "workload"}
@@ -1648,7 +1668,7 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("workload", file);
                                             }}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 )}
@@ -1656,48 +1676,48 @@ export default function FacultiesStaffPage() {
                                 <button
                                     type="submit"
                                     disabled={uploadingField !== null}
-                                    className="px-6 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg font-medium disabled:opacity-60"
+                                    className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
                                 >
                                     {uploadingField ? "Uploading..." : "Save Profile"}
                                 </button>
                             </form>
                         </section>
 
-                        <section className="bg-white rounded-xl shadow-sm p-6">
-                            <h2 className="text-lg font-semibold text-gray-900 mb-4">Security Settings</h2>
+                        <section className="rounded-xl border border-line bg-white p-6">
+                            <h2 className="text-lg font-semibold text-ink mb-4">Security Settings</h2>
                             <form onSubmit={handlePasswordChange} className="space-y-4 max-w-xl">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
-                                    <input
+                                    <label htmlFor="ppl-current-password" className="block text-sm font-medium text-ink mb-2">Current Password</label>
+                                    <input id="ppl-current-password"
                                         type="password"
                                         value={currentPassword}
                                         onChange={(e) => setCurrentPassword(e.target.value)}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
-                                    <input
+                                    <label htmlFor="ppl-new-password" className="block text-sm font-medium text-ink mb-2">New Password</label>
+                                    <input id="ppl-new-password"
                                         type="password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                         placeholder="At least 8 characters"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
-                                    <input
+                                    <label htmlFor="ppl-confirm-new-password" className="block text-sm font-medium text-ink mb-2">Confirm New Password</label>
+                                    <input id="ppl-confirm-new-password"
                                         type="password"
                                         value={confirmNewPassword}
                                         onChange={(e) => setConfirmNewPassword(e.target.value)}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
                                     />
                                 </div>
                                 <button
                                     type="submit"
                                     disabled={passwordSaving}
-                                    className="px-6 py-2 bg-gray-900 text-white rounded-lg font-medium disabled:opacity-60"
+                                    className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-950 disabled:opacity-60"
                                 >
                                     {passwordSaving ? "Updating..." : "Change Password"}
                                 </button>
@@ -1712,121 +1732,116 @@ export default function FacultiesStaffPage() {
 
     return (
         <>
-            <main className="flex-1 overflow-y-auto p-6">
-                    {/* Page Header */}
-                    <div className="flex items-center justify-between mb-6 animate-fade-in">
-                        <div>
-                            <h1 className="text-2xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                                {hasSuperAccess ? "People Management" : "My Faculty/Staff Profile"}
-                            </h1>
-                            <p className="text-gray-600">
-                                {hasSuperAccess ? "Manage employee profiles and documents." : "View and update your own profile"}
-                            </p>
-                        </div>
-                        <div className="flex gap-2">
-                            {driveStatus?.connected ? (
-                                <div className="flex items-center gap-2">
-                                    <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
-                                        <span className="font-medium">Drive connected</span>
-                                        <span className="text-xs">{driveStatus.email || driveStatus.ownerEmail}</span>
-                                    </div>
-                                    <span className="text-xs text-gray-500">Only crrdc@clsu.edu.ph can refresh the Drive token.</span>
-                                    <button
-                                        onClick={handleConnectDrive}
-                                        disabled={!canConnectDrive}
-                                        className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
-                                    >
-                                        {driveConnecting ? "Reconnecting..." : "Reconnect"}
+            <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                <div className="mx-auto max-w-7xl">
+                    <PageHeader
+                        title={hasSuperAccess ? "People Management" : "My Faculty/Staff Profile"}
+                        description={hasSuperAccess ? "Manage employee profiles and documents." : "View and update your own profile"}
+                        actions={
+                            hasSuperAccess ? (
+                                <>
+                                    <input
+                                        ref={importInputRef}
+                                        type="file"
+                                        accept=".csv"
+                                        className="hidden"
+                                        tabIndex={-1}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                handleImportCsv(file);
+                                            }
+                                        }}
+                                    />
+                                    <button type="button" onClick={() => importInputRef.current?.click()} disabled={importing} className={ui.btnSecondary}>
+                                        <Upload aria-hidden="true" className="h-4 w-4" />
+                                        {importing ? "Importing..." : "Import CSV"}
                                     </button>
-                                </div>
-                            ) : (
-                                <button
-                                    onClick={handleConnectDrive}
-                                    disabled={!canConnectDrive}
-                                    className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
-                                >
-                                    {driveConnecting ? "Connecting..." : "Connect Google Drive"}
-                                </button>
-                            )}
-                            {hasSuperAccess && <div>
-                                <input
-                                    ref={importInputRef}
-                                    type="file"
-                                    accept=".csv"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) {
-                                            handleImportCsv(file);
-                                        }
-                                    }}
-                                />
-                                <button
-                                    onClick={() => importInputRef.current?.click()}
-                                    disabled={importing}
-                                    className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
-                                >
-                                    <Upload className="w-4 h-4" />
-                                    {importing ? "Importing..." : "Import CSV"}
-                                </button>
-                            </div>}
-                            {hasSuperAccess && <div className="relative">
-                                <button
-                                    onClick={() => setShowExportMenu(!showExportMenu)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-200"
-                                >
-                                    <Download className="w-4 h-4" />
-                                    Export
-                                </button>
-                                {showExportMenu && (
-                                    <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                                    <div className="relative" ref={exportMenuRef}>
                                         <button
-                                            onClick={() => handleExport("excel")}
-                                            className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-200 font-medium text-gray-900"
+                                            type="button"
+                                            onClick={() => setShowExportMenu(!showExportMenu)}
+                                            aria-expanded={showExportMenu}
+                                            aria-haspopup="menu"
+                                            className={ui.btnSecondary}
                                         >
-                                            📊 Export as Excel
+                                            <Download aria-hidden="true" className="h-4 w-4" />
+                                            Export
                                         </button>
-                                        <button
-                                            onClick={() => handleExport("pdf")}
-                                            className="w-full text-left px-4 py-2 hover:bg-gray-100 font-medium text-gray-900"
-                                        >
-                                            📄 Export as PDF
-                                        </button>
+                                        {showExportMenu && (
+                                            <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
+                                                <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                                                    <FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                                                    Export as Excel
+                                                </button>
+                                                <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                                                    <FileText aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                                                    Export as PDF
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>}
-                            {hasSuperAccess && <button
-                                onClick={() => openModal()}
-                                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
-                            >
-                                <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" />
-                                Add Member
-                            </button>}
+                                    <button type="button" onClick={() => openModal()} className={ui.btnPrimary}>
+                                        <Plus aria-hidden="true" className="h-4 w-4" />
+                                        Add Member
+                                    </button>
+                                </>
+                            ) : undefined
+                        }
+                    />
+
+                    {/* Google Drive connection */}
+                    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${driveStatus?.connected ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800"}`}>
+                                <HardDrive aria-hidden="true" className="h-5 w-5" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold text-ink">
+                                    {driveStatus?.connected ? "Drive connected" : "Google Drive not connected"}
+                                </p>
+                                <p className="truncate text-xs text-ink-muted">
+                                    {driveStatus?.connected
+                                        ? `${driveStatus.email || driveStatus.ownerEmail || ""} · Only crrdc@clsu.edu.ph can refresh the Drive token.`
+                                        : driveStatus?.error || "Connect Drive to upload profile documents."}
+                                </p>
+                            </div>
                         </div>
+                        <button type="button" onClick={handleConnectDrive} disabled={!canConnectDrive} className={ui.btnSecondary}>
+                            {driveStatus?.connected
+                                ? driveConnecting ? "Reconnecting..." : "Reconnect"
+                                : driveConnecting ? "Connecting..." : "Connect Google Drive"}
+                        </button>
                     </div>
 
                     {/* Tabs */}
-                    {hasSuperAccess && <div className="mb-4 flex gap-2">
+                    {hasSuperAccess && <div role="tablist" aria-label="Employee type" className="mb-4 flex w-full gap-1 rounded-xl border border-line bg-white p-1 sm:inline-flex sm:w-auto">
                         <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === "academic"}
                             onClick={() => {
                                 setActiveTab("academic");
                                 setCurrentPage(1);
                             }}
-                            className={`px-4 py-2 rounded-lg font-medium ${activeTab === "academic"
-                                ? "bg-[#1e6508] text-white"
-                                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                            className={`min-h-9 flex-1 rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors sm:flex-none ${activeTab === "academic"
+                                ? "bg-brand-700 text-white"
+                                : "text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                                 }`}
                         >
                             Academic Employees
                         </button>
                         <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === "non-academic"}
                             onClick={() => {
                                 setActiveTab("non-academic");
                                 setCurrentPage(1);
                             }}
-                            className={`px-4 py-2 rounded-lg font-medium ${activeTab === "non-academic"
-                                ? "bg-[#1e6508] text-white"
-                                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                            className={`min-h-9 flex-1 rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors sm:flex-none ${activeTab === "non-academic"
+                                ? "bg-brand-700 text-white"
+                                : "text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                                 }`}
                         >
                             Non-Academic Employees
@@ -1835,8 +1850,8 @@ export default function FacultiesStaffPage() {
 
                         {/* Expiring Docs Banner */}
                         {expiringDocsLoaded && expiringDocs.length > 0 && (
-                            <div className="mb-4 p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
-                                <span className="text-amber-500 text-lg">⚠️</span>
+                            <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                                 <div>
                                     <p className="text-sm font-semibold text-amber-800">
                                         {expiringDocs.length} employee document{expiringDocs.length > 1 ? "s" : ""} expiring within 30 days
@@ -1850,35 +1865,38 @@ export default function FacultiesStaffPage() {
                         )}
 
                     {/* Filters */}
-                    <div className="bg-white rounded-xl shadow-sm p-6 mb-6 hover:shadow-md transition-all duration-300 animate-fade-in">
+                    <div className="mb-6 rounded-xl border border-line bg-white p-4 sm:p-6">
                         {duplicateCount > 0 && (
-                            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
-                                <p className="text-sm font-medium text-yellow-800">
-                                    ⚠️ Data Quality: {duplicateCount} potential duplicate values found across CLSU email, CLSU2 email, or phone.
+                            <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
+                                <p className="text-sm font-medium text-amber-900">
+                                    Data Quality: {duplicateCount} potential duplicate values found across CLSU email, CLSU2 email, or phone.
                                 </p>
                             </div>
                         )}
                         {/* Search */}
                         <div className="mb-6">
                             <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                <label htmlFor="people-search" className="sr-only">Search employees</label>
+                                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-muted" />
                                 <input
+                                    id="people-search"
                                     type="text"
                                     placeholder="Search by name, email, phone, division, program, or school..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                    className="h-11 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 />
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                             <div>
-                                <label className="block text-xs font-medium text-gray-600 mb-1">Division</label>
-                                <select
+                                <label htmlFor="ppl-division-2" className="block text-xs font-medium text-ink-muted mb-1">Division</label>
+                                <select id="ppl-division-2"
                                     value={divisionFilter}
                                     onChange={(e) => setDivisionFilter(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 >
                                     <option value="all">All divisions</option>
                                     {divisionOptions.map((division) => (
@@ -1887,11 +1905,11 @@ export default function FacultiesStaffPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                                <select
+                                <label htmlFor="ppl-status" className="block text-xs font-medium text-ink-muted mb-1">Status</label>
+                                <select id="ppl-status"
                                     value={statusFilter}
                                     onChange={(e) => setStatusFilter(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 >
                                     <option value="all">All statuses</option>
                                     <option value="active">Active</option>
@@ -1899,11 +1917,11 @@ export default function FacultiesStaffPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-600 mb-1">Sort by</label>
-                                <select
+                                <label htmlFor="ppl-sort-by" className="block text-xs font-medium text-ink-muted mb-1">Sort by</label>
+                                <select id="ppl-sort-by"
                                     value={sortKey}
                                     onChange={(e) => setSortKey(e.target.value as "name" | "division" | "status" | "created_at")}
-                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 >
                                     <option value="created_at">Date added</option>
                                     <option value="name">Name</option>
@@ -1912,19 +1930,19 @@ export default function FacultiesStaffPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-600 mb-1">View</label>
+                                <label htmlFor="ppl-view-setviewtype-grid-classname-grid-set" className="block text-xs font-medium text-ink-muted mb-1">View</label>
                                 <div className="flex gap-2">
                                     <button
                                         type="button"
                                         onClick={() => setViewType("grid")}
-                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "grid" ? "bg-[#1e6508] text-white" : "bg-gray-100 text-gray-700"}`}
+                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "grid" ? "bg-brand-700 text-white" : "border border-line bg-white text-ink hover:border-brand-700"}`}
                                     >
                                         Grid
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setViewType("table")}
-                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "table" ? "bg-[#1e6508] text-white" : "bg-gray-100 text-gray-700"}`}
+                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "table" ? "bg-brand-700 text-white" : "border border-line bg-white text-ink hover:border-brand-700"}`}
                                     >
                                         Table
                                     </button>
@@ -1932,11 +1950,11 @@ export default function FacultiesStaffPage() {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between text-sm text-gray-500">
+                        <div className="flex items-center justify-between text-sm text-ink-muted">
                             <button
                                 type="button"
                                 onClick={() => setSortDirection(sortDirection === "asc" ? "desc" : "asc")}
-                                className="inline-flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50"
+                                className="inline-flex items-center gap-2 px-3 py-2 border border-line rounded-lg hover:bg-brand-50"
                             >
                                 <ArrowUpDown className="w-4 h-4" />
                                 {sortDirection === "asc" ? "Ascending" : "Descending"}
@@ -1944,38 +1962,38 @@ export default function FacultiesStaffPage() {
                             <button
                                 type="button"
                                 onClick={downloadCsvTemplate}
-                                className="text-[#1e6508] hover:text-[#2a8f0c] font-medium"
+                                className="text-brand-700 hover:text-brand-900 font-medium"
                             >
                                 Download CSV template
                             </button>
                         </div>
 
-                        <div className="text-sm text-gray-500">
+                        <div className="text-sm text-ink-muted">
                             Search by name, CLSU email, CLSU2 email, phone, division, program, or school.
                         </div>
                     </div>
 
                         {/* Bulk Actions Bar */}
                         {hasSuperAccess && selectedIds.size > 0 && (
-                            <div className="mb-3 flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                <span className="text-sm font-semibold text-blue-800">{selectedIds.size} selected</span>
+                            <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-brand-100 bg-brand-50 p-3">
+                                <span className="text-sm font-semibold text-brand-900">{selectedIds.size} selected</span>
                                 <button
                                     onClick={() => handleBulkStatus(true)}
                                     disabled={bulkUpdating}
-                                    className="px-4 py-1.5 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 disabled:opacity-50"
+                                    className="h-9 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
                                 >
                                     Set Active
                                 </button>
                                 <button
                                     onClick={() => handleBulkStatus(false)}
                                     disabled={bulkUpdating}
-                                    className="px-4 py-1.5 bg-gray-500 text-white text-sm font-semibold rounded-lg hover:bg-gray-600 disabled:opacity-50"
+                                    className="h-9 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-brand-700 disabled:opacity-50"
                                 >
                                     Set Inactive
                                 </button>
                                 <button
                                     onClick={() => setSelectedIds(new Set())}
-                                    className="text-sm text-gray-500 hover:text-gray-700 underline"
+                                    className="text-sm text-ink-muted hover:text-ink underline"
                                 >
                                     Clear
                                 </button>
@@ -1988,7 +2006,7 @@ export default function FacultiesStaffPage() {
                             {getPaginatedMembers().map((member, index) => (
                                 <div
                                     key={member.id}
-                                    className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-fade-in group"
+                                    className="group rounded-xl border border-line bg-white p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
                                     style={{ animationDelay: `${index * 100}ms` }}
                                 >
                                     <div className="flex items-center gap-4 mb-4">
@@ -2008,7 +2026,7 @@ export default function FacultiesStaffPage() {
                                                 />
                                             ) : null}
                                             <div
-                                                className={`w-full h-full bg-gradient-to-br from-[#1e6508] to-[#fbd502] rounded-full flex items-center justify-center ${member.avatar_url ? 'hidden' : 'flex'}`}
+                                                className={`w-full h-full bg-brand-700 rounded-full flex items-center justify-center ${member.avatar_url ? 'hidden' : 'flex'}`}
                                             >
                                                 <span className="text-white font-bold text-xl">
                                                     {member.full_name.charAt(0).toUpperCase()}
@@ -2016,11 +2034,11 @@ export default function FacultiesStaffPage() {
                                             </div>
                                         </div>
                                         <div className="flex-1">
-                                            <h3 className="font-bold text-gray-900 group-hover:text-[#1e6508] transition-colors duration-200">
+                                            <h3 className="font-bold text-ink group-hover:text-brand-700 transition-colors duration-200">
                                                 {member.full_name}
                                             </h3>
                                             <div className="flex flex-wrap gap-2 mt-1">
-                                                <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                                                <span className="inline-block px-2 py-1 bg-sky-100 text-sky-900 rounded-full text-xs font-medium">
                                                     {member.division}
                                                 </span>
                                                 {!member.is_active && (
@@ -2034,15 +2052,15 @@ export default function FacultiesStaffPage() {
                                     </div>
 
                                     <div className="space-y-2 mb-4">
-                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <div className="flex items-center gap-2 text-sm text-ink-muted">
                                             <Mail className="w-4 h-4" />
                                             <span className="truncate">{member.clsu_email}</span>
                                         </div>
-                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <div className="flex items-center gap-2 text-sm text-ink-muted">
                                             <Mail className="w-4 h-4" />
                                             <span className="truncate">{member.clsu2_email}</span>
                                         </div>
-                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <div className="flex items-center gap-2 text-sm text-ink-muted">
                                             <Phone className="w-4 h-4" />
                                             <span>{member.phone}</span>
                                         </div>
@@ -2054,7 +2072,7 @@ export default function FacultiesStaffPage() {
                                                 href={member.pds_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
                                             >
                                                 PDS
                                             </a>
@@ -2064,7 +2082,7 @@ export default function FacultiesStaffPage() {
                                                 href={member.cv_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
                                             >
                                                 CV
                                             </a>
@@ -2074,7 +2092,7 @@ export default function FacultiesStaffPage() {
                                                 href={(member as AcademicEmployee).faculty_workload_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
                                             >
                                                 Workload
                                             </a>
@@ -2084,7 +2102,7 @@ export default function FacultiesStaffPage() {
                                                 href={member.study_leave_doc_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
                                             >
                                                 Study Leave Doc
                                             </a>
@@ -2094,8 +2112,8 @@ export default function FacultiesStaffPage() {
                                     <div className="flex items-center justify-between">
                                         <span
                                             className={`px-3 py-1 rounded-full text-xs font-medium ${member.is_active
-                                                ? "bg-green-100 text-green-700"
-                                                : "bg-gray-100 text-gray-700"
+                                                ? "bg-brand-100 text-brand-900"
+                                                : "bg-line text-ink-muted"
                                                 }`}
                                         >
                                             {member.is_active ? "Active" : "Inactive"}
@@ -2108,7 +2126,7 @@ export default function FacultiesStaffPage() {
                                         <div className="flex items-center gap-2">
                                             <button
                                                 onClick={() => openProfileModal(member)}
-                                                className="text-gray-600 hover:text-gray-800 transition-colors p-1 hover:bg-gray-100 rounded"
+                                                className="text-ink-muted hover:text-ink transition-colors p-1 hover:bg-brand-50 rounded"
                                             >
                                                 <Eye className="w-4 h-4" />
                                             </button>
@@ -2132,10 +2150,10 @@ export default function FacultiesStaffPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div className="rounded-xl border border-line bg-white overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="min-w-full text-sm">
-                                    <thead className="bg-gray-50 text-gray-600">
+                                    <thead className="bg-paper text-ink-muted">
                                         <tr>
                                             {hasSuperAccess && <th className="px-4 py-3 w-8">
                                                 <input
@@ -2155,7 +2173,7 @@ export default function FacultiesStaffPage() {
                                     </thead>
                                     <tbody>
                                         {getPaginatedMembers().map((member) => (
-                                            <tr key={member.id} className="border-t">
+                                            <tr key={member.id} className="border-t border-line">
                                                 {hasSuperAccess && <td className="px-4 py-3 w-8">
                                                     <input
                                                         type="checkbox"
@@ -2164,25 +2182,25 @@ export default function FacultiesStaffPage() {
                                                         className="rounded"
                                                     />
                                                 </td>}
-                                                <td className="px-4 py-3 font-medium text-gray-900">{member.full_name}</td>
-                                                <td className="px-4 py-3 text-gray-600">{member.division}</td>
+                                                <td className="px-4 py-3 font-medium text-ink">{member.full_name}</td>
+                                                <td className="px-4 py-3 text-ink-muted">{member.division}</td>
                                                 <td className="px-4 py-3">
                                                     <span
                                                         className={`px-2 py-1 rounded-full text-xs font-medium ${member.is_active
-                                                            ? "bg-green-100 text-green-700"
-                                                            : "bg-gray-100 text-gray-700"
+                                                            ? "bg-brand-100 text-brand-900"
+                                                            : "bg-line text-ink-muted"
                                                             }`}
                                                     >
                                                         {member.is_active ? "Active" : "Inactive"}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 text-gray-600">{member.clsu_email}</td>
-                                                <td className="px-4 py-3 text-gray-600">{member.phone}</td>
+                                                <td className="px-4 py-3 text-ink-muted">{member.clsu_email}</td>
+                                                <td className="px-4 py-3 text-ink-muted">{member.phone}</td>
                                                 <td className="px-4 py-3">
                                                     <div className="flex items-center gap-2">
                                                         <button
                                                             onClick={() => openProfileModal(member)}
-                                                            className="text-gray-600 hover:text-gray-800 transition-colors p-1 hover:bg-gray-100 rounded"
+                                                            className="text-ink-muted hover:text-ink transition-colors p-1 hover:bg-brand-50 rounded"
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
@@ -2211,9 +2229,9 @@ export default function FacultiesStaffPage() {
                     )}
 
                     {activeList.length === 0 && (
-                        <div className="col-span-full text-center py-12 text-gray-500">
-                            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Search className="w-8 h-8 text-gray-400" />
+                        <div className="col-span-full text-center py-12 text-ink-muted">
+                            <div className="w-16 h-16 bg-paper rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Search className="w-8 h-8 text-ink-muted" />
                             </div>
                             <p className="text-lg font-medium">No employees found</p>
                             <p className="text-sm">Try adjusting your search or filters</p>
@@ -2232,58 +2250,43 @@ export default function FacultiesStaffPage() {
                             />
                         </div>
                     )}
-                </main>
+                </div>
+            </main>
 
             {/* Add/Edit Modal */}
-            {showModal && (
-                <div
-                    className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget) {
-                            closeModal();
-                        }
-                    }}
-                >
-                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-fade-in transform scale-95 group-hover:scale-100 transition-all duration-300">
-                        <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-                            <h3 className="text-xl font-bold text-gray-900">
-                                {editingMember
-                                    ? `Edit ${activeTab === "academic" ? "Academic" : "Non-Academic"} Employee`
-                                    : `Add New ${activeTab === "academic" ? "Academic" : "Non-Academic"} Employee`}
-                            </h3>
-                            <button
-                                onClick={closeModal}
-                                className="text-gray-500 hover:text-gray-700 text-2xl"
-                            >
-                                ×
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <Dialog
+                open={showModal}
+                onClose={closeModal}
+                size="lg"
+                title={editingMember
+                    ? `Edit ${activeTab === "academic" ? "Academic" : "Non-Academic"} Employee`
+                    : `Add New ${activeTab === "academic" ? "Academic" : "Non-Academic"} Employee`}
+            >
+                        <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label className="block text-sm font-medium text-ink mb-2">
                                         Full Name <span className="text-red-500">*</span>
                                     </label>
-                                    <input
+                                    <input id="ppl-view-setviewtype-grid-classname-grid-set"
                                         type="text"
                                         required
                                         value={formData.full_name}
                                         onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-division-3" className="block text-sm font-medium text-ink mb-2">
                                         Division <span className="text-red-500">*</span>
                                     </label>
-                                    <select
+                                    <select id="ppl-division-3"
                                         required
                                         value={formData.division}
                                         onChange={(e) => setFormData({ ...formData, division: e.target.value })}
                                         disabled={!hasSuperAccess}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     >
                                         <option value="">Select division</option>
                                         {divisionOptions.map((division) => (
@@ -2297,15 +2300,15 @@ export default function FacultiesStaffPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-clsu-email-2" className="block text-sm font-medium text-ink mb-2">
                                         CLSU Email <span className="text-red-500">*</span>
                                     </label>
-                                    <input
+                                    <input id="ppl-clsu-email-2"
                                         type="email"
                                         required
                                         value={formData.clsu_email}
                                         onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${!isValidEmail(formData.clsu_email) && formData.clsu_email ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-ink ${!isValidEmail(formData.clsu_email) && formData.clsu_email ? "border-red-400 focus:ring-red-400" : "border-line focus:ring-brand-700/30"}`}
                                     />
                                     {!isValidEmail(formData.clsu_email) && formData.clsu_email && (
                                         <p className="text-xs text-red-500 mt-1">Enter a valid CLSU email.</p>
@@ -2313,15 +2316,15 @@ export default function FacultiesStaffPage() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-clsu2-email-2" className="block text-sm font-medium text-ink mb-2">
                                         CLSU2 Email <span className="text-red-500">*</span>
                                     </label>
-                                    <input
+                                    <input id="ppl-clsu2-email-2"
                                         type="email"
                                         required
                                         value={formData.clsu2_email}
                                         onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-gray-900 ${!isValidEmail(formData.clsu2_email) && formData.clsu2_email ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-[#1e6508]"}`}
+                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-ink ${!isValidEmail(formData.clsu2_email) && formData.clsu2_email ? "border-red-400 focus:ring-red-400" : "border-line focus:ring-brand-700/30"}`}
                                     />
                                     {!isValidEmail(formData.clsu2_email) && formData.clsu2_email && (
                                         <p className="text-xs text-red-500 mt-1">Enter a valid CLSU2 email.</p>
@@ -2331,26 +2334,26 @@ export default function FacultiesStaffPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-phone-2" className="block text-sm font-medium text-ink mb-2">
                                         Phone
                                     </label>
-                                    <input
+                                    <input id="ppl-phone-2"
                                         type="tel"
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-field" className="block text-sm font-medium text-ink mb-2">
                                         {activeTab === "academic" ? "Active as Faculty" : "Active Employee"}
                                     </label>
-                                    <select
+                                    <select id="ppl-field"
                                         value={formData.is_active ? "active" : "inactive"}
                                         onChange={(e) => setFormData({ ...formData, is_active: e.target.value === "active" })}
                                         disabled={!hasSuperAccess}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     >
                                         <option value="active">Active</option>
                                         <option value="inactive">Inactive (Study Leave)</option>
@@ -2360,10 +2363,10 @@ export default function FacultiesStaffPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-avatar-upload-2" className="block text-sm font-medium text-ink mb-2">
                                         Avatar Upload
                                     </label>
-                                    <input
+                                    <input id="ppl-avatar-upload-2"
                                         type="file"
                                         accept="image/*"
                                         disabled={uploadingField === "avatar"}
@@ -2373,9 +2376,9 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("avatar", file);
                                             }
                                         }}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
-                                    <p className="text-xs text-gray-500 mt-1">Images only, up to 5MB.</p>
+                                    <p className="text-xs text-ink-muted mt-1">Images only, up to 5MB.</p>
                                     {formData.avatar_url && (
                                         <a
                                             href={formData.avatar_url}
@@ -2388,10 +2391,10 @@ export default function FacultiesStaffPage() {
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-pds-upload-pdf-2" className="block text-sm font-medium text-ink mb-2">
                                         PDS Upload (PDF)
                                     </label>
-                                    <input
+                                    <input id="ppl-pds-upload-pdf-2"
                                         type="file"
                                         accept="application/pdf,.pdf"
                                         disabled={uploadingField === "pds"}
@@ -2401,9 +2404,9 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("pds", file);
                                             }
                                         }}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
-                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.pds_url && (
                                         <a
                                             href={formData.pds_url}
@@ -2419,10 +2422,10 @@ export default function FacultiesStaffPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-curriculum-vitae-upload-pdf" className="block text-sm font-medium text-ink mb-2">
                                         Curriculum Vitae Upload (PDF)
                                     </label>
-                                    <input
+                                    <input id="ppl-curriculum-vitae-upload-pdf"
                                         type="file"
                                         accept="application/pdf,.pdf"
                                         disabled={uploadingField === "cv"}
@@ -2432,9 +2435,9 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("cv", file);
                                             }
                                         }}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
-                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.cv_url && (
                                         <a
                                             href={formData.cv_url}
@@ -2447,10 +2450,10 @@ export default function FacultiesStaffPage() {
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-study-leave-document-upload-pdf" className="block text-sm font-medium text-ink mb-2">
                                         Study Leave Document Upload (PDF)
                                     </label>
-                                    <input
+                                    <input id="ppl-study-leave-document-upload-pdf"
                                         type="file"
                                         accept="application/pdf,.pdf"
                                         disabled={uploadingField === "study_leave"}
@@ -2460,9 +2463,9 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("study_leave", file);
                                             }
                                         }}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
-                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.study_leave_doc_url && (
                                         <a
                                             href={formData.study_leave_doc_url}
@@ -2478,10 +2481,10 @@ export default function FacultiesStaffPage() {
 
                             {activeTab === "academic" && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-faculty-workload-upload-pdf" className="block text-sm font-medium text-ink mb-2">
                                         Faculty Workload Upload (PDF)
                                     </label>
-                                    <input
+                                    <input id="ppl-faculty-workload-upload-pdf"
                                         type="file"
                                         accept="application/pdf,.pdf"
                                         disabled={uploadingField === "workload"}
@@ -2491,9 +2494,9 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("workload", file);
                                             }
                                         }}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
-                                    <p className="text-xs text-gray-500 mt-1">PDF only, up to 50MB.</p>
+                                    <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.faculty_workload_url && (
                                         <a
                                             href={formData.faculty_workload_url}
@@ -2507,91 +2510,81 @@ export default function FacultiesStaffPage() {
                                 </div>
                             )}
 
-                            <div className="border-t pt-4">
-                                <h4 className="text-sm font-semibold text-gray-900 mb-3">Individual Development Plan (IDP)</h4>
+                            <div className="border-t border-line pt-4">
+                                <h4 className="text-sm font-semibold text-ink mb-3">Individual Development Plan (IDP)</h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="ppl-program-course" className="block text-sm font-medium text-ink mb-2">
                                             Program / Course
                                         </label>
-                                        <input
+                                        <input id="ppl-program-course"
                                             type="text"
                                             value={formData.idp_program}
                                             onChange={(e) => setFormData({ ...formData, idp_program: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="ppl-school-institution" className="block text-sm font-medium text-ink mb-2">
                                             School / Institution
                                         </label>
-                                        <input
+                                        <input id="ppl-school-institution"
                                             type="text"
                                             value={formData.idp_school}
                                             onChange={(e) => setFormData({ ...formData, idp_school: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4 mt-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="ppl-start-date" className="block text-sm font-medium text-ink mb-2">
                                             Start Date
                                         </label>
-                                        <input
+                                        <input id="ppl-start-date"
                                             type="date"
                                             value={formData.idp_start_date}
                                             onChange={(e) => setFormData({ ...formData, idp_start_date: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        <label htmlFor="ppl-end-date" className="block text-sm font-medium text-ink mb-2">
                                             End Date
                                         </label>
-                                        <input
+                                        <input id="ppl-end-date"
                                             type="date"
                                             value={formData.idp_end_date}
                                             onChange={(e) => setFormData({ ...formData, idp_end_date: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="mt-4">
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label htmlFor="ppl-remarks" className="block text-sm font-medium text-ink mb-2">
                                         Remarks
                                     </label>
-                                    <textarea
+                                    <textarea id="ppl-remarks"
                                         rows={3}
                                         value={formData.idp_remarks}
                                         onChange={(e) => setFormData({ ...formData, idp_remarks: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                 </div>
                             </div>
 
-                            <div className="flex gap-4 pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={uploadingField !== null}
-                                    className="flex-1 py-3 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white font-semibold rounded-lg hover:shadow-lg transition-all disabled:opacity-60"
-                                >
-                                    {uploadingField ? "Uploading..." : editingMember ? "Update Member" : "Add Member"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={closeModal}
-                                    className="flex-1 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-all"
-                                >
+                            <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:justify-end">
+                                <button type="button" onClick={closeModal} className={ui.btnSecondary}>
                                     Cancel
+                                </button>
+                                <button type="submit" disabled={uploadingField !== null} aria-busy={uploadingField !== null} className={ui.btnPrimary}>
+                                    {uploadingField ? "Uploading..." : editingMember ? "Update Member" : "Add Member"}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Dialog>
 
             {/* Toast Container */}
             <ToastContainer toasts={toasts} onClose={removeToast} />
@@ -2613,55 +2606,40 @@ export default function FacultiesStaffPage() {
             />
 
             {/* Profile Modal */}
-            {showProfileModal && profileMember && (
-                <div
-                    className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget) {
-                            setShowProfileModal(false);
-                            setProfileMember(null);
-                        }
-                    }}
-                >
-                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-                        <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-                            <div>
-                                <h3 className="text-xl font-bold text-gray-900">{profileMember.full_name}</h3>
-                                <p className="text-sm text-gray-500">{profileMember.division}</p>
-                            </div>
-                            <button
-                                onClick={() => {
-                                    setShowProfileModal(false);
-                                    setProfileMember(null);
-                                }}
-                                className="text-gray-500 hover:text-gray-700 text-2xl"
-                            >
-                                ×
-                            </button>
-                        </div>
-                        <div className="p-6 space-y-4 text-sm text-gray-700">
+            <Dialog
+                open={showProfileModal && !!profileMember}
+                onClose={() => {
+                    setShowProfileModal(false);
+                    setProfileMember(null);
+                }}
+                size="lg"
+                title={profileMember?.full_name || "Profile"}
+                description={profileMember?.division || undefined}
+            >
+                {profileMember && (
+                        <div className="space-y-4 text-sm text-ink">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-xs text-gray-500">CLSU Email</p>
+                                    <p className="text-xs text-ink-muted">CLSU Email</p>
                                     <p className="font-medium">{profileMember.clsu_email}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">CLSU2 Email</p>
+                                    <p className="text-xs text-ink-muted">CLSU2 Email</p>
                                     <p className="font-medium">{profileMember.clsu2_email}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">Phone</p>
+                                    <p className="text-xs text-ink-muted">Phone</p>
                                     <p className="font-medium">{profileMember.phone || "N/A"}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">Status</p>
+                                    <p className="text-xs text-ink-muted">Status</p>
                                     <p className="font-medium">{profileMember.is_active ? "Active" : "On Study Leave"}</p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-xs text-gray-500">PDS</p>
+                                    <p className="text-xs text-ink-muted">PDS</p>
                                     {profileMember.pds_url ? (
                                         <a
                                             href={profileMember.pds_url}
@@ -2676,7 +2654,7 @@ export default function FacultiesStaffPage() {
                                     )}
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">CV</p>
+                                    <p className="text-xs text-ink-muted">CV</p>
                                     {profileMember.cv_url ? (
                                         <a
                                             href={profileMember.cv_url}
@@ -2691,7 +2669,7 @@ export default function FacultiesStaffPage() {
                                     )}
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">Study Leave Document</p>
+                                    <p className="text-xs text-ink-muted">Study Leave Document</p>
                                     {profileMember.study_leave_doc_url ? (
                                         <a
                                             href={profileMember.study_leave_doc_url}
@@ -2707,7 +2685,7 @@ export default function FacultiesStaffPage() {
                                 </div>
                                 {activeTab === "academic" && (profileMember as AcademicEmployee).faculty_workload_url && (
                                     <div>
-                                        <p className="text-xs text-gray-500">Faculty Workload</p>
+                                        <p className="text-xs text-ink-muted">Faculty Workload</p>
                                         <a
                                             href={(profileMember as AcademicEmployee).faculty_workload_url}
                                             target="_blank"
@@ -2720,33 +2698,32 @@ export default function FacultiesStaffPage() {
                                 )}
                             </div>
 
-                            <div className="border-t pt-4">
-                                <p className="text-xs text-gray-500">IDP Program / School</p>
+                            <div className="border-t border-line pt-4">
+                                <p className="text-xs text-ink-muted">IDP Program / School</p>
                                 <p className="font-medium">{profileMember.idp_program || "N/A"} {profileMember.idp_school ? `- ${profileMember.idp_school}` : ""}</p>
-                                <p className="text-xs text-gray-500 mt-2">IDP Dates</p>
+                                <p className="text-xs text-ink-muted mt-2">IDP Dates</p>
                                 <p className="font-medium">{formatDate(profileMember.idp_start_date)} - {formatDate(profileMember.idp_end_date)}</p>
-                                <p className="text-xs text-gray-500 mt-2">Remarks</p>
+                                <p className="text-xs text-ink-muted mt-2">Remarks</p>
                                 <p className="font-medium">{profileMember.idp_remarks || "N/A"}</p>
                             </div>
 
-                            <div className="border-t pt-4 grid grid-cols-2 gap-4">
+                            <div className="border-t border-line pt-4 grid grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-xs text-gray-500">Created At</p>
+                                    <p className="text-xs text-ink-muted">Created At</p>
                                     <p className="font-medium">{formatDate(profileMember.created_at)}</p>
-                                    <p className="text-xs text-gray-500 mt-2">Created By</p>
+                                    <p className="text-xs text-ink-muted mt-2">Created By</p>
                                     <p className="font-medium">{profileMember.created_by || "N/A"}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">Last Updated</p>
+                                    <p className="text-xs text-ink-muted">Last Updated</p>
                                     <p className="font-medium">{formatDate(profileMember.updated_at)}</p>
-                                    <p className="text-xs text-gray-500 mt-2">Updated By</p>
+                                    <p className="text-xs text-ink-muted mt-2">Updated By</p>
                                     <p className="font-medium">{profileMember.updated_by || "N/A"}</p>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                )}
+            </Dialog>
         </>
     );
 }

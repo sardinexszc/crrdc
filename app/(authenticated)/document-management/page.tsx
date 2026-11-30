@@ -1,7 +1,7 @@
 /**
  * DOCUMENT MANAGEMENT PAGE
  * 
- * ⚠️  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `documents` table.
+ *  IMPORTANT: This page requires Row Level Security (RLS) to be configured on the Supabase `documents` table.
  * 
  * Setup Instructions:
  * 1. Go to Supabase Dashboard → SQL Editor
@@ -20,8 +20,12 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Edit2, Trash2, Plus, Search, Copy, X, Download } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Edit2, Trash2, Plus, Search, ExternalLink, Download, FileSpreadsheet, FileText, HardDrive, AlertTriangle } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { ui } from "@/components/ui/styles";
+import PageHeader from "../components/common/page-header";
+import { EmptyTable, TableSkeleton } from "../components/common/list-parts";
 import { supabase } from "@/utils/supabase/client";
 
 import { useToast } from "@/utils/hooks/use-toast";
@@ -89,6 +93,22 @@ export default function DocumentManagementPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingDocument, setViewingDocument] = useState<Document | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close the export menu on outside click or Escape.
+  useEffect(() => {
+    if (!showExportMenu) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) setShowExportMenu(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setShowExportMenu(false);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showExportMenu]);
   const [duplicateCount, setDuplicateCount] = useState(0);
   const [driveReady, setDriveReady] = useState(false);
   const [driveConnecting, setDriveConnecting] = useState(false);
@@ -197,8 +217,8 @@ export default function DocumentManagementPage() {
           error: data.error,
         });
         setDriveConnecting(false);
-      } catch (error: any) {
-        setDriveStatus({ connected: false, error: error?.message || "Unable to check Drive status." });
+      } catch {
+        setDriveStatus({ connected: false, error: "Unable to check Drive status right now." });
         setDriveConnecting(false);
       }
     };
@@ -706,88 +726,83 @@ export default function DocumentManagementPage() {
 
   return (
     <>
-      <main className="flex-1 overflow-y-auto p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Document Management</h1>
-              <p className="text-gray-600">Track and manage all organizational documents</p>
-            </div>
-            <div className="flex gap-2">
-              {driveStatus?.connected ? (
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
-                    <span className="font-medium">Drive connected</span>
-                    <span className="text-xs">{driveStatus.email || driveStatus.ownerEmail}</span>
-                  </div>
-                  <span className="text-xs text-gray-500">Only crrdc@clsu.edu.ph can refresh the Drive token.</span>
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-7xl">
+          <PageHeader
+            title="Document Management"
+            description="Track and manage all organizational documents"
+            actions={
+              <>
+                <div className="relative" ref={exportMenuRef}>
                   <button
-                    onClick={handleConnectDrive}
-                    disabled={!canConnectDrive}
-                    className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
+                    type="button"
+                    onClick={() => setShowExportMenu(!showExportMenu)}
+                    aria-expanded={showExportMenu}
+                    aria-haspopup="menu"
+                    className={ui.btnSecondary}
                   >
-                    {driveConnecting ? "Reconnecting..." : "Reconnect"}
+                    <Download aria-hidden="true" className="h-4 w-4" />
+                    Export
                   </button>
-                  <button
-                    onClick={handleMigrateOldFiles}
-                    disabled={migratingFiles}
-                    className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
-                  >
-                    {migratingFiles ? "Migrating..." : "Migrate Old Files"}
-                  </button>
+                  {showExportMenu && (
+                    <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
+                      <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                        <FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                        Export as Excel
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                        <FileText aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                        Export as PDF
+                      </button>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <button
-                  onClick={handleConnectDrive}
-                  disabled={!canConnectDrive}
-                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-60"
-                >
-                  {driveConnecting ? "Connecting..." : "Connect Google Drive"}
+                <button type="button" onClick={() => setIsModalOpen(true)} className={ui.btnPrimary}>
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  New Document
+                </button>
+              </>
+            }
+          />
+
+          {/* Google Drive connection */}
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${driveStatus?.connected ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800"}`}>
+                <HardDrive aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">
+                  {driveStatus?.connected ? "Drive connected" : "Google Drive not connected"}
+                </p>
+                <p className="truncate text-xs text-ink-muted">
+                  {driveStatus?.connected
+                    ? `${driveStatus.email || driveStatus.ownerEmail || ""} · Only crrdc@clsu.edu.ph can refresh the Drive token.`
+                    : driveStatus?.error || "Connect Drive to upload attachments."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={handleConnectDrive} disabled={!canConnectDrive} className={ui.btnSecondary}>
+                {driveStatus?.connected
+                  ? driveConnecting ? "Reconnecting..." : "Reconnect"
+                  : driveConnecting ? "Connecting..." : "Connect Google Drive"}
+              </button>
+              {driveStatus?.connected && (
+                <button type="button" onClick={handleMigrateOldFiles} disabled={migratingFiles} className={ui.btnSecondary}>
+                  {migratingFiles ? "Migrating..." : "Migrate Old Files"}
                 </button>
               )}
             </div>
           </div>
 
-          <div className="mb-6 flex gap-4">
-            <div className="relative">
-              <button
-                onClick={() => setShowExportMenu(!showExportMenu)}
-                className="border-2 border-[#1e6508] text-[#1e6508] hover:bg-green-50 font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition"
-              >
-                <Download className="h-4 w-4" />
-                Export
-              </button>
-              {showExportMenu && (
-                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
-                  <button
-                    onClick={() => handleExport("excel")}
-                    className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-200 font-medium text-gray-900"
-                  >
-                    📊 Export as Excel
-                  </button>
-                  <button
-                    onClick={() => handleExport("pdf")}
-                    className="w-full text-left px-4 py-2 hover:bg-gray-100 font-medium text-gray-900"
-                  >
-                    📄 Export as PDF
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              New Document
-            </button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <div className="rounded-xl border border-line bg-white p-4 sm:p-6 mb-6">
             <div className="mb-6">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <label htmlFor="doc-search" className="sr-only">Search documents</label>
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-muted" />
                 <input
+                  id="doc-search"
                   type="text"
                   placeholder="Search by name, label, category, or submitted by..."
                   value={searchTerm}
@@ -795,21 +810,21 @@ export default function DocumentManagementPage() {
                     setSearchTerm(e.target.value);
                     resetPage();
                   }}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
+                  className="h-11 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Category</label>
-                <select
+                <label htmlFor="doc-category" className="block text-xs font-medium text-ink-muted mb-1">Category</label>
+                <select id="doc-category"
                   value={filterCategory}
                   onChange={(e) => {
                     setFilterCategory(e.target.value);
                     resetPage();
                   }}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="">All Categories</option>
                   {filterCategoryOptions.map((cat) => (
@@ -819,14 +834,14 @@ export default function DocumentManagementPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                <select
+                <label htmlFor="doc-status" className="block text-xs font-medium text-ink-muted mb-1">Status</label>
+                <select id="doc-status"
                   value={filterStatus}
                   onChange={(e) => {
                     setFilterStatus(e.target.value);
                     resetPage();
                   }}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="">All Status</option>
                   {documentStatuses.map((status) => (
@@ -836,14 +851,14 @@ export default function DocumentManagementPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Confidentiality</label>
-                <select
+                <label htmlFor="doc-confidentiality" className="block text-xs font-medium text-ink-muted mb-1">Confidentiality</label>
+                <select id="doc-confidentiality"
                   value={filterConfidentiality}
                   onChange={(e) => {
                     setFilterConfidentiality(e.target.value);
                     resetPage();
                   }}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="">All Levels</option>
                   {confidentialityLevels.map((level) => (
@@ -853,11 +868,11 @@ export default function DocumentManagementPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Sort by</label>
-                <select
+                <label htmlFor="doc-sort-by" className="block text-xs font-medium text-ink-muted mb-1">Sort by</label>
+                <select id="doc-sort-by"
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value as "created_at" | "name" | "category" | "status" | "confidentiality" | "document_date")}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="created_at">Date Added</option>
                   <option value="name">Name</option>
@@ -871,37 +886,37 @@ export default function DocumentManagementPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
-                <input
+                <label htmlFor="doc-from-date" className="block text-xs font-medium text-ink-muted mb-1">From Date</label>
+                <input id="doc-from-date"
                   type="date"
                   value={dateFrom}
                   onChange={(e) => {
                     setDateFrom(e.target.value);
                     resetPage();
                   }}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
-                <input
+                <label htmlFor="doc-to-date" className="block text-xs font-medium text-ink-muted mb-1">To Date</label>
+                <input id="doc-to-date"
                   type="date"
                   value={dateTo}
                   onChange={(e) => {
                     setDateTo(e.target.value);
                     resetPage();
                   }}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Sort Direction</label>
-                <select
+                <label htmlFor="doc-sort-direction" className="block text-xs font-medium text-ink-muted mb-1">Sort Direction</label>
+                <select id="doc-sort-direction"
                   value={sortDirection}
                   onChange={(e) => setSortDirection(e.target.value as "asc" | "desc")}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="desc">Descending</option>
                   <option value="asc">Ascending</option>
@@ -912,7 +927,7 @@ export default function DocumentManagementPage() {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="w-full px-3 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200"
+                  className={`${ui.btnSecondary} w-full`}
                 >
                   Reset Filters
                 </button>
@@ -922,31 +937,36 @@ export default function DocumentManagementPage() {
 
           {/* Data Quality Info */}
           {duplicateCount > 0 && (
-            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-400 rounded-lg">
-              <p className="text-sm font-medium text-yellow-800">
-                ⚠️ Data Quality: {duplicateCount} potential duplicate document{duplicateCount !== 1 ? "s" : ""} detected.
+            <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
+              <p className="text-sm font-medium text-amber-900">
+                Data Quality: {duplicateCount} potential duplicate document{duplicateCount !== 1 ? "s" : ""} detected.
               </p>
             </div>
           )}
 
           {/* View Toggle */}
-          <div className="mb-4 flex gap-2">
+          <div role="group" aria-label="View" className="mb-4 inline-flex gap-1 rounded-lg border border-line bg-white p-1">
             <button
+              type="button"
+              aria-pressed={viewType === "list"}
               onClick={() => setViewType("list")}
-              className={`px-4 py-2 rounded-lg font-medium ${
+              className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "list"
-                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                  : "bg-gray-200 text-gray-700"
+                  ? "bg-brand-700 text-white"
+                  : "border border-line bg-white text-ink hover:border-brand-700"
               }`}
             >
               List View
             </button>
             <button
+              type="button"
+              aria-pressed={viewType === "grid"}
               onClick={() => setViewType("grid")}
-              className={`px-4 py-2 rounded-lg font-medium ${
+              className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "grid"
-                  ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                  : "bg-gray-200 text-gray-700"
+                  ? "bg-brand-700 text-white"
+                  : "border border-line bg-white text-ink hover:border-brand-700"
               }`}
             >
               Grid View
@@ -955,83 +975,87 @@ export default function DocumentManagementPage() {
 
           {/* Documents */}
           {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <p className="text-gray-500">Loading documents...</p>
+            <div className="overflow-hidden rounded-xl border border-line bg-white">
+              <TableSkeleton />
             </div>
           ) : sortedFilteredDocuments.length === 0 ? (
-            <div className="flex justify-center items-center h-64">
-              <p className="text-gray-500">No documents found</p>
+            <div className="rounded-xl border border-line bg-white">
+              <EmptyTable>No documents found</EmptyTable>
             </div>
           ) : viewType === "list" ? (
             <div>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-gray-300">
-                  <thead className="bg-gray-100">
+              <div className="overflow-x-auto rounded-xl border border-line bg-white">
+                <table className="w-full border-collapse text-sm">
+                  <thead className="bg-paper">
                     <tr>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Name</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Type</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Category</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Status</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Uploaded By</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left font-bold text-gray-900">Date</th>
-                      <th className="border border-gray-300 px-4 py-2 font-bold text-gray-900">Actions</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Name</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Type</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Category</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Uploaded By</th>
+                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Date</th>
+                      <th className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedDocuments.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-gray-100 cursor-pointer" onClick={() => setViewingDocument(doc)}>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-900 font-medium">{doc.document_name}</td>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.document_label)}</td>
-                      <td className="border border-gray-300 px-4 py-2 text-gray-800">{titleCase(doc.document_category)}</td>
-                      <td className="border border-gray-300 px-4 py-2">
+                    <tr key={doc.id} className="cursor-pointer transition-colors hover:bg-brand-50/40" onClick={() => setViewingDocument(doc)}>
+                      <td className="border-b border-line px-4 py-3 text-ink font-medium">{doc.document_name}</td>
+                      <td className="border-b border-line px-4 py-3 text-ink">{titleCase(doc.document_label)}</td>
+                      <td className="border-b border-line px-4 py-3 text-ink">{titleCase(doc.document_category)}</td>
+                      <td className="border-b border-line px-4 py-3">
                         <span
-                          className={`px-3 py-1 rounded-full text-sm font-medium ${
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                             doc.status === "approved"
-                              ? "bg-green-100 text-green-800"
+                              ? "bg-brand-100 text-brand-900"
                               : doc.status === "pending"
                               ? "bg-yellow-100 text-yellow-800"
-                              : "bg-gray-100 text-gray-800"
+                              : "bg-line text-ink-muted"
                           }`}
                         >
                           {titleCase(doc.status)}
                         </span>
                       </td>
-                      <td className="border border-gray-300 px-4 py-2">
+                      <td className="border-b border-line px-4 py-3">
                         <div className="text-sm">
-                          <p className="font-medium text-gray-900">{doc.uploader_info.admin_name}</p>
-                          <p className="text-gray-700">{doc.uploader_info.admin_email}</p>
+                          <p className="font-medium text-ink">{doc.uploader_info.admin_name}</p>
+                          <p className="text-ink">{doc.uploader_info.admin_email}</p>
                         </div>
                       </td>
-                      <td className="border border-gray-300 px-4 py-2 text-sm text-gray-800">
+                      <td className="border-b border-line px-4 py-3 text-sm text-ink">
                         {new Date(doc.created_at).toLocaleDateString()}
                       </td>
-                      <td className="border border-gray-300 px-4 py-2">
-                        <div className="flex gap-2 justify-center">
+                      <td className="border-b border-line px-4 py-3">
+                        <div className="flex gap-2 justify-center" onClick={(e) => e.stopPropagation()}>
                           <button
-                            onClick={() => handleEdit(doc)}
-                            className="text-[#1e6508] hover:text-[#154a06]"
+                            aria-label="Edit document"
+                              title="Edit document"
+                              onClick={() => handleEdit(doc)}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                           >
-                            <Edit2 className="h-4 w-4" />
+                            <Edit2 aria-hidden="true" className="h-4 w-4" />
                           </button>
                           <button
-                            onClick={() => handleDelete(doc.id)}
-                            className="text-red-500 hover:text-red-700"
+                            aria-label="Delete document"
+                              title="Delete document"
+                              onClick={() => handleDelete(doc.id)}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-700 hover:bg-red-50"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
                           </button>
                           {getAttachmentLinks(doc).length > 0 && (
                             <a
                               href={getAttachmentLinks(doc)[0]}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[#1e6508] hover:text-[#154a06]"
+                              className="text-brand-700 hover:text-brand-900"
                               title={`Open attachment${getAttachmentLinks(doc).length > 1 ? "s" : ""}`}
                             >
-                              <Copy className="h-4 w-4" />
+                              <ExternalLink aria-hidden="true" className="h-4 w-4" />
                             </a>
                           )}
                           {getAttachmentLinks(doc).length > 1 && (
-                            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                            <span className="text-xs bg-paper text-ink px-2 py-1 rounded">
                               {getAttachmentLinks(doc).length}
                             </span>
                           )}
@@ -1044,14 +1068,14 @@ export default function DocumentManagementPage() {
               </div>
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-ink-muted">
                     Showing {startIndex + 1} to {Math.min(endIndex, sortedFilteredDocuments.length)} of {sortedFilteredDocuments.length} documents
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Previous
                     </button>
@@ -1062,8 +1086,8 @@ export default function DocumentManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                              : "border border-gray-300 text-gray-700 hover:bg-gray-100"
+                              ? "bg-brand-700 text-white"
+                              : "border border-line text-ink hover:bg-brand-50"
                           }`}
                         >
                           {page}
@@ -1073,7 +1097,7 @@ export default function DocumentManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Next
                     </button>
@@ -1087,13 +1111,13 @@ export default function DocumentManagementPage() {
                 {paginatedDocuments.map((doc) => (
                 <div
                   key={doc.id}
-                  className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border border-gray-200 cursor-pointer hover:bg-gray-50"
+                  className="cursor-pointer rounded-xl border border-line bg-white p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
                   onClick={() => setViewingDocument(doc)}
                 >
                   <div className="mb-4">
-                    <h3 className="font-bold text-lg text-gray-900 mb-2">{doc.document_name}</h3>
+                    <h3 className="font-bold text-lg text-ink mb-2">{doc.document_name}</h3>
                     <div className="flex gap-2 mb-2 flex-wrap">
-                      <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded font-medium">
+                      <span className="text-xs bg-brand-100 text-brand-900 px-2 py-1 rounded font-medium">
                         {titleCase(doc.document_label)}
                       </span>
                       <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded font-medium">
@@ -1102,27 +1126,27 @@ export default function DocumentManagementPage() {
                       <span
                         className={`text-xs px-2 py-1 rounded font-medium ${
                           doc.status === "approved"
-                            ? "bg-green-100 text-green-800"
+                            ? "bg-brand-100 text-brand-900"
                             : doc.status === "pending"
                             ? "bg-yellow-100 text-yellow-800"
-                            : "bg-gray-100 text-gray-800"
+                            : "bg-line text-ink-muted"
                         }`}
                       >
                         {titleCase(doc.status)}
                       </span>
                     </div>
-                    {doc.notes && <p className="text-sm text-gray-700 mb-2 font-medium">{doc.notes}</p>}
+                    {doc.notes && <p className="text-sm text-ink mb-2 font-medium">{doc.notes}</p>}
                   </div>
 
-                  <div className="text-xs text-gray-700 mb-4 font-medium">
-                    <p className="text-gray-800">Uploaded: {new Date(doc.created_at).toLocaleDateString()}</p>
-                    <p className="text-gray-800">By: {doc.uploader_info.admin_name}</p>
+                  <div className="text-xs text-ink mb-4 font-medium">
+                    <p className="text-ink">Uploaded: {new Date(doc.created_at).toLocaleDateString()}</p>
+                    <p className="text-ink">By: {doc.uploader_info.admin_name}</p>
                   </div>
 
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleEdit(doc)}
-                      className="flex-1 text-[#1e6508] hover:text-[#154a06] font-bold py-1 hover:bg-green-50 rounded transition"
+                      className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-brand-50 rounded transition"
                     >
                       Edit
                     </button>
@@ -1137,7 +1161,7 @@ export default function DocumentManagementPage() {
                         href={getAttachmentLinks(doc)[0]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 text-[#1e6508] hover:text-[#154a06] font-bold py-1 hover:bg-green-50 rounded transition"
+                        className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-brand-50 rounded transition"
                       >
                         Link{getAttachmentLinks(doc).length > 1 ? ` (${getAttachmentLinks(doc).length})` : ""}
                       </a>
@@ -1148,14 +1172,14 @@ export default function DocumentManagementPage() {
               </div>
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-ink-muted">
                     Showing {startIndex + 1} to {Math.min(endIndex, sortedFilteredDocuments.length)} of {sortedFilteredDocuments.length} documents
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Previous
                     </button>
@@ -1166,8 +1190,8 @@ export default function DocumentManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white"
-                              : "border border-gray-300 text-gray-700 hover:bg-gray-100"
+                              ? "bg-brand-700 text-white"
+                              : "border border-line text-ink hover:bg-brand-50"
                           }`}
                         >
                           {page}
@@ -1177,7 +1201,7 @@ export default function DocumentManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
                     >
                       Next
                     </button>
@@ -1186,52 +1210,70 @@ export default function DocumentManagementPage() {
               )}
             </div>
           )}
-        </main>
+        </div>
+      </main>
 
       {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100">
-              <h2 className="text-2xl font-bold text-gray-900">
-                {editingId ? "Edit Document" : "New Document"}
-              </h2>
-              <p className="text-sm text-gray-600 mt-1">Fields marked with * are required</p>
-            </div>
-
-            <div className="p-6 space-y-5">
+      <Dialog
+        open={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          resetForm();
+        }}
+        title={editingId ? "Edit Document" : "New Document"}
+        description="Fields marked with * are required"
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setIsModalOpen(false);
+                resetForm();
+              }}
+              className={ui.btnSecondary}
+            >
+              Cancel
+            </button>
+            <button type="button" onClick={handleSave} className={ui.btnPrimary}>
+              {editingId ? "Update" : "Create"}
+            </button>
+          </>
+        }
+      >
+            <div className="space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Document ID * <span className="text-xs text-gray-600">(Unique identifier, e.g., DOC-001)</span></label>
-                <input
+                <label htmlFor="doc-document-id-unique-identifier-e-g-doc-00" className="block text-sm font-semibold text-ink mb-2">Document ID * <span className="text-xs text-ink-muted">(Unique identifier, e.g., DOC-001)</span></label>
+                <input id="doc-document-id-unique-identifier-e-g-doc-00"
                   type="text"
                   value={formData.document_id}
                   onChange={(e) =>
                     setFormData({ ...formData, document_id: e.target.value })
                   }
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                   placeholder="e.g., DOC-001, DOC-002"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Document Name *</label>
-                <input
+                <label htmlFor="doc-document-name" className="block text-sm font-semibold text-ink mb-2">Document Name *</label>
+                <input id="doc-document-name"
                   type="text"
                   value={formData.document_name}
                   onChange={(e) =>
                     setFormData({ ...formData, document_name: e.target.value })
                   }
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Category *</label>
-                  <select
+                  <label htmlFor="doc-document-category" className="block text-sm font-semibold text-ink mb-2">Document Category *</label>
+                  <select id="doc-document-category"
                     value={formData.document_category}
                     onChange={(e) => setFormData({ ...formData, document_category: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     <option value="">Select Category</option>
                     {documentCategories.map((cat) => (
@@ -1243,14 +1285,14 @@ export default function DocumentManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Label *</label>
-                  <input
+                  <label htmlFor="doc-document-label" className="block text-sm font-semibold text-ink mb-2">Document Label *</label>
+                  <input id="doc-document-label"
                     type="text"
                     list="document-label-options"
                     value={formData.document_label}
                     onChange={(e) => setFormData({ ...formData, document_label: e.target.value })}
                     placeholder="Select or type a document label"
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   />
                   <datalist id="document-label-options">
                     {selectedLabelOptions.map((type) => (
@@ -1262,12 +1304,12 @@ export default function DocumentManagementPage() {
 
               {formData.document_category === "Custom" && (
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Custom Category Name *</label>
-                  <input
+                  <label htmlFor="doc-custom-category-name" className="block text-sm font-semibold text-ink mb-2">Custom Category Name *</label>
+                  <input id="doc-custom-category-name"
                     type="text"
                     value={formData.custom_category}
                     onChange={(e) => setFormData({ ...formData, custom_category: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Enter custom category"
                   />
                 </div>
@@ -1275,24 +1317,24 @@ export default function DocumentManagementPage() {
 
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Date</label>
-                  <input
+                  <label htmlFor="doc-document-date" className="block text-sm font-semibold text-ink mb-2">Document Date</label>
+                  <input id="doc-document-date"
                     type="date"
                     value={formData.document_date}
                     onChange={(e) => setFormData({ ...formData, document_date: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   />
-                  <p className="text-xs text-gray-500 mt-1">Required before uploading files. Folder uses this year.</p>
+                  <p className="text-xs text-ink-muted mt-1">Required before uploading files. Folder uses this year.</p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Confidentiality</label>
-                  <select
+                  <label htmlFor="doc-confidentiality-2" className="block text-sm font-semibold text-ink mb-2">Confidentiality</label>
+                  <select id="doc-confidentiality-2"
                     value={formData.confidentiality_level}
                     onChange={(e) =>
                       setFormData({ ...formData, confidentiality_level: e.target.value as "public" | "internal" | "confidential" | "restricted" })
                     }
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {confidentialityLevels.map((level) => (
                       <option key={level} value={level}>
@@ -1303,13 +1345,13 @@ export default function DocumentManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Status</label>
-                  <select
+                  <label htmlFor="doc-status-2" className="block text-sm font-semibold text-ink mb-2">Status</label>
+                  <select id="doc-status-2"
                     value={formData.status}
                     onChange={(e) =>
                       setFormData({ ...formData, status: e.target.value as "pending" | "approved" | "archived" })
                     }
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {documentStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1320,28 +1362,28 @@ export default function DocumentManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Submitted By</label>
-                  <input
+                  <label htmlFor="doc-submitted-by" className="block text-sm font-semibold text-ink mb-2">Submitted By</label>
+                  <input id="doc-submitted-by"
                     type="text"
                     value={formData.submitted_by}
                     onChange={(e) => setFormData({ ...formData, submitted_by: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Employee name or ID"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Document Attachments (Google Drive)</label>
-                <input
+                <label htmlFor="doc-document-attachments-google-drive" className="block text-sm font-semibold text-ink mb-2">Document Attachments (Google Drive)</label>
+                <input id="doc-document-attachments-google-drive"
                   type="file"
                   accept="application/pdf,.pdf,image/*"
                   multiple
                   disabled={uploadingAttachments}
                   onChange={(e) => uploadDocumentAttachments(e.target.files)}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium"
+                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                 />
-                <p className="text-xs text-gray-500 mt-1">Supports multiple files. PDFs/images recommended.</p>
+                <p className="text-xs text-ink-muted mt-1">Supports multiple files. PDFs/images recommended.</p>
 
                 {uploadedAttachments.length > 0 && (
                   <div className="mt-3 space-y-2">
@@ -1355,12 +1397,12 @@ export default function DocumentManagementPage() {
                       </button>
                     </div>
                     {uploadedAttachments.map((attachment, index) => (
-                      <div key={`${attachment.url}-${index}`} className="flex items-center justify-between gap-2 p-2 border border-gray-200 rounded-lg">
+                      <div key={`${attachment.url}-${index}`} className="flex items-center justify-between gap-2 p-2 border border-line rounded-lg">
                         <a
                           href={attachment.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-[#1e6508] hover:text-[#154a06] truncate"
+                          className="text-sm text-brand-700 hover:text-brand-900 truncate"
                         >
                           {attachment.name}
                         </a>
@@ -1381,88 +1423,66 @@ export default function DocumentManagementPage() {
                     type="url"
                     value={formData.file_link}
                     onChange={(e) => setFormData({ ...formData, file_link: e.target.value })}
-                    className="mt-3 w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                    className="mt-3 w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Fallback single link (optional)"
                   />
                 )}
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Notes</label>
-                <textarea
+                <label htmlFor="doc-notes" className="block text-sm font-semibold text-ink mb-2">Notes</label>
+                <textarea id="doc-notes"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] focus:border-[#1e6508] text-gray-900 font-medium placeholder-gray-400"
+                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                   placeholder="Additional notes"
                   rows={3}
                 />
               </div>
             </div>
 
-            <div className="p-6 border-t border-gray-200 bg-gray-50 flex gap-2">
-              <button
-                onClick={() => {
-                  setIsModalOpen(false);
-                  resetForm();
-                }}
-                className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg hover:bg-gray-100 text-gray-900 font-semibold transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                className="flex-1 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] hover:shadow-md text-white rounded-lg font-semibold transition shadow-md"
-              >
-                {editingId ? "Update" : "Create"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
 
       {/* Detail View Modal */}
-      {viewingDocument && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">Document Details</h2>
-                <p className="text-sm text-gray-600 mt-1">View document information</p>
-              </div>
-              <button
-                onClick={() => setViewingDocument(null)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
+      <Dialog
+        open={!!viewingDocument}
+        onClose={() => setViewingDocument(null)}
+        title="Document Details"
+        description="View document information"
+        size="lg"
+        footer={
+          <button type="button" onClick={() => setViewingDocument(null)} className={ui.btnSecondary}>
+            Close
+          </button>
+        }
+      >
+        {viewingDocument && (
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Name</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_name}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Document Name</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.document_name}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Category</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_category}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Category</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.document_category}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Label</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.document_label}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Document Label</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.document_label}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Status</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  <label className="block text-sm font-semibold text-ink mb-2">Status</label>
+                  <div className="px-4 py-3 bg-paper rounded-lg">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingDocument.status === "approved"
-                        ? "bg-green-100 text-green-800"
+                        ? "bg-brand-100 text-brand-900"
                         : viewingDocument.status === "pending"
                         ? "bg-yellow-100 text-yellow-800"
-                        : "bg-gray-100 text-gray-800"
+                        : "bg-line text-ink-muted"
                     }`}>
                       {viewingDocument.status}
                     </span>
@@ -1472,25 +1492,25 @@ export default function DocumentManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Uploaded By</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.uploader_info.admin_name}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Uploaded By</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.uploader_info.admin_name}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Email</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{viewingDocument.uploader_info.admin_email}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Email</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.uploader_info.admin_email}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Document Date</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">
+                  <label className="block text-sm font-semibold text-ink mb-2">Document Date</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">
                     {viewingDocument.document_date ? new Date(viewingDocument.document_date).toLocaleDateString() : "N/A"}
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Confidentiality</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">
+                  <label className="block text-sm font-semibold text-ink mb-2">Confidentiality</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">
                     {titleCase(viewingDocument.confidentiality_level || "internal")}
                   </div>
                 </div>
@@ -1498,18 +1518,18 @@ export default function DocumentManagementPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Created Date</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingDocument.created_at).toLocaleDateString()}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Created Date</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingDocument.created_at).toLocaleDateString()}</div>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Last Updated</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium">{new Date(viewingDocument.updated_at).toLocaleDateString()}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Last Updated</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingDocument.updated_at).toLocaleDateString()}</div>
                 </div>
               </div>
 
               {getAttachmentLinks(viewingDocument).length > 0 && (
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Attachments</label>
+                  <label className="block text-sm font-semibold text-ink mb-2">Attachments</label>
                   <div className="space-y-2">
                     {getAttachmentLinks(viewingDocument).map((link, index) => (
                       <a
@@ -1517,7 +1537,7 @@ export default function DocumentManagementPage() {
                         href={link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block px-4 py-3 bg-green-50 rounded-lg text-[#1e6508] font-medium hover:underline"
+                        className="block px-4 py-3 bg-brand-50 rounded-lg text-brand-700 font-medium hover:underline"
                       >
                         Attachment {index + 1}
                       </a>
@@ -1528,23 +1548,14 @@ export default function DocumentManagementPage() {
 
               {viewingDocument.notes && (
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Notes</label>
-                  <div className="px-4 py-3 bg-gray-100 rounded-lg text-gray-900 font-medium whitespace-pre-wrap">{viewingDocument.notes}</div>
+                  <label className="block text-sm font-semibold text-ink mb-2">Notes</label>
+                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium whitespace-pre-wrap">{viewingDocument.notes}</div>
                 </div>
               )}
 
-              <div className="flex gap-3 pt-6 border-t border-gray-200">
-                <button
-                  onClick={() => setViewingDocument(null)}
-                  className="flex-1 px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100"
-                >
-                  Close
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      )}
+        )}
+      </Dialog>
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
     </>

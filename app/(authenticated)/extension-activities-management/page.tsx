@@ -1,9 +1,12 @@
 "use client";
 
-export const dynamic = "force-dynamic";
-
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Search, ExternalLink } from "lucide-react";
+import { Plus, Search, ExternalLink, Loader2, Star } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { FormField } from "@/components/ui/FormField";
+import { ui } from "@/components/ui/styles";
+import PageHeader from "../components/common/page-header";
+import { ActiveSwitch, EmptyTable, RowActions, TableSkeleton, Thumb, chipClass, tdClass, thClass } from "../components/common/list-parts";
 import { supabase } from "@/utils/supabase/client";
 
 import Pagination from "@/components/ui/Pagination";
@@ -43,6 +46,7 @@ export default function ExtensionActivitiesManagementPage() {
   const [activities, setActivities] = useState<ExtensionActivity[]>([]);
   const [filteredActivities, setFilteredActivities] = useState<ExtensionActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState<ExtensionActivity | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -170,6 +174,8 @@ export default function ExtensionActivitiesManagementPage() {
       showToast("Title and summary are required.", "error");
       return;
     }
+    if (saving) return;
+    setSaving(true);
 
     try {
       const parsedTags = formData.tags
@@ -214,6 +220,8 @@ export default function ExtensionActivitiesManagementPage() {
     } catch (error) {
       console.error("Error saving extension activity:", error);
       showToast("Failed to save extension activity", "error");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -272,356 +280,213 @@ export default function ExtensionActivitiesManagementPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium">Loading extension activities...</p>
-        </div>
-      </div>
-    );
-  }
+  const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+  const editorialTone: Record<ExtensionActivity["editorial_status"], string> = {
+    published: "bg-brand-100 text-brand-900 border-brand-100",
+    approved: "bg-sky-100 text-sky-900 border-sky-100",
+    in_review: "bg-amber-100 text-amber-900 border-amber-100",
+    draft: "bg-line text-ink-muted border-line",
+  };
 
   return (
     <>
-      <main className="flex-1 overflow-y-auto p-6">
-          <div className="flex items-center justify-between mb-6 animate-fade-in">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Extension Activities</h1>
-              <p className="text-gray-600">Manage extension activities shown on public pages</p>
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-7xl">
+          <PageHeader
+            title="Extension Activities"
+            description="Manage extension activities shown on public pages"
+            actions={
+              <button type="button" onClick={() => openModal()} className={ui.btnPrimary}>
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                Add Activity
+              </button>
+            }
+          />
+
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <label htmlFor="activity-admin-search" className="sr-only">Search extension activities</label>
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <input id="activity-admin-search" type="search" placeholder="Search extension activities..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={`${ui.input} pl-9`} />
             </div>
-            <button
-              onClick={() => openModal()}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all"
-            >
-              <Plus className="w-5 h-5" />
-              Add Activity
-            </button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search extension activities..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e6508] text-gray-900"
-                />
-              </div>
-
-              <div className="flex gap-2 flex-wrap">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                      selectedCategory === cat
-                        ? "bg-[#1e6508] text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}
-                  >
-                    {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                  </button>
-                ))}
-              </div>
+            <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
+              {categories.map((cat) => (
+                <button key={cat} type="button" aria-pressed={selectedCategory === cat} onClick={() => setSelectedCategory(cat)} className={chipClass(selectedCategory === cat)}>
+                  {label(cat)}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Activity</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Date</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Category</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Editorial</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {getPaginated().map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50 transition-all">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100">
-                          {item.image_url ? (
-                            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#1e6508] to-[#fbd502]" />
-                          )}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-semibold text-gray-900">{item.title}</p>
-                            {item.is_featured && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-yellow-100 text-yellow-800">
-                                Featured
-                              </span>
-                            )}
+          <div className={`${ui.card} overflow-hidden`}>
+            {loading ? (
+              <TableSkeleton />
+            ) : filteredActivities.length === 0 ? (
+              <EmptyTable>No extension activities found.</EmptyTable>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="border-b border-line bg-paper">
+                    <tr>
+                      <th scope="col" className={thClass}>Activity</th>
+                      <th scope="col" className={`${thClass} hidden lg:table-cell`}>Date</th>
+                      <th scope="col" className={`${thClass} hidden lg:table-cell`}>Category</th>
+                      <th scope="col" className={`${thClass} hidden md:table-cell`}>Editorial</th>
+                      <th scope="col" className={`${thClass} hidden sm:table-cell`}>Status</th>
+                      <th scope="col" className={thClass}><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {getPaginated().map((item) => (
+                      <tr key={item.id} className="transition-colors hover:bg-brand-50/40">
+                        <td className={tdClass}>
+                          <div className="flex items-center gap-3">
+                            <Thumb src={item.image_url} label={item.title} />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-semibold text-ink">{item.title}</p>
+                                {item.is_featured && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-gold-400 px-2 py-0.5 text-[0.6875rem] font-bold text-brand-950">
+                                    <Star aria-hidden="true" className="h-3 w-3 fill-current" />
+                                    Featured
+                                  </span>
+                                )}
+                              </div>
+                              <p className="max-w-sm truncate text-ink-muted">{item.summary}</p>
+                              <p className="mt-0.5 text-xs text-ink-muted lg:hidden">
+                                {new Date(item.activity_date).toLocaleDateString()} · {item.category}
+                              </p>
+                            </div>
                           </div>
-                          <p className="text-sm text-gray-600 line-clamp-1">{item.summary}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{new Date(item.activity_date).toLocaleDateString()}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{item.category}</td>
-                    <td className="px-6 py-4">
-                      <select
-                        value={item.editorial_status}
-                        onChange={(e) => handleQuickStatus(item.id, e.target.value as ExtensionActivity["editorial_status"])}
-                        className={`text-xs font-medium px-2 py-1 rounded-full border-0 cursor-pointer focus:ring-2 focus:ring-offset-1 focus:ring-[#1e6508] ${
-                          item.editorial_status === "published"
-                            ? "bg-green-100 text-green-700"
-                            : item.editorial_status === "approved"
-                            ? "bg-blue-100 text-blue-700"
-                            : item.editorial_status === "in_review"
-                            ? "bg-yellow-100 text-yellow-700"
-                            : "bg-gray-100 text-gray-700"
-                        }`}
-                      >
-                        {editorialStatuses.map((s) => (
-                          <option key={s} value={s}>
-                            {s.replace("_", " ")}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={() => toggleActive(item)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          item.is_active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {item.is_active ? "Active" : "Inactive"}
-                      </button>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => openModal(item)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        {item.cta_link && (
-                          <a
-                            href={item.cta_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-[#1e6508] hover:bg-[#1e6508]/10 rounded-lg"
-                            title="Open Link"
+                        </td>
+                        <td className={`${tdClass} hidden whitespace-nowrap text-ink-muted lg:table-cell`}>{new Date(item.activity_date).toLocaleDateString()}</td>
+                        <td className={`${tdClass} hidden text-ink-muted lg:table-cell`}>{label(item.category)}</td>
+                        <td className={`${tdClass} hidden md:table-cell`}>
+                          <label className="sr-only" htmlFor={`editorial-${item.id}`}>Editorial status for {item.title}</label>
+                          <select
+                            id={`editorial-${item.id}`}
+                            value={item.editorial_status}
+                            onChange={(e) => handleQuickStatus(item.id, e.target.value as ExtensionActivity["editorial_status"])}
+                            className={`h-8 rounded-full border px-3 text-xs font-semibold capitalize focus:outline-none focus:ring-2 focus:ring-brand-700/30 ${editorialTone[item.editorial_status]}`}
                           >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                        )}
-                        <button
-                          onClick={() => handleDelete(item.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            {filteredActivities.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No extension activities found.</p>
+                            {editorialStatuses.map((status) => (
+                              <option key={status} value={status}>{status.replace("_", " ")}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className={`${tdClass} hidden sm:table-cell`}>
+                          <ActiveSwitch active={item.is_active} onToggle={() => toggleActive(item)} label={item.title} />
+                        </td>
+                        <td className={tdClass}>
+                          <div className="flex items-center justify-end gap-1">
+                            {item.cta_link && (
+                              <a
+                                href={item.cta_link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Open Link"
+                                aria-label={`Open link for ${item.title} (new tab)`}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800"
+                              >
+                                <ExternalLink aria-hidden="true" className="h-4 w-4" />
+                              </a>
+                            )}
+                            <RowActions label={item.title} onEdit={() => openModal(item)} onDelete={() => handleDelete(item.id)} />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
 
-          {filteredActivities.length > itemsPerPage && (
-            <div className="mt-6">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalItems={filteredActivities.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-              />
-            </div>
+          {!loading && filteredActivities.length > itemsPerPage && (
+            <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filteredActivities.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
           )}
-        </main>
-
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900">
-                {editingItem ? "Edit Extension Activity" : "Add Extension Activity"}
-              </h2>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Title *</label>
-                <input
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Summary *</label>
-                <textarea
-                  value={formData.summary}
-                  onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
-                  rows={3}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Activity Date *</label>
-                  <input
-                    type="date"
-                    value={formData.activity_date}
-                    onChange={(e) => setFormData({ ...formData, activity_date: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Category *</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                    required
-                  >
-                    {categories.filter((c) => c !== "all").map((category) => (
-                      <option key={category} value={category}>
-                        {category.charAt(0).toUpperCase() + category.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-                  <input
-                    type="text"
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Partner / Community</label>
-                  <input
-                    type="text"
-                    value={formData.partner}
-                    onChange={(e) => setFormData({ ...formData, partner: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
-                <input
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Tags (comma-separated)</label>
-                <input
-                  type="text"
-                  value={formData.tags}
-                  onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                  placeholder="training, farmers, youth"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">CTA Link</label>
-                  <input
-                    type="text"
-                    value={formData.cta_link}
-                    onChange={(e) => setFormData({ ...formData, cta_link: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                    placeholder="/contact or https://..."
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Editorial Status *</label>
-                  <select
-                    value={formData.editorial_status}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        editorial_status: e.target.value as ExtensionActivity["editorial_status"],
-                      })
-                    }
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-                    required
-                  >
-                    {editorialStatuses.map((status) => (
-                      <option key={status} value={status}>
-                        {status.replace("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <input
-                  id="is_featured"
-                  type="checkbox"
-                  checked={formData.is_featured}
-                  onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
-                  className="w-4 h-4 text-[#1e6508] border-gray-300 rounded"
-                />
-                <label htmlFor="is_featured" className="text-sm font-medium text-gray-700">
-                  Mark as featured activity
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg"
-                >
-                  {editingItem ? "Update" : "Create"}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
-      )}
+      </main>
+
+      <Dialog open={showModal} onClose={closeModal} title={editingItem ? "Edit Extension Activity" : "Add Extension Activity"} size="lg">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <FormField id="ext-title" label="Title" required>
+            <input id="ext-title" type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className={ui.input} required />
+          </FormField>
+
+          <FormField id="ext-summary" label="Summary" required>
+            <textarea id="ext-summary" value={formData.summary} onChange={(e) => setFormData({ ...formData, summary: e.target.value })} rows={3} className={`${ui.input} h-auto py-2`} required />
+          </FormField>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField id="ext-date" label="Activity Date" required>
+              <input id="ext-date" type="date" value={formData.activity_date} onChange={(e) => setFormData({ ...formData, activity_date: e.target.value })} className={ui.input} required />
+            </FormField>
+            <FormField id="ext-category" label="Category" required>
+              <select id="ext-category" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className={ui.input} required>
+                {categories.filter((c) => c !== "all").map((category) => (
+                  <option key={category} value={category}>{label(category)}</option>
+                ))}
+              </select>
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField id="ext-location" label="Location">
+              <input id="ext-location" type="text" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className={ui.input} />
+            </FormField>
+            <FormField id="ext-partner" label="Partner / Community">
+              <input id="ext-partner" type="text" value={formData.partner} onChange={(e) => setFormData({ ...formData, partner: e.target.value })} className={ui.input} />
+            </FormField>
+          </div>
+
+          <FormField id="ext-image" label="Image URL">
+            <input id="ext-image" type="url" value={formData.image_url} onChange={(e) => setFormData({ ...formData, image_url: e.target.value })} className={ui.input} />
+          </FormField>
+
+          <FormField id="ext-tags" label="Tags (comma-separated)">
+            <input id="ext-tags" type="text" value={formData.tags} onChange={(e) => setFormData({ ...formData, tags: e.target.value })} placeholder="training, farmers, youth" className={ui.input} />
+          </FormField>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField id="ext-cta" label="CTA Link">
+              <input id="ext-cta" type="text" value={formData.cta_link} onChange={(e) => setFormData({ ...formData, cta_link: e.target.value })} placeholder="/contact or https://..." className={ui.input} />
+            </FormField>
+            <FormField id="ext-editorial" label="Editorial Status" required>
+              <select
+                id="ext-editorial"
+                value={formData.editorial_status}
+                onChange={(e) => setFormData({ ...formData, editorial_status: e.target.value as ExtensionActivity["editorial_status"] })}
+                className={`${ui.input} capitalize`}
+                required
+              >
+                {editorialStatuses.map((status) => (
+                  <option key={status} value={status}>{status.replace("_", " ")}</option>
+                ))}
+              </select>
+            </FormField>
+          </div>
+
+          <label htmlFor="is_featured" className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 text-sm text-ink hover:bg-brand-50/50">
+            <input
+              id="is_featured"
+              type="checkbox"
+              checked={formData.is_featured}
+              onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+              className="h-4 w-4 rounded border-line accent-brand-700"
+            />
+            Mark as featured activity
+          </label>
+
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={closeModal} className={ui.btnSecondary}>Cancel</button>
+            <button type="submit" disabled={saving} aria-busy={saving} className={ui.btnPrimary}>
+              {saving && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+              {editingItem ? "Update" : "Create"}
+            </button>
+          </div>
+        </form>
+      </Dialog>
 
       <ConfirmDialog
         isOpen={showConfirmDialog}

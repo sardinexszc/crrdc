@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Header from "../components/common/header";
 import Footer from "../components/common/footer";
+import PageHero from "../components/common/page-hero";
 
 const siteSections = [
   { label: "Home", href: "/" },
@@ -18,27 +19,23 @@ const siteSections = [
 
 export default function SitemapPage() {
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50">
+    <main className="flex min-h-screen flex-col bg-paper">
       <Header />
 
-      <section className="hero-gradient text-white py-20">
-        <div className="container mx-auto px-6 text-center">
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-4">Sitemap</h1>
-          <p className="text-lg text-white/90 max-w-2xl mx-auto">
-            Quick access to core CRRDC public pages and sections.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        title="Sitemap"
+        description="Quick access to core CRRDC public pages and sections."
+      />
 
-      <section className="py-14 flex-1">
-        <div className="container mx-auto px-6 max-w-4xl">
-          <div className="bg-white rounded-2xl shadow-md p-8">
+      <section className="flex-1 py-12 md:py-16">
+        <div className="mx-auto max-w-3xl px-5 lg:px-8">
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {siteSections.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="block rounded-xl border border-gray-200 px-4 py-3 text-[#1e6508] font-semibold hover:bg-[#f7f9f7] transition-colors"
+                    className="flex items-center justify-between rounded-lg border border-line px-4 py-3 font-semibold text-brand-800 transition-colors hover:border-brand-700 hover:bg-brand-50"
                   >
                     {item.label}
                   </Link>
