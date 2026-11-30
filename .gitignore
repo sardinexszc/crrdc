@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local secrets
 .secrets/
+
+# claude code (personal settings)
+.claude/settings.local.json
