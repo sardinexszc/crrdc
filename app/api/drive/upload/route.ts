@@ -6,17 +6,42 @@ export const runtime = "nodejs";
 
 const MAX_DOC_BYTES = 50 * 1024 * 1024;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+// Multipart overhead on top of the largest allowed file.
+const MAX_REQUEST_BYTES = MAX_DOC_BYTES + 1024 * 1024;
 
-const DOC_FIELDS = new Set(["pds", "cv", "study_leave", "workload", "document"]);
+const PROFILE_DOC_FIELDS = new Set(["pds", "cv", "study_leave", "workload"]);
+const DOC_FIELDS = new Set([...PROFILE_DOC_FIELDS, "document"]);
 const AVATAR_FIELDS = new Set(["avatar"]);
 
-const isPdf = (file: File) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-const isImage = (file: File) => file.type.startsWith("image/");
+// Check the file's leading bytes, not the client-supplied name or MIME type.
+const startsWith = (bytes: Uint8Array, signature: number[], offset = 0) =>
+  signature.every((value, index) => bytes[offset + index] === value);
+
+const isPdfBytes = (bytes: Uint8Array) => startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d]); // %PDF-
+const imageMimeFromBytes = (bytes: Uint8Array): string | null => {
+  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return "image/jpeg";
+  if (startsWith(bytes, [0x47, 0x49, 0x46, 0x38])) return "image/gif";
+  if (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
+  return null; // SVG and anything else is rejected
+};
+
+const badRequest = (error: string) => NextResponse.json({ ok: false, error }, { status: 400 });
 
 export async function POST(request: Request) {
-  const guard = await requireModuleAccess("/document-management");
-  if (!guard.ok) {
-    return guard.response;
+  // Reject oversized bodies before buffering them.
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_REQUEST_BYTES) {
+    return NextResponse.json({ ok: false, error: "File exceeds 50MB limit." }, { status: 413 });
+  }
+
+  // Both People Management and Document Management upload here; check access
+  // against the page the upload belongs to.
+  const url = new URL(request.url);
+  const fieldHint = url.searchParams.get("field");
+  const preGuard = await requireModuleAccess(fieldHint === "document" ? "/document-management" : "/faculties-staff");
+  if (!preGuard.ok) {
+    return preGuard.response;
   }
 
   try {
@@ -27,28 +52,38 @@ export async function POST(request: Request) {
     const documentCategory = String(formData.get("documentCategory") || "").trim();
 
     if (!field || !(DOC_FIELDS.has(field) || AVATAR_FIELDS.has(field))) {
-      return NextResponse.json({ ok: false, error: "Invalid upload field." }, { status: 400 });
+      return badRequest("Invalid upload field.");
+    }
+
+    // Document attachments belong to Document Management.
+    if (field === "document" && fieldHint !== "document") {
+      const guard = await requireModuleAccess("/document-management");
+      if (!guard.ok) return guard.response;
     }
 
     if (!file || !(file instanceof File)) {
-      return NextResponse.json({ ok: false, error: "File is required." }, { status: 400 });
+      return badRequest("File is required.");
     }
+
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
 
     if (DOC_FIELDS.has(field)) {
-      if (!isPdf(file)) {
-        return NextResponse.json({ ok: false, error: "Only PDF files are allowed." }, { status: 400 });
+      if (!isPdfBytes(head)) {
+        return badRequest("Only PDF files are allowed.");
       }
       if (file.size > MAX_DOC_BYTES) {
-        return NextResponse.json({ ok: false, error: "File exceeds 50MB limit." }, { status: 400 });
+        return badRequest("File exceeds 50MB limit.");
       }
     }
 
+    let avatarMime: string | null = null;
     if (AVATAR_FIELDS.has(field)) {
-      if (!isImage(file)) {
-        return NextResponse.json({ ok: false, error: "Only image files are allowed for avatars." }, { status: 400 });
+      avatarMime = imageMimeFromBytes(head);
+      if (!avatarMime) {
+        return badRequest("Only PNG, JPEG, GIF or WebP images are allowed for avatars.");
       }
       if (file.size > MAX_AVATAR_BYTES) {
-        return NextResponse.json({ ok: false, error: "Avatar exceeds 5MB limit." }, { status: 400 });
+        return badRequest("Avatar exceeds 5MB limit.");
       }
     }
 
@@ -91,13 +126,16 @@ export async function POST(request: Request) {
       folderId,
       file,
       namePrefix: field,
+      mimeType: avatarMime ?? "application/pdf",
+      // Avatars are shown as images in the portal, so they stay viewable by
+      // link. Documents (PDS, CV, study leave, workload, attachments) are only
+      // viewable by signed-in @clsu.edu.ph Google accounts.
+      sharing: AVATAR_FIELDS.has(field) ? "anyone" : "domain",
     });
 
     return NextResponse.json({ ok: true, meta, uploadTarget });
-  } catch (error: any) {
-    return NextResponse.json(
-      { ok: false, error: error?.message || "Upload failed." },
-      { status: 500 }
-    );
+  } catch (error) {
+    console.error("Drive upload failed", error);
+    return NextResponse.json({ ok: false, error: "Upload failed. Please try again." }, { status: 500 });
   }
 }

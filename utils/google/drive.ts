@@ -486,10 +486,17 @@ export const migrateDocumentsToYearCategoryFolders = async () => {
   };
 };
 
+// Google Workspace domain whose signed-in accounts may view shared documents.
+export const DRIVE_SHARE_DOMAIN = "clsu.edu.ph";
+
 export const uploadDriveFile = async (options: {
   folderId: string;
   file: File;
   namePrefix: string;
+  /** Content type checked by the caller from the file's bytes. */
+  mimeType?: string;
+  /** "anyone": anyone with the link; "domain": only signed-in clsu.edu.ph accounts. */
+  sharing?: "anyone" | "domain";
 }) => {
   const drive = await getDriveClient();
   const buffer = Buffer.from(await options.file.arrayBuffer());
@@ -502,7 +509,7 @@ export const uploadDriveFile = async (options: {
       parents: [options.folderId],
     },
     media: {
-      mimeType: options.file.type || "application/octet-stream",
+      mimeType: options.mimeType || options.file.type || "application/octet-stream",
       body: Readable.from(buffer),
     },
     fields: "id,name,mimeType,webViewLink,webContentLink,createdTime,thumbnailLink",
@@ -512,12 +519,13 @@ export const uploadDriveFile = async (options: {
     throw new Error("Drive upload failed.");
   }
 
+  const sharing = options.sharing ?? "domain";
   await drive.permissions.create({
     fileId: createResponse.data.id,
-    requestBody: {
-      role: "reader",
-      type: "anyone",
-    },
+    requestBody:
+      sharing === "anyone"
+        ? { role: "reader", type: "anyone" }
+        : { role: "reader", type: "domain", domain: DRIVE_SHARE_DOMAIN },
   });
 
   const finalResponse = await drive.files.get({

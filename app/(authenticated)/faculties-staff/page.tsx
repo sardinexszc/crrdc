@@ -346,7 +346,7 @@ export default function FacultiesStaffPage() {
             body.append("field", field);
             body.append("file", file);
 
-            const response = await fetch("/api/drive/upload", {
+            const response = await fetch(`/api/drive/upload?field=${encodeURIComponent(field)}`, {
                 method: "POST",
                 body,
             });
@@ -1604,7 +1604,7 @@ export default function FacultiesStaffPage() {
                                         <label htmlFor="ppl-avatar-upload" className="block text-sm font-medium text-ink mb-2">Avatar Upload</label>
                                         <input id="ppl-avatar-upload"
                                             type="file"
-                                            accept="image/*"
+                                            accept="image/png,image/jpeg,image/gif,image/webp"
                                             disabled={uploadingField === "avatar"}
                                             onChange={(e) => {
                                                 const file = e.target.files?.[0];
@@ -2368,7 +2368,7 @@ export default function FacultiesStaffPage() {
                                     </label>
                                     <input id="ppl-avatar-upload-2"
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/png,image/jpeg,image/gif,image/webp"
                                         disabled={uploadingField === "avatar"}
                                         onChange={(e) => {
                                             const file = e.target.files?.[0];
