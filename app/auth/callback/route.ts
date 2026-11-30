@@ -7,12 +7,22 @@ import { isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 import { provisionPendingUser } from "@/utils/auth/provision-user";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
+// Only allow same-origin relative paths. Rejects "//host", "/\\host", control
+// characters and anything that resolves to another origin.
 const sanitizeNextPath = (input: string | null) => {
   const fallback = "/dashboard";
   const value = String(input || "").trim();
-  if (!value.startsWith("/")) return fallback;
-  if (value.startsWith("//")) return fallback;
-  return value;
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  if (/[\\\u0000-\u001f]/.test(value)) return fallback;
+
+  const base = "http://localhost";
+  try {
+    const resolved = new URL(value, base);
+    if (resolved.origin !== base) return fallback;
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
 };
 
 export async function GET(request: NextRequest) {

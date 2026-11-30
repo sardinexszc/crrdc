@@ -1,32 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
-async function getActingUser() {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: () => {},
-      },
-    }
-  );
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { user: null };
-  return { user };
-}
+import { requireSuperAdmin } from "@/utils/auth/api-guard";
+
+// The whitelist decides who may log in, so only the super admin can see or change it.
+const WHITELIST_ROUTE = "/user-approvals";
+const MAX_ENTRIES = 500;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET() {
-  const { user } = await getActingUser();
-  if (!user?.email) {
-    return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
-  }
+  const guard = await requireSuperAdmin(WHITELIST_ROUTE);
+  if (!guard.ok) return guard.response;
 
   const { data, error } = await supabaseAdmin
     .from("email_whitelist")
@@ -34,7 +18,8 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    console.error("whitelist list failed", error);
+    return NextResponse.json({ ok: false, error: "Unable to load the whitelist." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, data });
@@ -62,27 +47,34 @@ function normalizeEmployeeType(val?: string): string {
 }
 
 export async function POST(request: NextRequest) {
-  const { user } = await getActingUser();
-  if (!user?.email) {
-    return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
-  }
+  const guard = await requireSuperAdmin(WHITELIST_ROUTE);
+  if (!guard.ok || !guard.user) return guard.response;
+  const user = guard.user;
 
-  const body = await request.json();
-  const entries: WhitelistEntry[] = Array.isArray(body) ? body : [body];
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid JSON body." }, { status: 400 });
+  }
+  const entries = (Array.isArray(body) ? body : [body]) as WhitelistEntry[];
 
   if (entries.length === 0) {
     return NextResponse.json({ ok: false, error: "No entries provided." }, { status: 400 });
   }
+  if (entries.length > MAX_ENTRIES) {
+    return NextResponse.json({ ok: false, error: `At most ${MAX_ENTRIES} entries per request.` }, { status: 400 });
+  }
 
   const rows = entries
-    .filter((e) => e.email && e.email.includes("@"))
+    .filter((e) => e && typeof e.email === "string" && EMAIL_PATTERN.test(e.email.trim()))
     .map((e) => ({
       email: e.email.trim().toLowerCase(),
-      full_name: (e.full_name || "").trim() || null,
-      role: normalizeRole(e.role),
-      employee_type: normalizeEmployeeType(e.employee_type),
-      division: (e.division || "").trim() || null,
-      phone: (e.phone || "").trim() || null,
+      full_name: String(e.full_name ?? "").trim().slice(0, 200) || null,
+      role: normalizeRole(typeof e.role === "string" ? e.role : undefined),
+      employee_type: normalizeEmployeeType(typeof e.employee_type === "string" ? e.employee_type : undefined),
+      division: String(e.division ?? "").trim().slice(0, 200) || null,
+      phone: String(e.phone ?? "").trim().slice(0, 50) || null,
       is_active: true,
       created_by: user.id,
     }));
@@ -97,7 +89,8 @@ export async function POST(request: NextRequest) {
     .select("id, email");
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    console.error("whitelist import failed", error);
+    return NextResponse.json({ ok: false, error: "Unable to save whitelist entries." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, imported: data?.length ?? rows.length });

@@ -85,6 +85,38 @@ export const saveDriveToken = async (token: DriveToken) => {
 
 export const getDriveOwnerEmail = () => process.env.GOOGLE_DRIVE_OWNER_EMAIL || "";
 
+// The account allowed to be the shared Drive: GOOGLE_DRIVE_OWNER_EMAIL, or else the
+// account that is already connected. Empty only before Drive was ever connected.
+export const getExpectedDriveOwnerEmail = async () => {
+  const configured = getDriveOwnerEmail().trim().toLowerCase();
+  if (configured) return configured;
+
+  const { data } = await supabaseAdmin
+    .from("app_settings")
+    .select("drive_token_email")
+    .eq("settings_key", SETTINGS_KEY)
+    .maybeSingle();
+  return String(data?.drive_token_email || "").trim().toLowerCase();
+};
+
+// Keep refreshed access tokens (and any rotated refresh token) in app_settings so
+// every server instance reuses them instead of refreshing on each request.
+const persistRefreshedTokens = async (
+  current: DriveToken,
+  tokens: { access_token?: string | null; refresh_token?: string | null; expiry_date?: number | null }
+) => {
+  try {
+    await saveDriveToken({
+      email: current.email,
+      refresh_token: tokens.refresh_token || current.refresh_token,
+      access_token: tokens.access_token || current.access_token,
+      expires_at: tokens.expiry_date || current.expires_at,
+    });
+  } catch (error) {
+    console.error("Unable to persist refreshed Drive token", error);
+  }
+};
+
 const getDriveClient = async () => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -102,6 +134,9 @@ const getDriveClient = async () => {
     refresh_token: token.refresh_token,
     access_token: token.access_token,
     expiry_date: token.expires_at,
+  });
+  auth.on("tokens", (tokens) => {
+    void persistRefreshedTokens(token, tokens);
   });
 
   return google.drive({ version: "v3", auth });
@@ -491,4 +526,33 @@ export const uploadDriveFile = async (options: {
   });
 
   return finalResponse.data as DriveFileMeta;
+};
+
+// Checks that the saved token still works (not just that one is stored).
+export const checkDriveConnection = async (): Promise<
+  { connected: true; email: string } | { connected: false; email?: string; reason: string }
+> => {
+  let token: DriveToken;
+  try {
+    token = await readDriveToken();
+  } catch {
+    return { connected: false, reason: "Google Drive is not connected." };
+  }
+
+  try {
+    const drive = await getDriveClient();
+    await drive.about.get({ fields: "user(emailAddress)" });
+    return { connected: true, email: token.email };
+  } catch (error: any) {
+    const code = String(error?.response?.data?.error || error?.message || "");
+    if (code.includes("invalid_grant")) {
+      return {
+        connected: false,
+        email: token.email,
+        reason: "Google Drive access was revoked or expired. Reconnect Drive.",
+      };
+    }
+    console.error("Drive connection check failed", error);
+    return { connected: false, email: token.email, reason: "Unable to reach Google Drive right now." };
+  }
 };

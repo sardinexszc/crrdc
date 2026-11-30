@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireModuleAccess } from "@/utils/auth/api-guard";
+import { requireModuleAccess, requireSuperAdmin } from "@/utils/auth/api-guard";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { isSuperUser } from "@/utils/auth/rbac";
 
@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 
 // GET /api/audit/logs?module=&action=&from=&to=&limit=50&offset=0
 export async function GET(req: NextRequest) {
-  const guard = await requireModuleAccess("/dashboard");
+  // Audit logs contain IPs and before/after values: super admin only.
+  const guard = await requireSuperAdmin("/dashboard");
   if (!guard.ok) return guard.response;
 
   const sp = req.nextUrl.searchParams;
@@ -15,8 +16,10 @@ export async function GET(req: NextRequest) {
   const action = sp.get("action");
   const from = sp.get("from");
   const to = sp.get("to");
-  const limit = Math.min(parseInt(sp.get("limit") || "50", 10), 200);
-  const offset = parseInt(sp.get("offset") || "0", 10);
+  const parsedLimit = parseInt(sp.get("limit") || "50", 10);
+  const parsedOffset = parseInt(sp.get("offset") || "0", 10);
+  const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 200) : 50;
+  const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
 
   let q = supabaseAdmin
     .from("activity_logs")
@@ -32,7 +35,8 @@ export async function GET(req: NextRequest) {
   const { data, error, count } = await q;
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    console.error("audit logs query failed", error);
+    return NextResponse.json({ ok: false, error: "Unable to load audit logs." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, logs: data, total: count, limit, offset });
