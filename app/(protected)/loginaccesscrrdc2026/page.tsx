@@ -83,7 +83,7 @@ function LoginPage() {
         return;
       }
 
-      setSuccessMessage(`Sign-in link sent to ${email}. Check your email and click the link to continue.`);
+      setSuccessMessage(`If ${email} is registered for the portal, a sign-in link is on its way. Check your email and click the link to continue.`);
       setEmail("");
       setIsLoading(false);
     } catch {
