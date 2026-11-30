@@ -648,14 +648,18 @@ export default function ProjectManagementPage() {
                           </span>
                         </td>
                         <td className="border border-gray-300 px-4 py-2">
-                          <div className="flex gap-2 justify-center">
+                          <div className="flex gap-2 justify-center" onClick={(e) => e.stopPropagation()}>
                             <button
+                              aria-label="Edit project"
+                              title="Edit project"
                               onClick={() => handleEdit(project)}
                               className="text-[#1e6508] hover:text-[#154a06] font-bold"
                             >
                               <Edit2 className="h-4 w-4" />
                             </button>
                             <button
+                              aria-label="Delete project"
+                              title="Delete project"
                               onClick={() => handleDelete(project.id)}
                               className="text-red-600 hover:text-red-800 font-bold"
                             >
@@ -811,7 +815,7 @@ export default function ProjectManagementPage() {
 
       {/* Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-4xl w-full max-h-[95vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center">
               <div>
@@ -1148,7 +1152,7 @@ export default function ProjectManagementPage() {
 
       {/* Project Detail View Modal */}
       {viewingProject && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-3xl w-full max-h-[95vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-green-100 flex justify-between items-center sticky top-0">
               <div>

@@ -2892,7 +2892,7 @@ export default function ContentManagementPage() {
       {/* Version History Panel */}
       {versionPanelOpen && (
         <div className="fixed inset-y-0 right-0 z-40 flex">
-          <div className="fixed inset-0 bg-black bg-opacity-30" onClick={() => setVersionPanelOpen(false)} />
+          <div className="fixed inset-0 bg-black/30" onClick={() => setVersionPanelOpen(false)} />
           <div className="relative ml-auto w-[400px] bg-white shadow-2xl flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50">
               <div className="flex items-center gap-2">

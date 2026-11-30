@@ -383,7 +383,7 @@ export default function DashboardPage() {
               )}
             </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-[2fr,1fr] gap-6 mb-8">
+          <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-6 mb-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <KpiCard title="Total Documents" value={documentStats.totalDocuments} icon={FileText} trend="Updated" />
               <KpiCard title="Active Employees" value={facultyStats.activeEmployees} icon={Users} trend="Stable" />
@@ -460,7 +460,7 @@ export default function DashboardPage() {
           </div>
 
           {activeModule === "documents" && (
-            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 mb-10">
               <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">Document Overview</h3>
@@ -499,7 +499,7 @@ export default function DashboardPage() {
           )}
 
           {activeModule === "staff" && (
-            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 mb-10">
               <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">Faculty & Staff Snapshot</h3>
@@ -544,7 +544,7 @@ export default function DashboardPage() {
           )}
 
           {activeModule === "projects" && (
-            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr,1fr] gap-6 mb-10">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 mb-10">
               <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">Project Health</h3>

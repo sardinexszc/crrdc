@@ -582,6 +582,7 @@ export default function WhitelistPage() {
         title="Remove from Whitelist"
         message={`Remove "${deleteName}" from the whitelist? They will no longer be able to sign in.`}
         confirmText="Remove"
+        type="danger"
         onConfirm={confirmDelete}
         onCancel={() => { setShowConfirm(false); setDeleteId(null); setDeleteName(null); }}
       />

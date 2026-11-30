@@ -2244,7 +2244,7 @@ export default function FacultiesStaffPage() {
                         }
                     }}
                 >
-                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-fade-in transform scale-95 group-hover:scale-100 transition-all duration-300">
+                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-fade-in transition-all duration-300">
                         <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
                             <h3 className="text-xl font-bold text-gray-900">
                                 {editingMember
