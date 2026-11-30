@@ -245,7 +245,7 @@ export default function ProductsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="border-b border-line bg-paper">
+                  <thead className="border-b border-ink/10 bg-white/55">
                     <tr>
                       <th scope="col" className={thClass}>Product</th>
                       <th scope="col" className={`${thClass} hidden md:table-cell`}>Category</th>
@@ -255,7 +255,7 @@ export default function ProductsPage() {
                       <th scope="col" className={thClass}><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="divide-y divide-ink/[0.06]">
                     {getPaginatedProducts().map((product) => (
                       <tr key={product.id} className="transition-colors hover:bg-brand-50/40">
                         <td className={tdClass}>
@@ -273,7 +273,7 @@ export default function ProductsPage() {
                         <td className={`${tdClass} font-semibold text-ink`}>₱{product.price.toLocaleString()}</td>
                         <td className={`${tdClass} hidden text-ink-muted sm:table-cell`}>{product.stock} units</td>
                         <td className={`${tdClass} hidden md:table-cell`}>
-                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${product.is_active ? "bg-brand-100 text-brand-900" : "bg-line text-ink-muted"}`}>
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${product.is_active ? "bg-brand-100 text-brand-900" : "bg-ink/10 text-ink-muted"}`}>
                             {product.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>

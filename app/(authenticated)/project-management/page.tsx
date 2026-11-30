@@ -500,12 +500,12 @@ export default function ProjectManagementPage() {
                     Export
                   </button>
                   {showExportMenu && (
-                    <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
-                      <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                    <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-3xl glass py-1">
+                      <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-white/70">
                         <FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-ink-muted" />
                         Export as Excel
                       </button>
-                      <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                      <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-white/70">
                         <FileText aria-hidden="true" className="h-4 w-4 text-ink-muted" />
                         Export as PDF
                       </button>
@@ -528,7 +528,7 @@ export default function ProjectManagementPage() {
           />
 
           {/* Controls */}
-          <div className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-line bg-white p-4 md:grid-cols-[2fr_1fr_1fr]">
+          <div className="mb-6 grid grid-cols-1 gap-3 rounded-[1.75rem] glass p-4 md:grid-cols-[2fr_1fr_1fr]">
             <div className="relative">
               <label htmlFor="project-search" className="sr-only">Search projects</label>
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
@@ -593,15 +593,15 @@ export default function ProjectManagementPage() {
           )}
 
           {/* View Toggle */}
-          <div role="group" aria-label="View" className="mb-4 inline-flex gap-1 rounded-lg border border-line bg-white p-1">
+          <div role="group" aria-label="View" className="mb-4 inline-flex gap-1 rounded-2xl glass p-1">
             <button
               type="button"
               aria-pressed={viewType === "list"}
               onClick={() => setViewType("list")}
               className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "list"
-                  ? "bg-brand-700 text-white"
-                  : "border border-line bg-white text-ink hover:border-brand-700"
+                  ? "bg-brand-950 text-white shadow-sm"
+                  : "border border-ink/10 bg-white text-ink hover:border-brand-700"
               }`}
             >
               List View
@@ -612,8 +612,8 @@ export default function ProjectManagementPage() {
               onClick={() => setViewType("grid")}
               className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "grid"
-                  ? "bg-brand-700 text-white"
-                  : "border border-line bg-white text-ink hover:border-brand-700"
+                  ? "bg-brand-950 text-white shadow-sm"
+                  : "border border-ink/10 bg-white text-ink hover:border-brand-700"
               }`}
             >
               Grid View
@@ -622,34 +622,34 @@ export default function ProjectManagementPage() {
 
           {/* Projects */}
           {loading ? (
-            <div className="overflow-hidden rounded-xl border border-line bg-white">
+            <div className="overflow-hidden rounded-[1.75rem] glass">
               <TableSkeleton />
             </div>
           ) : filteredProjects.length === 0 ? (
-            <div className="rounded-xl border border-line bg-white">
+            <div className="rounded-[1.75rem] glass">
               <EmptyTable>No projects found</EmptyTable>
             </div>
           ) : viewType === "list" ? (
             <div>
-              <div className="overflow-x-auto rounded-xl border border-line bg-white">
+              <div className="overflow-x-auto rounded-[1.75rem] glass">
                 <table className="w-full border-collapse text-sm">
                   <thead className="bg-paper">
                     <tr>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Title</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Leader</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Agency</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Amount</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">IP Status</th>
-                      <th className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Title</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Leader</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Agency</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Amount</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">IP Status</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedProjects.map((project) => (
                       <tr key={project.id} className="cursor-pointer transition-colors hover:bg-brand-50/40" onClick={() => setViewingProject(project)}>
-                        <td className="border-b border-line px-4 py-3 text-ink font-medium">{project.project_title}</td>
-                        <td className="border-b border-line px-4 py-3 text-ink">{project.project_leader}</td>
-                        <td className="border-b border-line px-4 py-3">
+                        <td className="border-b border-ink/10 px-4 py-3 text-ink font-medium">{project.project_title}</td>
+                        <td className="border-b border-ink/10 px-4 py-3 text-ink">{project.project_leader}</td>
+                        <td className="border-b border-ink/10 px-4 py-3">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               project.project_status === "completed"
@@ -666,28 +666,28 @@ export default function ProjectManagementPage() {
                             {titleCase(project.project_status)}
                           </span>
                         </td>
-                        <td className="border-b border-line px-4 py-3 text-ink">{project.funding_agency_name}</td>
-                        <td className="border-b border-line px-4 py-3 text-ink">₱{project.funding_amount.toLocaleString()}</td>
-                        <td className="border-b border-line px-4 py-3">
+                        <td className="border-b border-ink/10 px-4 py-3 text-ink">{project.funding_agency_name}</td>
+                        <td className="border-b border-ink/10 px-4 py-3 text-ink">₱{project.funding_amount.toLocaleString()}</td>
+                        <td className="border-b border-ink/10 px-4 py-3">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               project.ip_status === "granted"
                                 ? "bg-brand-100 text-brand-900"
                                 : project.ip_status === "on review"
                                 ? "bg-yellow-100 text-yellow-800"
-                                : "bg-line text-ink-muted"
+                                : "bg-ink/10 text-ink-muted"
                             }`}
                           >
                             {titleCase(project.ip_status)}
                           </span>
                         </td>
-                        <td className="border-b border-line px-4 py-3">
+                        <td className="border-b border-ink/10 px-4 py-3">
                           <div className="flex gap-2 justify-center" onClick={(e) => e.stopPropagation()}>
                             <button
                               aria-label="Edit project"
                               title="Edit project"
                               onClick={() => handleEdit(project)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 hover:text-brand-800"
                             >
                               <Edit2 aria-hidden="true" className="h-4 w-4" />
                             </button>
@@ -695,7 +695,7 @@ export default function ProjectManagementPage() {
                               aria-label="Delete project"
                               title="Delete project"
                               onClick={() => handleDelete(project.id)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-700 hover:bg-red-50"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-red-700 hover:bg-red-50"
                             >
                               <Trash2 aria-hidden="true" className="h-4 w-4" />
                             </button>
@@ -715,7 +715,7 @@ export default function ProjectManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Previous
                     </button>
@@ -726,8 +726,8 @@ export default function ProjectManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-brand-700 text-white"
-                              : "border border-line text-ink hover:bg-brand-50"
+                              ? "bg-brand-950 text-white shadow-sm"
+                              : "border border-ink/10 text-ink hover:bg-white/70"
                           }`}
                         >
                           {page}
@@ -737,7 +737,7 @@ export default function ProjectManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Next
                     </button>
@@ -751,7 +751,7 @@ export default function ProjectManagementPage() {
                 {paginatedProjects.map((project) => (
                   <div
                     key={project.id}
-                    className="cursor-pointer rounded-xl border border-line bg-white p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
+                    className="cursor-pointer rounded-[1.75rem] glass p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
                     onClick={() => setViewingProject(project)}
                   >
                     <div className="mb-4">
@@ -791,7 +791,7 @@ export default function ProjectManagementPage() {
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleEdit(project)}
-                        className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-brand-50 rounded transition"
+                        className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-white/70 rounded transition"
                       >
                         Edit
                       </button>
@@ -814,7 +814,7 @@ export default function ProjectManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Previous
                     </button>
@@ -825,8 +825,8 @@ export default function ProjectManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-brand-700 text-white"
-                              : "border border-line text-ink hover:bg-brand-50"
+                              ? "bg-brand-950 text-white shadow-sm"
+                              : "border border-ink/10 text-ink hover:bg-white/70"
                           }`}
                         >
                           {page}
@@ -836,7 +836,7 @@ export default function ProjectManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Next
                     </button>
@@ -885,7 +885,7 @@ export default function ProjectManagementPage() {
                     type="text"
                     value={formData.project_title}
                     onChange={(e) => setFormData({ ...formData, project_title: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Enter project title"
                   />
                 </div>
@@ -894,7 +894,7 @@ export default function ProjectManagementPage() {
                   <textarea id="prj-project-summary"
                     value={formData.project_summary}
                     onChange={(e) => setFormData({ ...formData, project_summary: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Brief summary of the project"
                     rows={3}
                   />
@@ -915,11 +915,11 @@ export default function ProjectManagementPage() {
                     }}
                     onFocus={(e) => setLeaderMatches(getNameMatches(e.target.value))}
                     onBlur={() => setTimeout(() => setLeaderMatches([]), 150)}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Name of project leader"
                   />
                   {leaderMatches.length > 0 && (
-                    <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-line bg-white shadow-lg">
+                    <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-2xl glass">
                       {leaderMatches.map((name) => (
                         <button
                           type="button"
@@ -929,7 +929,7 @@ export default function ProjectManagementPage() {
                             setFormData({ ...formData, project_leader: name });
                             setLeaderMatches([]);
                           }}
-                          className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-brand-50"
+                          className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-white/70"
                         >
                           {name}
                         </button>
@@ -942,7 +942,7 @@ export default function ProjectManagementPage() {
                   <select id="prj-project-status"
                     value={formData.project_status}
                     onChange={(e) => setFormData({ ...formData, project_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {projectStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -985,11 +985,11 @@ export default function ProjectManagementPage() {
                               150
                             )
                           }
-                          className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                          className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                           placeholder="Staff name"
                         />
                         {staffMatches[index]?.length ? (
-                          <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-lg border border-line bg-white shadow-lg">
+                          <div className="absolute z-10 mt-1 w-full max-h-44 overflow-y-auto rounded-2xl glass">
                             {staffMatches[index].map((name) => (
                               <button
                                 type="button"
@@ -1001,7 +1001,7 @@ export default function ProjectManagementPage() {
                                   setFormData({ ...formData, project_staff: newStaff });
                                   setStaffMatches((prev) => ({ ...prev, [index]: [] }));
                                 }}
-                                className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-brand-50"
+                                className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-white/70"
                               >
                                 {name}
                               </button>
@@ -1018,7 +1018,7 @@ export default function ProjectManagementPage() {
                             newStaff[index].role = e.target.value;
                             setFormData({ ...formData, project_staff: newStaff });
                           }}
-                          className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                          className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                           placeholder="Role (optional)"
                         />
                       </div>
@@ -1029,7 +1029,7 @@ export default function ProjectManagementPage() {
                           setFormData({ ...formData, project_staff: newStaff });
                         }}
                         aria-label="Remove staff member"
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-red-700 hover:bg-red-50"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/10 text-red-700 hover:bg-red-50"
                       >
                         <X aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -1041,7 +1041,7 @@ export default function ProjectManagementPage() {
                     const newStaff = [...formData.project_staff, { name: "", role: "" }];
                     setFormData({ ...formData, project_staff: newStaff });
                   }}
-                  className="mt-2 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-lg font-medium text-sm"
+                  className="mt-2 px-4 py-2 bg-brand-950 hover:bg-brand-900 text-white rounded-full font-medium text-sm"
                 >
                   + Add Staff
                 </button>
@@ -1055,7 +1055,7 @@ export default function ProjectManagementPage() {
                     type="text"
                     value={formData.funding_agency_name}
                     onChange={(e) => setFormData({ ...formData, funding_agency_name: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Name of funding agency"
                   />
                 </div>
@@ -1064,7 +1064,7 @@ export default function ProjectManagementPage() {
                   <select id="prj-agency-status"
                     value={formData.agency_status}
                     onChange={(e) => setFormData({ ...formData, agency_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {agencyStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1082,7 +1082,7 @@ export default function ProjectManagementPage() {
                   type="number"
                   value={formData.funding_amount}
                   onChange={(e) => setFormData({ ...formData, funding_amount: parseFloat(e.target.value) || 0 })}
-                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                  className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                   placeholder="Enter funding amount"
                 />
               </div>
@@ -1093,7 +1093,7 @@ export default function ProjectManagementPage() {
                 <select id="prj-terminal-report-status"
                   value={formData.terminal_report_status}
                   onChange={(e) => setFormData({ ...formData, terminal_report_status: e.target.value as any })}
-                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                  className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                 >
                     {terminalReportStatuses.map((status) => (
                     <option key={status} value={status}>
@@ -1131,7 +1131,7 @@ export default function ProjectManagementPage() {
                           publication: { ...formData.publication, doi: e.target.value },
                         })
                       }
-                      className="flex-1 px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                      className="flex-1 px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                       placeholder="DOI"
                     />
                   )}
@@ -1145,7 +1145,7 @@ export default function ProjectManagementPage() {
                   <select id="prj-publication-status-setformdata-classname"
                     value={formData.ip_status}
                     onChange={(e) => setFormData({ ...formData, ip_status: e.target.value as any })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {ipStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1159,7 +1159,7 @@ export default function ProjectManagementPage() {
                   <select id="prj-ip-category"
                     value={formData.ip_category}
                     onChange={(e) => setFormData({ ...formData, ip_category: e.target.value as any })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {ipCategories.map((category) => (
                       <option key={category} value={category}>
@@ -1192,11 +1192,11 @@ export default function ProjectManagementPage() {
               <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Project Title</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.project_title}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingProject.project_title}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Summary</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium whitespace-pre-wrap">{viewingProject.project_summary}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium whitespace-pre-wrap">{viewingProject.project_summary}</div>
                 </div>
               </div>
 
@@ -1204,11 +1204,11 @@ export default function ProjectManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Project Leader</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.project_leader}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingProject.project_leader}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Project Status</label>
-                  <div className="px-4 py-3 bg-paper rounded-lg">
+                  <div className="px-4 py-3 bg-white/55 rounded-lg">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.project_status === "completed"
                         ? "bg-brand-100 text-brand-900"
@@ -1229,7 +1229,7 @@ export default function ProjectManagementPage() {
               {/* Project Staff */}
               <div>
                 <label className="block text-sm font-semibold text-ink mb-2">Project Staff</label>
-                <div className="px-4 py-3 bg-paper rounded-lg">
+                <div className="px-4 py-3 bg-white/55 rounded-lg">
                   {viewingProject.project_staff.length > 0 ? (
                     <ul className="space-y-1">
                       {viewingProject.project_staff.map((staff, index) => (
@@ -1248,11 +1248,11 @@ export default function ProjectManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Funding Agency</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.funding_agency_name}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingProject.funding_agency_name}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Agency Status</label>
-                  <div className="px-4 py-3 bg-paper rounded-lg">
+                  <div className="px-4 py-3 bg-white/55 rounded-lg">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.agency_status === "internally"
                         ? "bg-purple-100 text-purple-800"
@@ -1267,24 +1267,24 @@ export default function ProjectManagementPage() {
               {/* Funding Amount */}
               <div>
                 <label className="block text-sm font-semibold text-ink mb-2">Funding Amount</label>
-                <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">₱{viewingProject.funding_amount.toLocaleString()}</div>
+                <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">₱{viewingProject.funding_amount.toLocaleString()}</div>
               </div>
 
               {/* Terminal Report */}
               <div>
                 <label className="block text-sm font-semibold text-ink mb-2">Terminal Report Status</label>
-                <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{titleCase(viewingProject.terminal_report_status)}</div>
+                <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{titleCase(viewingProject.terminal_report_status)}</div>
               </div>
 
               {/* Publication */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Published</label>
-                  <div className="px-4 py-3 bg-paper rounded-lg">
+                  <div className="px-4 py-3 bg-white/55 rounded-lg">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.publication.is_published
                         ? "bg-brand-100 text-brand-900"
-                        : "bg-line text-ink-muted"
+                        : "bg-ink/10 text-ink-muted"
                     }`}>
                       {viewingProject.publication.is_published ? "Yes" : "No"}
                     </span>
@@ -1293,7 +1293,7 @@ export default function ProjectManagementPage() {
                 {viewingProject.publication.is_published && viewingProject.publication.doi && (
                   <div>
                     <label className="block text-sm font-semibold text-ink mb-2">DOI</label>
-                    <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingProject.publication.doi}</div>
+                    <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingProject.publication.doi}</div>
                   </div>
                 )}
               </div>
@@ -1302,13 +1302,13 @@ export default function ProjectManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">IP Status</label>
-                  <div className="px-4 py-3 bg-paper rounded-lg">
+                  <div className="px-4 py-3 bg-white/55 rounded-lg">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingProject.ip_status === "granted"
                         ? "bg-brand-100 text-brand-900"
                         : viewingProject.ip_status === "on review"
                         ? "bg-yellow-100 text-yellow-800"
-                        : "bg-line text-ink-muted"
+                        : "bg-ink/10 text-ink-muted"
                     }`}>
                       {titleCase(viewingProject.ip_status)}
                     </span>
@@ -1316,7 +1316,7 @@ export default function ProjectManagementPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">IP Category</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{titleCase(viewingProject.ip_category)}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{titleCase(viewingProject.ip_category)}</div>
                 </div>
               </div>
 
@@ -1324,16 +1324,16 @@ export default function ProjectManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Created Date</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingProject.created_at).toLocaleDateString()}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{new Date(viewingProject.created_at).toLocaleDateString()}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Last Updated</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingProject.updated_at).toLocaleDateString()}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{new Date(viewingProject.updated_at).toLocaleDateString()}</div>
                 </div>
               </div>
 
                 {/* Milestones Panel */}
-                <div className="pt-5 border-t border-line">
+                <div className="pt-5 border-t border-ink/10">
                   <div className="flex items-center gap-2 mb-4">
                     <Flag className="w-4 h-4 text-brand-700" />
                     <h3 className="text-base font-semibold text-ink">Milestones</h3>
@@ -1347,12 +1347,12 @@ export default function ProjectManagementPage() {
 
                   <div className="space-y-2 mb-4">
                     {milestones.length === 0 && !milestonesLoading && (
-                      <div className="p-3 rounded-lg border border-dashed border-line bg-paper text-center">
+                      <div className="p-3 rounded-lg border border-dashed border-ink/10 bg-white/55 text-center">
                         <p className="text-xs text-ink-muted italic">No milestones yet. Add one below to start tracking progress.</p>
                       </div>
                     )}
                     {milestones.map(m => (
-                      <div key={m.id} className="flex items-center gap-2.5 p-2.5 bg-paper rounded-lg">
+                      <div key={m.id} className="flex items-center gap-2.5 p-2.5 bg-white/55 rounded-lg">
                         <button
                           onClick={() => handleToggleMilestone(m)}
                           className="shrink-0 disabled:opacity-50"
@@ -1375,7 +1375,7 @@ export default function ProjectManagementPage() {
                         <span className={`text-xs px-1.5 py-0.5 rounded-full ${
                           m.status === "completed" ? "bg-brand-100 text-brand-900" :
                           m.status === "in_progress" ? "bg-sky-100 text-sky-900" :
-                          "bg-paper text-ink-muted"
+                          "bg-white/55 text-ink-muted"
                         }`}>{m.status}</span>
                       </div>
                     ))}
@@ -1388,19 +1388,19 @@ export default function ProjectManagementPage() {
                       value={newMilestoneTitle}
                       onChange={e => setNewMilestoneTitle(e.target.value)}
                       placeholder="Milestone title..."
-                      className="flex-1 h-10 px-3 text-sm border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                      className="flex-1 h-10 px-3 text-sm border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                       onKeyDown={e => e.key === "Enter" && !milestoneSaving && handleAddMilestone()}
                     />
                     <input
                       type="date"
                       value={newMilestoneDue}
                       onChange={e => setNewMilestoneDue(e.target.value)}
-                      className="h-10 px-2.5 text-sm border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                      className="h-10 px-2.5 text-sm border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                     />
                     <button
                       onClick={handleAddMilestone}
                       disabled={!newMilestoneTitle.trim() || milestoneSaving}
-                      className="h-10 min-w-10 px-3 bg-brand-700 text-white text-sm rounded-lg hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="h-10 min-w-10 px-3 bg-brand-950 text-white text-sm rounded-full hover:bg-brand-900 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {milestoneSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                     </button>

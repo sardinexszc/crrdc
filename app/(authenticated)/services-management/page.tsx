@@ -293,7 +293,7 @@ export default function ServicesPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="border-b border-line bg-paper">
+                  <thead className="border-b border-ink/10 bg-white/55">
                     <tr>
                       <th scope="col" className={thClass}>Service</th>
                       <th scope="col" className={`${thClass} hidden md:table-cell`}>Category</th>
@@ -303,7 +303,7 @@ export default function ServicesPage() {
                       <th scope="col" className={thClass}><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="divide-y divide-ink/[0.06]">
                     {getPaginatedServices().map((service) => {
                       const health = linkHealth[service.id];
                       return (

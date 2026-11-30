@@ -53,7 +53,7 @@ export default function Pagination({
     if (totalPages <= 1) return null;
 
     const navButton =
-        "inline-flex h-9 items-center gap-1 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:border-brand-700 disabled:cursor-not-allowed disabled:opacity-50";
+        "inline-flex h-9 items-center gap-1 rounded-full border border-white/80 bg-white/70 px-3.5 text-sm font-medium text-ink backdrop-blur transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50";
 
     return (
         <nav aria-label="Pagination" className="mt-4 flex w-full flex-col items-center justify-between gap-3 sm:flex-row">
@@ -83,10 +83,10 @@ export default function Pagination({
                             onClick={() => onPageChange(page as number)}
                             aria-label={`Page ${page}`}
                             aria-current={page === currentPage ? "page" : undefined}
-                            className={`hidden h-9 min-w-9 rounded-lg px-2 text-sm font-medium transition-colors sm:inline-flex sm:items-center sm:justify-center ${
+                            className={`hidden h-9 min-w-9 rounded-full px-2 text-sm font-medium transition-colors sm:inline-flex sm:items-center sm:justify-center ${
                                 page === currentPage
-                                    ? "bg-brand-700 text-white"
-                                    : "border border-line bg-white text-ink hover:border-brand-700"
+                                    ? "bg-brand-950 text-white"
+                                    : "border border-white/80 bg-white/70 text-ink hover:bg-white"
                             }`}
                         >
                             {page}

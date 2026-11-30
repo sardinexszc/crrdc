@@ -1,37 +1,27 @@
 export default function AuthenticatedLoading() {
   return (
-    <main className="flex-1 overflow-y-auto p-6">
-      <div className="animate-pulse">
-        {/* Page header skeleton */}
-        <div className="mb-6">
-          <div className="h-8 bg-gray-200 rounded-lg w-56 mb-2" />
-          <div className="h-4 bg-gray-100 rounded w-80" />
+    <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8" aria-busy="true">
+      <div className="mx-auto max-w-7xl animate-pulse">
+        <div className="mb-8">
+          <div className="mb-3 h-10 w-64 rounded-full bg-white/60" />
+          <div className="h-4 w-80 max-w-full rounded-full bg-white/50" />
         </div>
-
-        {/* Card row skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-              <div className="h-3 bg-gray-200 rounded w-24 mb-3" />
-              <div className="h-7 bg-gray-200 rounded w-16" />
-            </div>
+            <div key={i} className="glass h-28 rounded-[1.75rem]" />
           ))}
         </div>
-
-        {/* Table skeleton */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="border-b border-gray-100 p-4">
-            <div className="h-4 bg-gray-200 rounded w-40" />
-          </div>
+        <div className="glass overflow-hidden rounded-[1.75rem]">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3 border-b border-gray-50">
-              <div className="h-3 bg-gray-100 rounded flex-1" />
-              <div className="h-3 bg-gray-100 rounded w-24" />
-              <div className="h-3 bg-gray-100 rounded w-16" />
+            <div key={i} className="flex items-center gap-4 border-b border-ink/5 px-5 py-4 last:border-0">
+              <div className="h-3 flex-1 rounded-full bg-ink/10" />
+              <div className="h-3 w-24 rounded-full bg-ink/10" />
+              <div className="h-3 w-16 rounded-full bg-ink/[0.07]" />
             </div>
           ))}
         </div>
       </div>
+      <span className="sr-only">Loading…</span>
     </main>
   );
 }

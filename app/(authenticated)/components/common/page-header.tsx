@@ -12,9 +12,9 @@ export default function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="portal-rise mb-6 flex flex-col gap-4 sm:mb-8 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        <h1 className="font-serif text-2xl font-semibold text-brand-900 sm:text-3xl">{title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-ink-muted sm:text-base">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

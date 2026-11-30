@@ -285,7 +285,7 @@ export default function ExtensionActivitiesManagementPage() {
     published: "bg-brand-100 text-brand-900 border-brand-100",
     approved: "bg-sky-100 text-sky-900 border-sky-100",
     in_review: "bg-amber-100 text-amber-900 border-amber-100",
-    draft: "bg-line text-ink-muted border-line",
+    draft: "bg-ink/10 text-ink-muted border-ink/10",
   };
 
   return (
@@ -326,7 +326,7 @@ export default function ExtensionActivitiesManagementPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="border-b border-line bg-paper">
+                  <thead className="border-b border-ink/10 bg-white/55">
                     <tr>
                       <th scope="col" className={thClass}>Activity</th>
                       <th scope="col" className={`${thClass} hidden lg:table-cell`}>Date</th>
@@ -336,7 +336,7 @@ export default function ExtensionActivitiesManagementPage() {
                       <th scope="col" className={thClass}><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="divide-y divide-ink/[0.06]">
                     {getPaginated().map((item) => (
                       <tr key={item.id} className="transition-colors hover:bg-brand-50/40">
                         <td className={tdClass}>
@@ -386,7 +386,7 @@ export default function ExtensionActivitiesManagementPage() {
                                 rel="noopener noreferrer"
                                 title="Open Link"
                                 aria-label={`Open link for ${item.title} (new tab)`}
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white/70 hover:text-brand-800"
                               >
                                 <ExternalLink aria-hidden="true" className="h-4 w-4" />
                               </a>
@@ -467,13 +467,13 @@ export default function ExtensionActivitiesManagementPage() {
             </FormField>
           </div>
 
-          <label htmlFor="is_featured" className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 text-sm text-ink hover:bg-brand-50/50">
+          <label htmlFor="is_featured" className="flex cursor-pointer items-center gap-3 rounded-lg border border-ink/10 p-3 text-sm text-ink hover:bg-brand-50/50">
             <input
               id="is_featured"
               type="checkbox"
               checked={formData.is_featured}
               onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
-              className="h-4 w-4 rounded border-line accent-brand-700"
+              className="h-4 w-4 rounded border-ink/10 accent-brand-700"
             />
             Mark as featured activity
           </label>

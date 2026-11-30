@@ -300,7 +300,7 @@ export default function WhitelistPage() {
     </span>
   );
   const TypeBadge = ({ type }: { type: string }) => (
-    <span className="inline-flex items-center rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+    <span className="inline-flex items-center rounded-full border border-ink/10 px-2.5 py-0.5 text-xs font-medium text-ink-muted">
       {typeLabel(type)}
     </span>
   );
@@ -370,7 +370,7 @@ export default function WhitelistPage() {
                 className={`${ui.input} pl-9`}
               />
             </div>
-            <div role="group" aria-label="Filter by status" className="inline-flex rounded-lg border border-line bg-white p-1">
+            <div role="group" aria-label="Filter by status" className="inline-flex rounded-2xl glass p-1">
               {statusOptions.map((option) => {
                 const active = statusFilter === option.value;
                 return (
@@ -379,7 +379,7 @@ export default function WhitelistPage() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setStatusFilter(option.value)}
-                    className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${active ? "bg-brand-700 text-white" : "text-ink-muted hover:text-brand-800"}`}
+                    className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${active ? "bg-brand-950 text-white shadow-sm" : "text-ink-muted hover:text-brand-800"}`}
                   >
                     {option.label} <span className={active ? "text-white/80" : "text-ink-muted/80"}>({option.count})</span>
                   </button>
@@ -390,12 +390,12 @@ export default function WhitelistPage() {
 
           <div className={`${ui.card} overflow-hidden`}>
             {loading ? (
-              <div aria-busy="true" className="divide-y divide-line">
+              <div aria-busy="true" className="divide-y divide-ink/[0.06]">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="flex items-center gap-4 px-4 py-4">
-                    <div className="h-4 w-1/4 animate-pulse rounded bg-line" />
-                    <div className="h-4 w-1/5 animate-pulse rounded bg-line/70" />
-                    <div className="h-4 w-1/6 animate-pulse rounded bg-line/70" />
+                    <div className="h-4 w-1/4 animate-pulse rounded bg-ink/10" />
+                    <div className="h-4 w-1/5 animate-pulse rounded bg-ink/[0.07]" />
+                    <div className="h-4 w-1/6 animate-pulse rounded bg-ink/[0.07]" />
                   </div>
                 ))}
                 <span className="sr-only">Loading whitelist…</span>
@@ -411,7 +411,7 @@ export default function WhitelistPage() {
                 {/* Desktop table */}
                 <div className="hidden overflow-x-auto md:block">
                   <table className="min-w-full text-sm">
-                    <thead className="border-b border-line bg-paper text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    <thead className="border-b border-ink/10 bg-white/55 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
                       <tr>
                         <th scope="col" className="px-4 py-3">Email</th>
                         <th scope="col" className="px-4 py-3">Full Name</th>
@@ -423,7 +423,7 @@ export default function WhitelistPage() {
                         <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line">
+                    <tbody className="divide-y divide-ink/[0.06]">
                       {paginatedEntries.map((entry) => (
                         <tr key={entry.id} className="transition-colors hover:bg-brand-50/40">
                           <td className="px-4 py-3 font-medium text-ink">{entry.email}</td>
@@ -451,7 +451,7 @@ export default function WhitelistPage() {
                 </div>
 
                 {/* Mobile cards */}
-                <ul className="divide-y divide-line md:hidden">
+                <ul className="divide-y divide-ink/[0.06] md:hidden">
                   {paginatedEntries.map((entry) => (
                     <li key={entry.id} className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-3">
