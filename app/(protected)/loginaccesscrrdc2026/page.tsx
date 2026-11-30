@@ -1,35 +1,15 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/utils/supabase/client";
 import { isGoogleAuthEnabled, isMagicLinkAuthEnabled } from "@/utils/auth/provider-flags";
 import { getGoogleOAuthErrorMessage } from "@/utils/auth/google-oauth";
 
-function LoginPageWrapper() {
-  const router = useRouter();
-  const [hasAccess, setHasAccess] = useState(false);
-
-  useEffect(() => {
-    const access = sessionStorage.getItem("accessGranted");
-    if (!access) {
-      router.replace("/access?redirect=loginaccesscrrdc2026");
-    } else {
-      setHasAccess(true);
-    }
-  }, [router]);
-
-  if (!hasAccess) {
-    return null;
-  }
-
-  return <LoginPage />;
-}
-
 export default function LoginPageRoot() {
   return (
     <Suspense>
-      <LoginPageWrapper />
+      <LoginPage />
     </Suspense>
   );
 }
