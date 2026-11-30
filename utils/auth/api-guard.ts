@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canAccessRoute, getEffectiveRoleForAccess, normalizeUserRole } from "@/utils/auth/rbac";
+import { canAccessRoute, getEffectiveRoleForAccess, isSuperUser, normalizeUserRole } from "@/utils/auth/rbac";
 
 export async function requireModuleAccess(moduleRoute: string) {
   const cookieStore = await cookies();
@@ -39,24 +39,18 @@ export async function requireModuleAccess(moduleRoute: string) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const role = getEffectiveRoleForAccess(profile?.role);
-
-  // Only block a user when we KNOW they are pending (profile exists, is_active is
-  // explicitly false, and they have no recognised role).  When the profile is null
-  // (e.g. a Supabase Auth user whose public.users row hasn't been created yet) we
-  // fall through and allow access so that legitimate employees are not locked out.
-  if (profile !== null && profile !== undefined) {
-    const normalizedRole = normalizeUserRole(profile.role);
-    const isActive = Boolean(profile.is_active);
-    if (!isActive && normalizedRole === "pending") {
-      return {
-        ok: false,
-        response: NextResponse.json({ ok: false, error: "Account pending approval" }, { status: 403 }),
-      };
-    }
+  // Deny by default: a session alone is not enough. The caller must have a
+  // users row that is active and carries an approved role.
+  if (!profile || !profile.is_active || normalizeUserRole(profile.role) === "pending") {
+    return {
+      ok: false,
+      response: NextResponse.json({ ok: false, error: "Account pending approval" }, { status: 403 }),
+    };
   }
 
-  const canAccess = canAccessRoute(role, moduleRoute, user.email, profile?.role);
+  const role = getEffectiveRoleForAccess(profile.role);
+
+  const canAccess = canAccessRoute(role, moduleRoute, user.email, profile.role);
   if (!canAccess) {
     return {
       ok: false,
@@ -68,5 +62,21 @@ export async function requireModuleAccess(moduleRoute: string) {
     ok: true,
     user,
     role,
+    rawRole: profile.role as string | null,
   };
+}
+
+// Allows only an approved super admin (role-based, see isSuperUser).
+export async function requireSuperAdmin(moduleRoute: string) {
+  const guard = await requireModuleAccess(moduleRoute);
+  if (!guard.ok) return guard;
+
+  if (!isSuperUser(guard.user?.email, guard.rawRole)) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 }),
+    };
+  }
+
+  return guard;
 }

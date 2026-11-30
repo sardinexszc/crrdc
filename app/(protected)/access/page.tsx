@@ -12,7 +12,11 @@ function AccessPageContent() {
   const [isShaking, setIsShaking] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const inputsRef = useRef<HTMLInputElement[]>([]);
-  const redirectTo = searchParams.get("redirect") || "loginaccesscrrdc2026";
+  // Only allow a simple same-site path segment (e.g. "signup"), never another host.
+  const requestedRedirect = (searchParams.get("redirect") || "").replace(/^\/+/, "");
+  const redirectTo = /^[A-Za-z0-9][A-Za-z0-9/_-]*$/.test(requestedRedirect)
+    ? requestedRedirect
+    : "loginaccesscrrdc2026";
 
   useEffect(() => {
     const checkAuth = async () => {
