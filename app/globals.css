@@ -12,7 +12,7 @@
 	--muted: #f3f7ef;
 	--border: #e4e4dc;
 	--ring: #1e6508;
-	--header-height: 4rem;
+	--header-height: 5rem;
 }
 
 @theme inline {
@@ -84,12 +84,13 @@ body {
 }
 
 .public-layout main {
+	/* Room for the floating header. */
 	padding-top: var(--header-height);
 }
 
 @media (min-width: 640px) {
 	:root {
-		--header-height: 5.75rem;
+		--header-height: 5.5rem;
 	}
 }
 
@@ -409,4 +410,49 @@ body {
 
 .portal-rise {
 	animation: portal-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---------- Public site: studio design ----------
+   Warm stone canvas, near-black ink, muted moss and sage accents, gold kept for
+   small highlights. Glass panels float over soft, desaturated colour fields. */
+@theme {
+	--color-canvas: #f3f2ec;
+	--color-moss-950: #121812;
+	--color-moss-900: #1b241c;
+	--color-moss-700: #3b4f3d;
+	--color-moss-500: #6f8566;
+	--color-sage-200: #d5ddca;
+	--color-sage-100: #e6eadf;
+}
+
+.studio-backdrop {
+	background-color: #f3f2ec;
+	background-image:
+		radial-gradient(38rem 26rem at 12% 8%, rgb(185 198 174 / 0.55), transparent 70%),
+		radial-gradient(30rem 24rem at 92% 18%, rgb(251 213 2 / 0.14), transparent 70%),
+		radial-gradient(40rem 30rem at 70% 95%, rgb(111 133 102 / 0.22), transparent 70%);
+}
+
+/* Faint drafting grid used behind hero areas. */
+.studio-grid {
+	background-image:
+		linear-gradient(to right, rgb(18 24 18 / 0.05) 1px, transparent 1px),
+		linear-gradient(to bottom, rgb(18 24 18 / 0.05) 1px, transparent 1px);
+	background-size: 64px 64px;
+	-webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+	mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+}
+
+@keyframes studio-float {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-8px);
+	}
+}
+
+.studio-float {
+	animation: studio-float 7s ease-in-out infinite;
 }

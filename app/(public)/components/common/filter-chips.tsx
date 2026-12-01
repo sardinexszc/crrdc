@@ -19,8 +19,8 @@ export default function FilterChips({ label, options, value, onChange }: FilterC
             onClick={() => onChange(option.value)}
             className={`h-10 rounded-full border px-4 text-sm font-medium transition-colors ${
               active
-                ? "border-brand-700 bg-brand-700 text-white"
-                : "border-line bg-white text-ink hover:border-brand-700 hover:text-brand-800"
+                ? "border-moss-950 bg-moss-950 text-white"
+                : "border-moss-950/10 bg-white/70 text-moss-950 backdrop-blur hover:bg-white"
             }`}
           >
             {option.label}

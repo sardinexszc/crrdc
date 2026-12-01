@@ -60,7 +60,7 @@ export default function ServicesPage() {
   const formatCategory = (cat: string) => cat.charAt(0).toUpperCase() + cat.slice(1);
 
   return (
-    <main className="flex min-h-screen flex-col bg-paper">
+    <main className="flex min-h-screen flex-col bg-canvas">
       <Header />
 
       <PageHero

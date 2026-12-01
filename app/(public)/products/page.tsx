@@ -10,7 +10,7 @@ export default function ProductsPage() {
     const [selectedCategory] = useState("all");
 
     return (
-        <main className="flex min-h-screen flex-col bg-paper">
+        <main className="flex min-h-screen flex-col bg-canvas">
             <Header />
             <ProductsHero />
             <Products selectedCategory={selectedCategory} />

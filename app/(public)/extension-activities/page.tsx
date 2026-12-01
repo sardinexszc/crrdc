@@ -167,7 +167,7 @@ export default function ExtensionActivitiesPublicPage() {
     "h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30";
 
   return (
-    <main className="flex min-h-screen flex-col bg-paper">
+    <main className="flex min-h-screen flex-col bg-canvas">
       <Header />
 
       <PageHero

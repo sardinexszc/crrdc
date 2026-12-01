@@ -45,40 +45,40 @@ export default function About({ content }: AboutProps) {
   ];
 
   return (
-    <section id="about" className="bg-paper py-20 md:py-28">
+    <section id="about" className="bg-canvas py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-5 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        <div className="grid items-start gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
           <div>
-            <SectionHeading title={aboutContent.section_title || "Who We Are"} align="left" />
-
-            <div className="max-w-prose space-y-5 text-base leading-relaxed text-ink-muted md:text-lg">
+            <SectionHeading eyebrow="About" title={aboutContent.section_title || "Who We Are"} align="left" />
+            <div className="max-w-prose space-y-5 text-base leading-relaxed text-moss-700 md:text-lg">
               {aboutContent.first_paragraph && <p>{aboutContent.first_paragraph}</p>}
               {aboutContent.second_paragraph && <p>{aboutContent.second_paragraph}</p>}
             </div>
-
-            <dl className="mt-10 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-white">
-              {stats.map((stat, i) => (
-                <div key={i} className="flex flex-col gap-1 px-3 py-5 text-center sm:px-5">
-                  <dt className="text-xs font-medium uppercase tracking-wide text-ink-muted sm:text-sm sm:normal-case sm:tracking-normal">
-                    {stat.label}
-                  </dt>
-                  <dd className="order-first font-serif text-2xl font-semibold text-brand-800 sm:text-4xl">{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
 
-          <div className="flex justify-center">
-            <div className="relative w-full max-w-md">
-              <div aria-hidden="true" className="absolute inset-6 -z-0 rounded-full bg-brand-100" />
+          <div className="relative lg:sticky lg:top-28">
+            <div aria-hidden="true" className="absolute -inset-4 -z-0 rounded-[3rem] bg-gradient-to-br from-sage-200 via-sage-100 to-transparent blur-2xl" />
+            <div className="glass relative overflow-hidden rounded-[2.5rem] p-8 sm:p-10">
               <img
                 src={aboutContent.logo_image_url || "/images/logo.gif"}
                 alt="CRRDC Logo"
-                className="relative h-auto w-full"
+                className="mx-auto h-auto w-full max-w-sm"
               />
             </div>
           </div>
         </div>
+
+        <dl className="mt-16 grid gap-px overflow-hidden rounded-[2rem] border border-moss-950/10 bg-moss-950/10 sm:grid-cols-3 md:mt-24">
+          {stats.map((stat, i) => (
+            <div key={i} className="flex flex-col gap-2 bg-canvas p-7 sm:p-8">
+              <dt className="flex items-center justify-between text-sm text-moss-700">
+                {stat.label}
+                <span aria-hidden="true" className="text-xs tabular-nums text-moss-500">{String(i + 1).padStart(2, "0")}</span>
+              </dt>
+              <dd className="order-first text-5xl font-semibold tracking-tight text-moss-950 md:text-6xl">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

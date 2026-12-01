@@ -5,7 +5,7 @@ import { LEGAL_LAST_UPDATED } from "../constants/legal";
 
 export default function TermsPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-paper">
+    <main className="flex min-h-screen flex-col bg-canvas">
       <Header />
 
       <PageHero

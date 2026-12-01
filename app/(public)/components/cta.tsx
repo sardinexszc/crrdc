@@ -1,5 +1,8 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
+import { AccentTitle } from "./common/section-heading";
+
 interface CTAContent {
   main_heading?: string;
   description?: string;
@@ -30,40 +33,40 @@ export default function CTA({ content }: CTAProps) {
   };
 
   const ctaContent = content || defaultContent;
-  return (
-    <section className="bg-paper py-20 md:py-24">
-      <div className="mx-auto max-w-6xl px-5 lg:px-8">
-        <div className="relative isolate overflow-hidden rounded-3xl bg-brand-800 px-6 py-14 text-center text-white sm:px-12 md:py-20">
-          <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.07] [background-image:repeating-linear-gradient(115deg,#fff_0_1px,transparent_1px_28px)]" />
-          <h2 className="mx-auto max-w-3xl font-serif text-3xl font-semibold leading-tight md:text-5xl">
-            {ctaContent.main_heading}
-          </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/85">
-            {ctaContent.description}
-          </p>
+  const ghost =
+    "inline-flex h-14 items-center justify-center rounded-full border border-moss-950/15 bg-white/60 px-7 font-medium text-moss-950 backdrop-blur transition-colors hover:bg-white";
 
-          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+  return (
+    <section className="bg-canvas px-3 py-6 sm:px-5">
+      <div className="studio-backdrop relative isolate overflow-hidden rounded-[2rem] px-6 py-20 sm:rounded-[2.5rem] md:py-28">
+        <div aria-hidden="true" className="studio-grid absolute inset-0 -z-10" />
+        <div aria-hidden="true" className="absolute left-1/2 top-1/2 -z-10 h-80 w-[40rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-moss-500/25 blur-3xl" />
+
+        <div className="glass mx-auto max-w-4xl rounded-[2rem] px-6 py-14 text-center sm:px-12 md:py-16">
+          <h2 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.02] tracking-tight text-moss-950 md:text-6xl">
+            <AccentTitle text={ctaContent.main_heading} />
+          </h2>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-moss-700">{ctaContent.description}</p>
+
+          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
             {ctaContent.button1_text && (
               <a
                 href={ctaContent.button1_link || "/#contact"}
-                className="inline-flex h-12 items-center justify-center rounded-lg bg-gold-400 px-7 font-semibold text-brand-950 transition-colors hover:bg-gold-300"
+                className="group inline-flex h-14 items-center justify-between gap-4 rounded-full bg-moss-950 pl-7 pr-2 font-medium text-white transition-colors hover:bg-moss-900 sm:justify-start"
               >
                 {ctaContent.button1_text}
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-400 text-moss-950 transition-transform group-hover:rotate-45">
+                  <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                </span>
               </a>
             )}
             {ctaContent.button2_text && (
-              <a
-                href={ctaContent.button2_link || "/#activities"}
-                className="inline-flex h-12 items-center justify-center rounded-lg border border-white/40 px-7 font-semibold text-white transition-colors hover:bg-white/10"
-              >
+              <a href={ctaContent.button2_link || "/#activities"} className={ghost}>
                 {ctaContent.button2_text}
               </a>
             )}
             {ctaContent.button3_text && (
-              <a
-                href={ctaContent.button3_link || "/services"}
-                className="inline-flex h-12 items-center justify-center rounded-lg border border-white/40 px-7 font-semibold text-white transition-colors hover:bg-white/10"
-              >
+              <a href={ctaContent.button3_link || "/services"} className={ghost}>
                 {ctaContent.button3_text}
               </a>
             )}

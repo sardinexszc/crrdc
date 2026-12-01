@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import SectionHeading from "./common/section-heading";
 
 interface ActivityCard {
@@ -112,50 +112,55 @@ export default function Activities({ content }: ActivitiesProps) {
   );
 
   return (
-    <section id="activities" className="bg-white py-20 md:py-28">
+    <section id="activities" className="bg-canvas py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-5 lg:px-8">
-        <SectionHeading
-          title={activitiesContent.section_title}
-          description={activitiesContent.section_description}
-        />
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <SectionHeading
+            eyebrow="Activities"
+            title={activitiesContent.section_title}
+            description={activitiesContent.section_description}
+            align="left"
+          />
+        </div>
 
         {orderedActivities.length === 0 ? (
-          <p className="py-12 text-center text-lg text-ink-muted">No activities available at the moment.</p>
+          <p className="py-12 text-center text-lg text-moss-700">No activities available at the moment.</p>
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {orderedActivities.map((activity) => (
+          <div className="grid auto-rows-[22rem] grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {orderedActivities.map((activity, index) => (
               <article
                 key={activity.id || `${activity.card_title}-${activity.display_order || 0}`}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
+                className={`group relative isolate overflow-hidden rounded-[1.75rem] bg-moss-900 ${index === 0 ? "md:col-span-2 lg:row-span-2" : ""}`}
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-brand-100">
-                  {activity.image_url ? (
-                    <img
-                      src={activity.image_url}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div className="h-full w-full bg-brand-800" />
-                  )}
-                  {activity.category_tag && (
-                    <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
-                      {activity.category_tag}
-                    </span>
-                  )}
-                </div>
+                {activity.image_url ? (
+                  <img
+                    src={activity.image_url}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-moss-700 to-moss-950" />
+                )}
+                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-moss-950/60 via-transparent to-transparent" />
 
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="font-serif text-xl font-semibold text-brand-900">{activity.card_title}</h3>
-                  <p className="mt-3 flex-1 leading-relaxed text-ink-muted">{activity.description}</p>
+                {activity.category_tag && (
+                  <span className="absolute left-4 top-4 rounded-full border border-white/40 bg-white/25 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
+                    {activity.category_tag}
+                  </span>
+                )}
+
+                <div className="absolute inset-x-3 bottom-3 flex items-end gap-4 rounded-3xl border border-white/60 bg-white/75 p-5 backdrop-blur-xl">
+                  <div className="min-w-0 flex-1">
+                    <h3 className={`font-semibold tracking-tight text-moss-950 ${index === 0 ? "text-2xl" : "text-lg"}`}>{activity.card_title}</h3>
+                    <p className={`mt-1.5 text-sm leading-relaxed text-moss-700 ${index === 0 ? "line-clamp-3" : "line-clamp-2"}`}>{activity.description}</p>
+                  </div>
                   <a
                     href={activity.learn_more_link || "/services"}
-                    className="mt-5 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-moss-950 text-white transition-transform group-hover:rotate-45"
                   >
-                    Learn More
-                    <span className="sr-only">about {activity.card_title}</span>
-                    <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                    <span className="sr-only">Learn more about {activity.card_title}</span>
                   </a>
                 </div>
               </article>

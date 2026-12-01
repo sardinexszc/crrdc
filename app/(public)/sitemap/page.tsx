@@ -19,7 +19,7 @@ const siteSections = [
 
 export default function SitemapPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-paper">
+    <main className="flex min-h-screen flex-col bg-canvas">
       <Header />
 
       <PageHero
