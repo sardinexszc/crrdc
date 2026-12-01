@@ -1,6 +1,7 @@
 "use client";
 
-import SectionHeading from "./common/section-heading";
+import { ArrowUpRight } from "lucide-react";
+import SectionHeading, { AccentTitle } from "./common/section-heading";
 
 interface ImpactContent {
   section_title?: string;
@@ -71,58 +72,68 @@ export default function Impact({ content }: ImpactProps) {
 
   const impactContent = content || defaultContent;
   return (
-    <section id="impact" className="bg-paper py-20 md:py-28">
-      <div className="mx-auto max-w-6xl px-5 lg:px-8">
-        <SectionHeading
-          title={impactContent.section_title}
-          description={impactContent.section_description}
-        />
+    <section id="impact" className="bg-canvas px-3 py-6 sm:px-5">
+      <div className="relative isolate overflow-hidden rounded-[2rem] bg-moss-950 py-20 text-white sm:rounded-[2.5rem] md:py-28">
+        <div aria-hidden="true" className="absolute -left-40 top-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-moss-500/30 blur-3xl" />
+        <div aria-hidden="true" className="absolute -right-32 bottom-0 -z-10 h-96 w-96 rounded-full bg-gold-400/10 blur-3xl" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-40 [background-image:linear-gradient(to_right,rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.04)_1px,transparent_1px)] [background-size:64px_64px]" />
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {impactContent.impact_cards?.map((card, index) => (
-            <article key={index} className="flex flex-col rounded-2xl border border-line bg-white p-7">
-              <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
-                <i aria-hidden="true" className={`fas fa-${card.icon} text-xl`}></i>
-              </span>
-              <h3 className="font-serif text-xl font-semibold text-brand-900">{card.title}</h3>
-              <p className="mt-3 flex-1 leading-relaxed text-ink-muted">{card.description}</p>
-              <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
-                <span className="block font-serif text-3xl font-semibold text-brand-800">{card.highlight}</span>
-                {card.stat}
-              </p>
-            </article>
-          ))}
-        </div>
+        <div className="mx-auto max-w-6xl px-5 lg:px-8">
+          <SectionHeading eyebrow="Impact" title={impactContent.section_title} description={impactContent.section_description} tone="dark" />
 
-        {impactContent.stats_section && (
-          <div className="mt-16 overflow-hidden rounded-2xl bg-brand-900 text-white">
-            <div className="grid gap-10 p-8 md:p-12 lg:grid-cols-2 lg:items-center">
-              <div>
-                <h3 className="font-serif text-3xl font-semibold">{impactContent.stats_section.title}</h3>
-                <p className="mt-4 max-w-md leading-relaxed text-white/80">
-                  {impactContent.stats_section.description}
-                </p>
+          <div className="grid gap-4 md:grid-cols-3">
+            {impactContent.impact_cards?.map((card, index) => (
+              <article
+                key={index}
+                className="group flex flex-col rounded-[1.75rem] border border-white/10 bg-white/[0.06] p-7 backdrop-blur-xl transition-colors hover:bg-white/[0.09]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-gold-400">
+                    <i aria-hidden="true" className={`fas fa-${card.icon}`}></i>
+                  </span>
+                  <span className="text-xs tabular-nums text-white/40">{String(index + 1).padStart(2, "0")}</span>
+                </div>
+                <p className="mt-10 text-5xl font-semibold tracking-tight">{card.highlight}</p>
+                <p className="mt-1 text-sm text-white/55">{card.stat}</p>
+                <h3 className="mt-8 border-t border-white/10 pt-6 text-xl font-semibold tracking-tight">{card.title}</h3>
+                <p className="mt-2 flex-1 leading-relaxed text-white/65">{card.description}</p>
+              </article>
+            ))}
+          </div>
+
+          {impactContent.stats_section && (
+            <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+              <div className="flex flex-col justify-between rounded-[1.75rem] bg-canvas p-8 text-moss-950 md:p-10">
+                <div>
+                  <h3 className="text-3xl font-semibold leading-tight tracking-tight">
+                    <AccentTitle text={impactContent.stats_section.title} />
+                  </h3>
+                  <p className="mt-4 max-w-md leading-relaxed text-moss-700">{impactContent.stats_section.description}</p>
+                </div>
                 {impactContent.stats_section.button_text && (
                   <a
                     href={impactContent.stats_section.button_link}
-                    className="mt-8 inline-flex h-12 items-center rounded-lg bg-gold-400 px-6 font-semibold text-brand-950 transition-colors hover:bg-gold-300"
+                    className="group mt-10 inline-flex h-12 items-center gap-3 self-start rounded-full bg-moss-950 pl-6 pr-1.5 font-medium text-white transition-colors hover:bg-moss-900"
                   >
                     {impactContent.stats_section.button_text}
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-400 text-moss-950 transition-transform group-hover:rotate-45">
+                      <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                    </span>
                   </a>
                 )}
               </div>
 
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10">
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/10">
                 {impactContent.stats_section.stats?.map((stat, index) => (
-                  <div key={index} className="flex flex-col gap-1 bg-brand-900 p-6">
-                    <dt className="text-sm text-white/75">{stat.label}</dt>
-                    <dd className="order-first font-serif text-4xl font-semibold text-gold-400">{stat.value}</dd>
+                  <div key={index} className="flex flex-col gap-1 bg-moss-950/80 p-6 backdrop-blur md:p-8">
+                    <dt className="text-sm text-white/55">{stat.label}</dt>
+                    <dd className="order-first text-4xl font-semibold tracking-tight md:text-5xl">{stat.value}</dd>
                   </div>
                 ))}
               </dl>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   );

@@ -5,6 +5,9 @@ import { Search, Eye, Download } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 
 import Pagination from "@/components/ui/Pagination";
+import { ui } from "@/components/ui/styles";
+import PageHeader from "../components/common/page-header";
+import { EmptyTable, TableSkeleton, chipClass, tdClass, thClass } from "../components/common/list-parts";
 
 interface Order {
   id: string;
@@ -99,7 +102,7 @@ export default function OrdersPage() {
       case "cancelled":
         return "bg-red-100 text-red-700";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-ink/10 text-ink-muted";
     }
   };
 
@@ -128,12 +131,11 @@ export default function OrdersPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#1e6508] border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium">Loading orders...</p>
+      <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8">
+        <div className="glass mx-auto max-w-7xl overflow-hidden rounded-[1.75rem]">
+          <TableSkeleton />
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -147,144 +149,123 @@ export default function OrdersPage() {
   };
 
   return (
-    <main className="flex-1 overflow-y-auto p-6">
-          {/* Page Header */}
-          <div className="flex items-center justify-between mb-6 animate-fade-in">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                Orders
-              </h1>
-              <p className="text-gray-600">Track and manage customer orders</p>
-            </div>
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#1e6508] to-[#2a8f0c] text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 group"
-            >
-              <Download className="w-5 h-5 group-hover:scale-110 transition-transform duration-200" />
+    <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <PageHeader
+          title="Orders"
+          description="Track and manage customer orders"
+          actions={
+            <button type="button" onClick={handleExport} className={ui.btnPrimary}>
+              <Download aria-hidden="true" className="h-4 w-4" />
               Export Orders
             </button>
-          </div>
+          }
+        />
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-            {[
-              { label: "Total Orders", value: stats.total, color: "text-gray-900" },
-              { label: "Pending", value: stats.pending, color: "text-yellow-600" },
-              { label: "Completed", value: stats.completed, color: "text-green-600" },
-              { label: "Revenue", value: `₱${stats.revenue.toLocaleString()}`, color: "text-gray-900" }
-            ].map((stat, index) => (
-              <div
-                key={stat.label}
-                className="bg-white rounded-xl shadow-sm p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 animate-fade-in group"
-                style={{ animationDelay: `${index * 100}ms` }}
+        {/* Stats */}
+        <dl className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {[
+            { label: "Total Orders", value: stats.total },
+            { label: "Pending", value: stats.pending },
+            { label: "Completed", value: stats.completed },
+            { label: "Revenue", value: `₱${stats.revenue.toLocaleString()}` },
+          ].map((stat, index) => (
+            <div
+              key={stat.label}
+              className={`portal-rise flex flex-col rounded-[1.75rem] p-5 ${index === 0 ? "glass-dark" : "glass"}`}
+              style={{ animationDelay: `${index * 60}ms` }}
+            >
+              <dt className={`text-sm ${index === 0 ? "text-white/70" : "text-ink-muted"}`}>{stat.label}</dt>
+              <dd className={`order-first text-3xl font-semibold tabular-nums tracking-tight ${index === 0 ? "text-white" : "text-ink"}`}>{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Filters */}
+        <div className="glass mb-6 flex flex-col gap-4 rounded-[1.75rem] p-4 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <label htmlFor="orders-search" className="sr-only">Search orders</label>
+            <input
+              id="orders-search"
+              type="text"
+              placeholder="Search orders..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className={`${ui.input} pl-10`}
+            />
+          </div>
+          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+            {statuses.map((status) => (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={selectedStatus === status}
+                onClick={() => setSelectedStatus(status)}
+                className={chipClass(selectedStatus === status)}
               >
-                <p className="text-sm text-gray-600 mb-1 group-hover:text-gray-700 transition-colors duration-200">{stat.label}</p>
-                <p className={`text-3xl font-bold ${stat.color} group-hover:text-[#1e6508] transition-colors duration-200`}>
-                  {stat.value}
-                </p>
-              </div>
+                {status.charAt(0).toUpperCase() + status.slice(1)} (
+                {status === "all" ? orders.length : orders.filter((o) => o.status === status).length})
+              </button>
             ))}
           </div>
+        </div>
 
-          {/* Filters */}
-          <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
-            <div className="flex flex-col md:flex-row gap-4">
-              {/* Search */}
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search orders..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1e6508]"
-                />
-              </div>
-
-              {/* Status Filter */}
-              <div className="flex gap-2 flex-wrap">
-                {statuses.map((status) => (
-                  <button
-                    key={status}
-                    onClick={() => setSelectedStatus(status)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-all ${selectedStatus === status
-                      ? "bg-[#1e6508] text-white"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                  >
-                    {status.charAt(0).toUpperCase() + status.slice(1)} (
-                    {status === "all" ? orders.length : orders.filter((o) => o.status === status).length})
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Orders Table */}
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Order ID</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Customer</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Contact</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Total</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Date</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
+        {/* Orders table */}
+        <div className="glass overflow-x-auto rounded-[1.75rem]">
+          <table className="w-full min-w-[48rem] text-sm">
+            <thead className="border-b border-ink/10 bg-white/40">
+              <tr>
+                <th className={thClass}>Order ID</th>
+                <th className={thClass}>Customer</th>
+                <th className={thClass}>Contact</th>
+                <th className={thClass}>Total</th>
+                <th className={thClass}>Status</th>
+                <th className={thClass}>Date</th>
+                <th className={`${thClass} text-right`}>Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink/[0.06]">
+              {getPaginatedOrders().map((order) => (
+                <tr key={order.id} className="transition-colors hover:bg-white/50">
+                  <td className={`${tdClass} font-semibold text-ink`}>{order.order_number}</td>
+                  <td className={`${tdClass} font-medium text-ink`}>{order.customer_name}</td>
+                  <td className={tdClass}>
+                    <p className="text-ink">{order.customer_email}</p>
+                    <p className="text-ink-muted">{order.customer_phone}</p>
+                  </td>
+                  <td className={`${tdClass} font-semibold tabular-nums text-ink`}>₱{Number(order.total_amount).toLocaleString()}</td>
+                  <td className={tdClass}>
+                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>{order.status}</span>
+                  </td>
+                  <td className={`${tdClass} text-ink-muted`}>{new Date(order.created_at).toLocaleDateString()}</td>
+                  <td className={`${tdClass} text-right`}>
+                    <button
+                      type="button"
+                      aria-label={`View order ${order.order_number}`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white hover:text-brand-800"
+                    >
+                      <Eye aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {getPaginatedOrders().map((order) => (
-                  <tr key={order.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4">
-                      <p className="font-semibold text-gray-900">{order.order_number}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-gray-900">{order.customer_name}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm">
-                        <p className="text-gray-700">{order.customer_email}</p>
-                        <p className="text-gray-500">{order.customer_phone}</p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 font-semibold text-gray-900">
-                      ₱{Number(order.total_amount).toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(order.status)}`}>
-                        {order.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {new Date(order.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4">
-                      <button className="text-blue-600 hover:text-blue-800 transition-colors">
-                        <Eye className="w-5 h-5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </tbody>
+          </table>
 
-            {filteredOrders.length === 0 && (
-              <div className="text-center py-12 text-gray-500">No orders found</div>
-            )}
-          </div>
+          {filteredOrders.length === 0 && <EmptyTable>No orders found</EmptyTable>}
+        </div>
 
-          {/* Pagination */}
-          {filteredOrders.length > 0 && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              itemsPerPage={itemsPerPage}
-              totalItems={filteredOrders.length}
-            />
-          )}
+        {filteredOrders.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            itemsPerPage={itemsPerPage}
+            totalItems={filteredOrders.length}
+          />
+        )}
+      </div>
     </main>
   );
 }

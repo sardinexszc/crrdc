@@ -180,8 +180,8 @@ export default function Products({ selectedCategory }: ProductsProps) {
     const chipClass = (active: boolean) =>
         `inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
             active
-                ? "border-brand-700 bg-brand-700 text-white"
-                : "border-line bg-white text-ink hover:border-brand-700 hover:text-brand-800"
+                ? "border-moss-950 bg-moss-950 text-white"
+                : "border-moss-950/10 bg-white/70 text-moss-950 backdrop-blur hover:bg-white"
         }`;
 
     return (
@@ -192,25 +192,25 @@ export default function Products({ selectedCategory }: ProductsProps) {
                     <div className="flex flex-col gap-3 sm:flex-row">
                         <div className="relative flex-1">
                             <label htmlFor="product-search" className="sr-only">Search products</label>
-                            <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
+                            <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-moss-700" />
                             <input
                                 id="product-search"
                                 type="search"
                                 placeholder="Search products..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="h-12 w-full rounded-lg border border-line bg-white pl-12 pr-4 text-ink placeholder:text-ink-muted/80 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                className="h-12 w-full rounded-full border border-moss-950/10 bg-white/70 pl-12 pr-4 text-moss-950 placeholder:text-moss-700/60 focus:border-moss-700 focus:outline-none focus:ring-2 focus:ring-moss-700/20"
                             />
                         </div>
 
                         <div className="relative sm:w-56">
                             <label htmlFor="product-sort" className="sr-only">Sort products</label>
-                            <ArrowUpDown aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                            <ArrowUpDown aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-moss-700" />
                             <select
                                 id="product-sort"
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value)}
-                                className="h-12 w-full appearance-none rounded-lg border border-line bg-white pl-11 pr-4 text-sm text-ink focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                className="h-12 w-full appearance-none rounded-full border border-moss-950/10 bg-white/70 pl-11 pr-4 text-sm text-moss-950 focus:border-moss-700 focus:outline-none focus:ring-2 focus:ring-moss-700/20"
                             >
                                 <option value="name">Sort by Name</option>
                                 <option value="price-low">Price: Low to High</option>
@@ -265,12 +265,12 @@ export default function Products({ selectedCategory }: ProductsProps) {
                                 return (
                                     <li
                                         key={product.id}
-                                        className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
+                                        className="group flex flex-col overflow-hidden rounded-[1.75rem] glass transition-transform duration-300 hover:-translate-y-0.5"
                                     >
-                                        <div className="relative aspect-square overflow-hidden bg-brand-50">
+                                        <div className="relative aspect-square overflow-hidden bg-sage-100">
                                             {product.image_url ? (
                                                 <>
-                                                    {!isImageLoaded && <div aria-hidden="true" className="absolute inset-0 animate-pulse bg-brand-100/70" />}
+                                                    {!isImageLoaded && <div aria-hidden="true" className="absolute inset-0 animate-pulse bg-sage-200/70" />}
                                                     <img
                                                         src={product.image_url}
                                                         alt={product.name}
@@ -280,40 +280,40 @@ export default function Products({ selectedCategory }: ProductsProps) {
                                                     />
                                                 </>
                                             ) : (
-                                                <div className="flex h-full w-full items-center justify-center bg-brand-800">
-                                                    <span aria-hidden="true" className="font-serif text-4xl font-semibold text-white/30">
+                                                <div className="flex h-full w-full items-center justify-center bg-moss-900">
+                                                    <span aria-hidden="true" className="text-4xl font-semibold tracking-tight text-white/30">
                                                         {product.name.charAt(0).toUpperCase()}
                                                     </span>
                                                 </div>
                                             )}
 
-                                            <span className="absolute left-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-brand-800">
+                                            <span className="absolute left-2 top-2 rounded-full border border-white/40 bg-white/25 backdrop-blur-md px-2.5 py-1 text-xs font-medium text-white">
                                                 {getCategoryDisplayName(product.category)}
                                             </span>
                                         </div>
 
                                         <div className="flex flex-1 flex-col p-4">
-                                            <h2 className="line-clamp-2 font-semibold text-ink">{product.name}</h2>
-                                            <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{product.description}</p>
+                                            <h2 className="line-clamp-2 font-semibold text-moss-950">{product.name}</h2>
+                                            <p className="mt-1 line-clamp-2 text-sm text-moss-700">{product.description}</p>
 
                                             <div className="mt-3 flex items-center justify-between">
-                                                <span className="font-serif text-xl font-semibold text-brand-800">
+                                                <span className="text-xl font-semibold tracking-tight text-moss-900">
                                                     ₱{product.price.toLocaleString()}
                                                 </span>
-                                                <span className="flex text-gold-700" aria-hidden="true">
+                                                <span className="flex text-moss-700" aria-hidden="true">
                                                     {Array.from({ length: 5 }).map((_, i) => (
                                                         <Star key={i} className="h-3 w-3 fill-current" />
                                                     ))}
                                                 </span>
                                             </div>
 
-                                            <p className={`mt-2 text-xs font-medium ${inStock ? "text-brand-700" : "text-red-700"}`}>
+                                            <p className={`mt-2 text-xs font-medium ${inStock ? "text-moss-700" : "text-red-700"}`}>
                                                 {inStock ? "In Stock" : "Out of Stock"}
                                             </p>
 
                                             <button
                                                 type="button"
-                                                className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
+                                                className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-moss-950 text-sm font-medium text-white transition-colors hover:bg-moss-900"
                                             >
                                                 <ShoppingCart aria-hidden="true" className="h-4 w-4" />
                                                 Add to Cart
@@ -330,7 +330,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
                                     type="button"
                                     onClick={() => handlePageChange(currentPage - 1)}
                                     disabled={currentPage === 1}
-                                    className="h-10 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink hover:border-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="h-10 rounded-full border border-moss-950/10 bg-white/70 px-4 text-sm font-medium text-moss-950 hover:border-moss-950/30 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     Previous
                                 </button>
@@ -342,8 +342,8 @@ export default function Products({ selectedCategory }: ProductsProps) {
                                         onClick={() => handlePageChange(page)}
                                         className={`h-10 min-w-10 rounded-lg px-3 text-sm font-medium ${
                                             page === currentPage
-                                                ? "bg-brand-700 text-white"
-                                                : "border border-line bg-white text-ink hover:border-brand-700"
+                                                ? "bg-moss-950 text-white"
+                                                : "border border-moss-950/10 bg-white text-moss-950 hover:border-moss-950/30"
                                         }`}
                                     >
                                         {page}
@@ -353,14 +353,14 @@ export default function Products({ selectedCategory }: ProductsProps) {
                                     type="button"
                                     onClick={() => handlePageChange(currentPage + 1)}
                                     disabled={currentPage === totalPages}
-                                    className="h-10 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink hover:border-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="h-10 rounded-full border border-moss-950/10 bg-white/70 px-4 text-sm font-medium text-moss-950 hover:border-moss-950/30 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     Next
                                 </button>
                             </nav>
                         )}
 
-                        <p className="mt-6 text-center text-sm text-ink-muted" aria-live="polite">
+                        <p className="mt-6 text-center text-sm text-moss-700" aria-live="polite">
                             Showing {paginatedProducts.length} of {filteredProducts.length} products
                         </p>
                     </>

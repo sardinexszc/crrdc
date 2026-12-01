@@ -101,15 +101,18 @@ export default function HomePage() {
   if (loading) {
     // Lightweight skeleton instead of the full-screen 5.8 MB GIF.
     return (
-      <main className="min-h-screen flex flex-col" aria-busy="true">
+      <main className="flex min-h-screen flex-col bg-canvas" aria-busy="true">
         <Header />
-        <div className="bg-brand-900">
-          <div className="mx-auto max-w-6xl px-5 py-24 md:py-32 lg:px-8 lg:py-40 animate-pulse">
-            <div className="h-1 w-14 rounded-full bg-gold-400/60 mb-6" />
-            <div className="h-12 w-3/4 max-w-2xl rounded-lg bg-white/15" />
-            <div className="mt-4 h-12 w-1/2 max-w-md rounded-lg bg-white/15" />
-            <div className="mt-8 h-5 w-full max-w-xl rounded bg-white/10" />
-            <div className="mt-3 h-5 w-2/3 max-w-lg rounded bg-white/10" />
+        <div className="studio-backdrop">
+          <div className="mx-auto grid max-w-6xl animate-pulse gap-12 px-5 pb-24 pt-16 lg:grid-cols-[1.25fr_1fr] lg:px-8 lg:pt-20">
+            <div>
+              <div className="h-7 w-72 rounded-full bg-white/70" />
+              <div className="mt-8 h-14 w-full max-w-xl rounded-2xl bg-moss-950/10" />
+              <div className="mt-3 h-14 w-2/3 max-w-md rounded-2xl bg-moss-950/10" />
+              <div className="mt-8 h-5 w-full max-w-lg rounded-full bg-moss-950/[0.07]" />
+              <div className="mt-10 h-14 w-48 rounded-full bg-moss-950/15" />
+            </div>
+            <div className="glass h-80 rounded-[2rem]" />
           </div>
         </div>
         <span className="sr-only">Loading content…</span>
@@ -117,10 +120,17 @@ export default function HomePage() {
     );
   }
 
+  // The hero shows two of the About section's figures (same fallbacks as About).
+  const about = contentData.about || {};
+  const heroStats = [
+    { value: about.stat1_number || "45+", label: about.stat1_label || "Years of Excellence" },
+    { value: about.stat3_number || "150+", label: about.stat3_label || "Projects Completed" },
+  ];
+
   return (
-    <main className="min-h-screen flex flex-col">
+    <main className="flex min-h-screen flex-col bg-canvas">
       <Header />
-      <Hero content={contentData.hero} />
+      <Hero content={contentData.hero} stats={heroStats} />
       <About content={contentData.about} />
       <Mission content={contentData.mission} />
       <Impact content={contentData.impact} />

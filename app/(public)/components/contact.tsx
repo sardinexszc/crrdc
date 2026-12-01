@@ -144,55 +144,58 @@ export default function Contact({ content }: ContactProps) {
   ].filter((social) => social.url && social.url !== "#");
 
   const inputClass =
-    "w-full rounded-lg border border-line bg-white px-4 py-3 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30";
+    "w-full rounded-2xl border border-moss-950/10 bg-white/75 px-4 py-3.5 text-moss-950 placeholder:text-moss-700/60 focus:border-moss-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-moss-700/20";
+  const iconTile = "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-moss-950 text-gold-400";
 
   return (
     <>
       <ToastContainer toasts={toasts} onClose={removeToast} />
-      <section id="contact" className="bg-white py-20 md:py-28">
+      <section id="contact" className="relative isolate overflow-hidden bg-canvas py-24 md:py-32">
+        <div aria-hidden="true" className="absolute -right-40 top-20 -z-10 h-[32rem] w-[32rem] rounded-full bg-sage-200/80 blur-3xl" />
         <div className="mx-auto max-w-6xl px-5 lg:px-8">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             {/* Contact details */}
             <div className="flex flex-col">
               <SectionHeading
+                eyebrow="Contact"
                 title={contactContent.section_title}
                 description={contactContent.description}
                 align="left"
               />
 
-              <ul className="space-y-6">
-                <li className="flex gap-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+              <ul className="glass divide-y divide-moss-950/10 rounded-[1.75rem] px-6">
+                <li className="flex items-center gap-4 py-5">
+                  <span className={iconTile}>
                     <MapPin aria-hidden="true" className="h-5 w-5" />
                   </span>
                   <div>
-                    <h3 className="font-semibold text-brand-900">{contactContent.address_title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">{contactContent.full_address}</p>
+                    <h3 className="font-semibold text-moss-950">{contactContent.address_title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-moss-700">{contactContent.full_address}</p>
                   </div>
                 </li>
-                <li className="flex gap-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                <li className="flex items-center gap-4 py-5">
+                  <span className={iconTile}>
                     <Phone aria-hidden="true" className="h-5 w-5" />
                   </span>
                   <div>
-                    <h3 className="font-semibold text-brand-900">{contactContent.phone_label}</h3>
+                    <h3 className="font-semibold text-moss-950">{contactContent.phone_label}</h3>
                     <a
                       href={`tel:${String(contactContent.phone_number || "").replace(/[^+\d]/g, "")}`}
-                      className="mt-1 block text-sm text-ink-muted hover:text-brand-800"
+                      className="mt-1 block text-sm text-moss-700 hover:text-moss-950"
                     >
                       {contactContent.phone_number}
                     </a>
                   </div>
                 </li>
-                <li className="flex gap-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                <li className="flex items-center gap-4 py-5">
+                  <span className={iconTile}>
                     <Mail aria-hidden="true" className="h-5 w-5" />
                   </span>
                   <div>
-                    <h3 className="font-semibold text-brand-900">Email</h3>
+                    <h3 className="font-semibold text-moss-950">Email</h3>
                     <a
                       href={`mailto:${contactContent.email_address}`}
-                      className="mt-1 block text-sm text-ink-muted hover:text-brand-800"
+                      className="mt-1 block text-sm text-moss-700 hover:text-moss-950"
                     >
                       {contactContent.email_address}
                     </a>
@@ -201,7 +204,7 @@ export default function Contact({ content }: ContactProps) {
               </ul>
 
               <div className="mt-10">
-                <h3 className="mb-4 font-semibold text-brand-900">Follow Us</h3>
+                <h3 className="mb-4 font-semibold text-moss-950">Follow Us</h3>
                 <div className="flex flex-wrap gap-3">
                   {socials.map((social) => (
                     <a
@@ -210,7 +213,7 @@ export default function Contact({ content }: ContactProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${social.label} (opens in a new tab)`}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-brand-800 transition-colors hover:border-brand-700 hover:bg-brand-50"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-moss-950/10 bg-white/70 text-moss-950 transition-colors hover:bg-moss-950 hover:text-white"
                     >
                       <i aria-hidden="true" className={`${social.icon} text-lg`}></i>
                     </a>
@@ -218,7 +221,7 @@ export default function Contact({ content }: ContactProps) {
                 </div>
               </div>
 
-              <div className="mt-10 overflow-hidden rounded-2xl border border-line">
+              <div className="mt-10 overflow-hidden rounded-[1.75rem] border border-white/70 shadow-[0_20px_40px_-24px_rgb(18_24_18/0.4)]">
                 {contactContent.map_embed_url ? (
                   <iframe
                     title="CRRDC Location Map"
@@ -229,8 +232,8 @@ export default function Contact({ content }: ContactProps) {
                     referrerPolicy="no-referrer-when-downgrade"
                   ></iframe>
                 ) : (
-                  <div className="flex h-56 w-full items-center justify-center bg-brand-50 md:h-64">
-                    <p className="text-ink-muted">Map embed URL not provided</p>
+                  <div className="flex h-56 w-full items-center justify-center bg-sage-100 md:h-64">
+                    <p className="text-moss-700">Map embed URL not provided</p>
                   </div>
                 )}
               </div>
@@ -239,38 +242,38 @@ export default function Contact({ content }: ContactProps) {
             {/* Contact form */}
             <div>
               <form
-                className="rounded-2xl border border-line bg-paper p-6 sm:p-10"
+                className="glass rounded-[2rem] p-6 sm:p-10 lg:sticky lg:top-28"
                 onSubmit={handleSubmit}
                 aria-labelledby="contact-form-title"
               >
-                <h3 id="contact-form-title" className="mb-8 font-serif text-2xl font-semibold text-brand-900">
-                  Send Us a Message
+                <h3 id="contact-form-title" className="mb-8 text-3xl font-semibold tracking-tight text-moss-950">
+                  Send Us a <span className="font-serif font-normal italic">Message</span>
                 </h3>
 
                 <div className="space-y-5">
                   <div>
-                    <label htmlFor="name" className="mb-2 block text-sm font-medium text-ink">
+                    <label htmlFor="name" className="mb-2 block text-sm font-medium text-moss-950">
                       Your Name
                     </label>
                     <input type="text" id="name" autoComplete="name" value={formData.name} onChange={handleInputChange} className={inputClass} placeholder="Enter your name" required />
                   </div>
 
                   <div>
-                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
+                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-moss-950">
                       Email Address
                     </label>
                     <input type="email" id="email" autoComplete="email" value={formData.email} onChange={handleInputChange} className={inputClass} placeholder="Enter your email" required />
                   </div>
 
                   <div>
-                    <label htmlFor="subject" className="mb-2 block text-sm font-medium text-ink">
+                    <label htmlFor="subject" className="mb-2 block text-sm font-medium text-moss-950">
                       Subject
                     </label>
                     <input type="text" id="subject" value={formData.subject} onChange={handleInputChange} className={inputClass} placeholder="Enter subject" required />
                   </div>
 
                   <div>
-                    <label htmlFor="message" className="mb-2 block text-sm font-medium text-ink">
+                    <label htmlFor="message" className="mb-2 block text-sm font-medium text-moss-950">
                       Message
                     </label>
                     <textarea id="message" value={formData.message} onChange={handleInputChange} rows={5} className={inputClass} placeholder="Write your message here..." required></textarea>
@@ -280,7 +283,7 @@ export default function Contact({ content }: ContactProps) {
                     type="submit"
                     disabled={isSubmitting}
                     aria-busy={isSubmitting}
-                    className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-brand-700 px-6 font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-ink-muted/40"
+                    className="inline-flex h-14 w-full items-center justify-center rounded-full bg-moss-950 px-6 font-medium text-white transition-colors hover:bg-moss-900 disabled:cursor-not-allowed disabled:bg-moss-700/40"
                   >
                     {isSubmitting ? "Sending..." : "Send Message"}
                   </button>
