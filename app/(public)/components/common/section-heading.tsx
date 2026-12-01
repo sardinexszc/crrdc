@@ -7,20 +7,20 @@ type SectionHeadingProps = {
   as?: "h1" | "h2";
 };
 
-// Splits a title so its last word can be set in the serif italic accent.
+// Splits a title so its last word can carry the muted accent colour.
 export function AccentTitle({ text }: { text?: string }) {
   const words = (text || "").trim().split(/\s+/);
   if (words.length < 2) return <>{text}</>;
   const last = words.pop();
   return (
     <>
-      {words.join(" ")} <span className="font-serif font-normal italic tracking-normal">{last}</span>
+      {words.join(" ")} <span className="text-moss-500">{last}</span>
     </>
   );
 }
 
-// Shared heading for public sections: small eyebrow pill, large sans title with
-// a serif italic last word, optional lead.
+// Shared heading for public sections: small mono eyebrow pill, large display
+// title with a muted last word, optional lead.
 export default function SectionHeading({
   title,
   description,
@@ -35,7 +35,7 @@ export default function SectionHeading({
     <div className={`${centered ? "mx-auto text-center" : ""} mb-12 max-w-3xl md:mb-16`}>
       {eyebrow && (
         <span
-          className={`mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${
+          className={`mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[0.6875rem] font-medium uppercase tracking-wider ${
             dark ? "border-white/15 bg-white/5 text-white/70" : "border-moss-950/10 bg-white/60 text-moss-700 backdrop-blur"
           }`}
         >

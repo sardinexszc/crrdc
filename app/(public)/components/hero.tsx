@@ -42,7 +42,7 @@ export default function Hero({ content, stats = [] }: HeroProps) {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:pb-28 md:pt-16 lg:grid-cols-[1.25fr_1fr] lg:gap-10 lg:px-8 lg:pt-20">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-moss-950/10 bg-white/60 py-1 pl-1 pr-3 text-xs font-medium text-moss-700 backdrop-blur">
-            <span className="rounded-full bg-moss-950 px-2 py-0.5 text-[0.6875rem] text-white">CLSU</span>
+            <span className="rounded-full bg-moss-950 px-2 py-0.5 font-mono text-[0.625rem] tracking-wider text-white">CLSU</span>
             Crops and Resources Research and Development Center
           </span>
 
@@ -80,10 +80,10 @@ export default function Hero({ content, stats = [] }: HeroProps) {
               <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-moss-950 shadow-[0_18px_30px_-16px_rgb(18_24_18/0.7)] sm:h-24 sm:w-24">
                 <img src="/images/crrdc.png" alt="" width={72} height={72} className="h-14 w-14 sm:h-16 sm:w-16" />
               </span>
-              <span className="rounded-full border border-moss-950/10 bg-white/70 px-3 py-1 text-xs font-medium text-moss-700">Science City of Muñoz</span>
+              <span className="rounded-full border border-moss-950/10 bg-white/70 px-3 py-1 font-mono text-[0.6875rem] uppercase tracking-wider text-moss-700">Science City of Muñoz</span>
             </div>
-            <p className="mt-10 text-2xl font-semibold leading-tight tracking-tight text-moss-950 sm:text-3xl">
-              Crops and Resources <span className="font-serif font-normal italic">Research</span> and Development Center
+            <p className="mt-10 font-display text-2xl font-semibold leading-tight tracking-tight text-moss-950 sm:text-3xl">
+              Crops and Resources <span className="text-moss-500">Research</span> and Development Center
             </p>
             <p className="mt-2 text-sm text-moss-700">Central Luzon State University</p>
           </div>
@@ -92,13 +92,13 @@ export default function Hero({ content, stats = [] }: HeroProps) {
             <div className="relative -mt-6 grid grid-cols-2 gap-3 px-3 sm:px-6">
               {first && (
                 <div className="rounded-3xl bg-moss-950 p-5 text-white shadow-[0_20px_40px_-20px_rgb(18_24_18/0.8)]">
-                  <p className="text-3xl font-semibold tracking-tight sm:text-4xl">{first.value}</p>
+                  <p className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{first.value}</p>
                   <p className="mt-1 text-xs text-white/60 sm:text-sm">{first.label}</p>
                 </div>
               )}
               {second && (
                 <div className="glass rounded-3xl p-5 [animation-delay:1.2s] studio-float">
-                  <p className="text-3xl font-semibold tracking-tight text-moss-950 sm:text-4xl">{second.value}</p>
+                  <p className="font-display text-3xl font-semibold tracking-tight text-moss-950 sm:text-4xl">{second.value}</p>
                   <p className="mt-1 text-xs text-moss-700 sm:text-sm">{second.label}</p>
                 </div>
               )}

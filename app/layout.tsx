@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Inter, JetBrains_Mono, Manrope, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const sourceSerif = Source_Serif_4({
     variable: "--font-source-serif",
     subsets: ["latin"],
-    style: ["normal", "italic"],
     display: "swap",
 });
+// Public site type system: Manrope for headings and figures, Inter for body
+// text, JetBrains Mono for small labels and numbering.
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
+const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
     title: "Crops and Resources Research and Development Center",
@@ -24,7 +27,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en" className={`${inter.variable} ${sourceSerif.variable}`}>
+        <html lang="en" className={`${inter.variable} ${sourceSerif.variable} ${manrope.variable} ${jetbrainsMono.variable}`}>
             <body className="font-sans antialiased">
                 {children}
             </body>

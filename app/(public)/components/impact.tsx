@@ -91,9 +91,9 @@ export default function Impact({ content }: ImpactProps) {
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-gold-400">
                     <i aria-hidden="true" className={`fas fa-${card.icon}`}></i>
                   </span>
-                  <span className="text-xs tabular-nums text-white/40">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="font-mono text-xs tabular-nums text-white/40">{String(index + 1).padStart(2, "0")}</span>
                 </div>
-                <p className="mt-10 text-5xl font-semibold tracking-tight">{card.highlight}</p>
+                <p className="mt-10 font-display text-5xl font-semibold tracking-tight">{card.highlight}</p>
                 <p className="mt-1 text-sm text-white/55">{card.stat}</p>
                 <h3 className="mt-8 border-t border-white/10 pt-6 text-xl font-semibold tracking-tight">{card.title}</h3>
                 <p className="mt-2 flex-1 leading-relaxed text-white/65">{card.description}</p>

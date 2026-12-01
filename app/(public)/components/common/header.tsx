@@ -58,7 +58,7 @@ export default function Header() {
             <img src="/images/crrdc.png" alt="" width={32} height={32} className="h-7 w-7 sm:h-8 sm:w-8" />
           </span>
           <span className="leading-none">
-            <span className="block text-[0.95rem] font-semibold tracking-tight text-moss-950">CRRDC</span>
+            <span className="block font-display text-[0.95rem] font-bold tracking-tight text-moss-950">CRRDC</span>
             <span className="mt-0.5 hidden text-[0.6875rem] text-moss-700 sm:block">Central Luzon State University</span>
           </span>
         </Link>
@@ -124,9 +124,9 @@ export default function Header() {
                   href={link.href}
                   onClick={() => setIsOpen(false)}
                   aria-current={isActive(link.href) ? "page" : undefined}
-                  className="flex items-baseline gap-4 rounded-2xl px-3 py-3 text-3xl font-medium tracking-tight text-moss-950 hover:bg-white/70"
+                  className="flex items-baseline gap-4 rounded-2xl px-3 py-3 font-display text-3xl font-semibold tracking-tight text-moss-950 hover:bg-white/70"
                 >
-                  <span className="w-6 text-xs font-medium tabular-nums text-moss-500">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="w-6 font-mono text-xs font-medium tabular-nums text-moss-500">{String(index + 1).padStart(2, "0")}</span>
                   {link.label}
                 </Link>
               </li>
