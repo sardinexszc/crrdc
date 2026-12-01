@@ -745,12 +745,12 @@ export default function DocumentManagementPage() {
                     Export
                   </button>
                   {showExportMenu && (
-                    <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
-                      <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                    <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-3xl glass py-1">
+                      <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-white/70">
                         <FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-ink-muted" />
                         Export as Excel
                       </button>
-                      <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                      <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-white/70">
                         <FileText aria-hidden="true" className="h-4 w-4 text-ink-muted" />
                         Export as PDF
                       </button>
@@ -766,9 +766,9 @@ export default function DocumentManagementPage() {
           />
 
           {/* Google Drive connection */}
-          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-6 flex flex-col gap-3 rounded-[1.75rem] glass p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${driveStatus?.connected ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800"}`}>
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${driveStatus?.connected ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800"}`}>
                 <HardDrive aria-hidden="true" className="h-5 w-5" />
               </span>
               <div className="min-w-0">
@@ -796,7 +796,7 @@ export default function DocumentManagementPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-line bg-white p-4 sm:p-6 mb-6">
+          <div className="rounded-[1.75rem] glass p-4 sm:p-6 mb-6">
             <div className="mb-6">
               <div className="relative">
                 <label htmlFor="doc-search" className="sr-only">Search documents</label>
@@ -810,7 +810,7 @@ export default function DocumentManagementPage() {
                     setSearchTerm(e.target.value);
                     resetPage();
                   }}
-                  className="h-11 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-11 w-full rounded-xl border border-ink/10 bg-white/75 pl-10 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 />
               </div>
             </div>
@@ -824,7 +824,7 @@ export default function DocumentManagementPage() {
                     setFilterCategory(e.target.value);
                     resetPage();
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="">All Categories</option>
                   {filterCategoryOptions.map((cat) => (
@@ -841,7 +841,7 @@ export default function DocumentManagementPage() {
                     setFilterStatus(e.target.value);
                     resetPage();
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="">All Status</option>
                   {documentStatuses.map((status) => (
@@ -858,7 +858,7 @@ export default function DocumentManagementPage() {
                     setFilterConfidentiality(e.target.value);
                     resetPage();
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="">All Levels</option>
                   {confidentialityLevels.map((level) => (
@@ -872,7 +872,7 @@ export default function DocumentManagementPage() {
                 <select id="doc-sort-by"
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value as "created_at" | "name" | "category" | "status" | "confidentiality" | "document_date")}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="created_at">Date Added</option>
                   <option value="name">Name</option>
@@ -894,7 +894,7 @@ export default function DocumentManagementPage() {
                     setDateFrom(e.target.value);
                     resetPage();
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 />
               </div>
 
@@ -907,7 +907,7 @@ export default function DocumentManagementPage() {
                     setDateTo(e.target.value);
                     resetPage();
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 />
               </div>
 
@@ -916,7 +916,7 @@ export default function DocumentManagementPage() {
                 <select id="doc-sort-direction"
                   value={sortDirection}
                   onChange={(e) => setSortDirection(e.target.value as "asc" | "desc")}
-                  className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                  className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 >
                   <option value="desc">Descending</option>
                   <option value="asc">Ascending</option>
@@ -946,15 +946,15 @@ export default function DocumentManagementPage() {
           )}
 
           {/* View Toggle */}
-          <div role="group" aria-label="View" className="mb-4 inline-flex gap-1 rounded-lg border border-line bg-white p-1">
+          <div role="group" aria-label="View" className="mb-4 inline-flex gap-1 rounded-2xl glass p-1">
             <button
               type="button"
               aria-pressed={viewType === "list"}
               onClick={() => setViewType("list")}
               className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "list"
-                  ? "bg-brand-700 text-white"
-                  : "border border-line bg-white text-ink hover:border-brand-700"
+                  ? "bg-brand-950 text-white shadow-sm"
+                  : "border border-ink/10 bg-white text-ink hover:border-brand-700"
               }`}
             >
               List View
@@ -965,8 +965,8 @@ export default function DocumentManagementPage() {
               onClick={() => setViewType("grid")}
               className={`h-8 rounded-md px-3 text-sm font-medium ${
                 viewType === "grid"
-                  ? "bg-brand-700 text-white"
-                  : "border border-line bg-white text-ink hover:border-brand-700"
+                  ? "bg-brand-950 text-white shadow-sm"
+                  : "border border-ink/10 bg-white text-ink hover:border-brand-700"
               }`}
             >
               Grid View
@@ -975,63 +975,63 @@ export default function DocumentManagementPage() {
 
           {/* Documents */}
           {loading ? (
-            <div className="overflow-hidden rounded-xl border border-line bg-white">
+            <div className="overflow-hidden rounded-[1.75rem] glass">
               <TableSkeleton />
             </div>
           ) : sortedFilteredDocuments.length === 0 ? (
-            <div className="rounded-xl border border-line bg-white">
+            <div className="rounded-[1.75rem] glass">
               <EmptyTable>No documents found</EmptyTable>
             </div>
           ) : viewType === "list" ? (
             <div>
-              <div className="overflow-x-auto rounded-xl border border-line bg-white">
+              <div className="overflow-x-auto rounded-[1.75rem] glass">
                 <table className="w-full border-collapse text-sm">
                   <thead className="bg-paper">
                     <tr>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Name</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Type</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Category</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Uploaded By</th>
-                      <th className="border-b border-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Date</th>
-                      <th className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Name</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Type</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Category</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Uploaded By</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Date</th>
+                      <th className="border-b border-ink/10 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedDocuments.map((doc) => (
                     <tr key={doc.id} className="cursor-pointer transition-colors hover:bg-brand-50/40" onClick={() => setViewingDocument(doc)}>
-                      <td className="border-b border-line px-4 py-3 text-ink font-medium">{doc.document_name}</td>
-                      <td className="border-b border-line px-4 py-3 text-ink">{titleCase(doc.document_label)}</td>
-                      <td className="border-b border-line px-4 py-3 text-ink">{titleCase(doc.document_category)}</td>
-                      <td className="border-b border-line px-4 py-3">
+                      <td className="border-b border-ink/10 px-4 py-3 text-ink font-medium">{doc.document_name}</td>
+                      <td className="border-b border-ink/10 px-4 py-3 text-ink">{titleCase(doc.document_label)}</td>
+                      <td className="border-b border-ink/10 px-4 py-3 text-ink">{titleCase(doc.document_category)}</td>
+                      <td className="border-b border-ink/10 px-4 py-3">
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                             doc.status === "approved"
                               ? "bg-brand-100 text-brand-900"
                               : doc.status === "pending"
                               ? "bg-yellow-100 text-yellow-800"
-                              : "bg-line text-ink-muted"
+                              : "bg-ink/10 text-ink-muted"
                           }`}
                         >
                           {titleCase(doc.status)}
                         </span>
                       </td>
-                      <td className="border-b border-line px-4 py-3">
+                      <td className="border-b border-ink/10 px-4 py-3">
                         <div className="text-sm">
                           <p className="font-medium text-ink">{doc.uploader_info.admin_name}</p>
                           <p className="text-ink">{doc.uploader_info.admin_email}</p>
                         </div>
                       </td>
-                      <td className="border-b border-line px-4 py-3 text-sm text-ink">
+                      <td className="border-b border-ink/10 px-4 py-3 text-sm text-ink">
                         {new Date(doc.created_at).toLocaleDateString()}
                       </td>
-                      <td className="border-b border-line px-4 py-3">
+                      <td className="border-b border-ink/10 px-4 py-3">
                         <div className="flex gap-2 justify-center" onClick={(e) => e.stopPropagation()}>
                           <button
                             aria-label="Edit document"
                               title="Edit document"
                               onClick={() => handleEdit(doc)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 hover:text-brand-800"
                           >
                             <Edit2 aria-hidden="true" className="h-4 w-4" />
                           </button>
@@ -1039,7 +1039,7 @@ export default function DocumentManagementPage() {
                             aria-label="Delete document"
                               title="Delete document"
                               onClick={() => handleDelete(doc.id)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-700 hover:bg-red-50"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-red-700 hover:bg-red-50"
                           >
                             <Trash2 aria-hidden="true" className="h-4 w-4" />
                           </button>
@@ -1055,7 +1055,7 @@ export default function DocumentManagementPage() {
                             </a>
                           )}
                           {getAttachmentLinks(doc).length > 1 && (
-                            <span className="text-xs bg-paper text-ink px-2 py-1 rounded">
+                            <span className="text-xs bg-white/55 text-ink px-2 py-1 rounded">
                               {getAttachmentLinks(doc).length}
                             </span>
                           )}
@@ -1075,7 +1075,7 @@ export default function DocumentManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Previous
                     </button>
@@ -1086,8 +1086,8 @@ export default function DocumentManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-brand-700 text-white"
-                              : "border border-line text-ink hover:bg-brand-50"
+                              ? "bg-brand-950 text-white shadow-sm"
+                              : "border border-ink/10 text-ink hover:bg-white/70"
                           }`}
                         >
                           {page}
@@ -1097,7 +1097,7 @@ export default function DocumentManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Next
                     </button>
@@ -1111,7 +1111,7 @@ export default function DocumentManagementPage() {
                 {paginatedDocuments.map((doc) => (
                 <div
                   key={doc.id}
-                  className="cursor-pointer rounded-xl border border-line bg-white p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
+                  className="cursor-pointer rounded-[1.75rem] glass p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
                   onClick={() => setViewingDocument(doc)}
                 >
                   <div className="mb-4">
@@ -1129,7 +1129,7 @@ export default function DocumentManagementPage() {
                             ? "bg-brand-100 text-brand-900"
                             : doc.status === "pending"
                             ? "bg-yellow-100 text-yellow-800"
-                            : "bg-line text-ink-muted"
+                            : "bg-ink/10 text-ink-muted"
                         }`}
                       >
                         {titleCase(doc.status)}
@@ -1146,7 +1146,7 @@ export default function DocumentManagementPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleEdit(doc)}
-                      className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-brand-50 rounded transition"
+                      className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-white/70 rounded transition"
                     >
                       Edit
                     </button>
@@ -1161,7 +1161,7 @@ export default function DocumentManagementPage() {
                         href={getAttachmentLinks(doc)[0]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-brand-50 rounded transition"
+                        className="flex-1 text-brand-700 hover:text-brand-900 font-bold py-1 hover:bg-white/70 rounded transition"
                       >
                         Link{getAttachmentLinks(doc).length > 1 ? ` (${getAttachmentLinks(doc).length})` : ""}
                       </a>
@@ -1179,7 +1179,7 @@ export default function DocumentManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Previous
                     </button>
@@ -1190,8 +1190,8 @@ export default function DocumentManagementPage() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-3 py-2 rounded-lg font-medium ${
                             currentPage === page
-                              ? "bg-brand-700 text-white"
-                              : "border border-line text-ink hover:bg-brand-50"
+                              ? "bg-brand-950 text-white shadow-sm"
+                              : "border border-ink/10 text-ink hover:bg-white/70"
                           }`}
                         >
                           {page}
@@ -1201,7 +1201,7 @@ export default function DocumentManagementPage() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 border border-line rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-50"
+                      className="px-4 py-2 border border-ink/10 rounded-lg text-ink font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/70"
                     >
                       Next
                     </button>
@@ -1250,7 +1250,7 @@ export default function DocumentManagementPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, document_id: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                  className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                   placeholder="e.g., DOC-001, DOC-002"
                 />
               </div>
@@ -1263,7 +1263,7 @@ export default function DocumentManagementPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, document_name: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                  className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                 />
               </div>
 
@@ -1273,7 +1273,7 @@ export default function DocumentManagementPage() {
                   <select id="doc-document-category"
                     value={formData.document_category}
                     onChange={(e) => setFormData({ ...formData, document_category: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     <option value="">Select Category</option>
                     {documentCategories.map((cat) => (
@@ -1292,7 +1292,7 @@ export default function DocumentManagementPage() {
                     value={formData.document_label}
                     onChange={(e) => setFormData({ ...formData, document_label: e.target.value })}
                     placeholder="Select or type a document label"
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   />
                   <datalist id="document-label-options">
                     {selectedLabelOptions.map((type) => (
@@ -1309,7 +1309,7 @@ export default function DocumentManagementPage() {
                     type="text"
                     value={formData.custom_category}
                     onChange={(e) => setFormData({ ...formData, custom_category: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Enter custom category"
                   />
                 </div>
@@ -1322,7 +1322,7 @@ export default function DocumentManagementPage() {
                     type="date"
                     value={formData.document_date}
                     onChange={(e) => setFormData({ ...formData, document_date: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   />
                   <p className="text-xs text-ink-muted mt-1">Required before uploading files. Folder uses this year.</p>
                 </div>
@@ -1334,7 +1334,7 @@ export default function DocumentManagementPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, confidentiality_level: e.target.value as "public" | "internal" | "confidential" | "restricted" })
                     }
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {confidentialityLevels.map((level) => (
                       <option key={level} value={level}>
@@ -1351,7 +1351,7 @@ export default function DocumentManagementPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, status: e.target.value as "pending" | "approved" | "archived" })
                     }
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                   >
                     {documentStatuses.map((status) => (
                       <option key={status} value={status}>
@@ -1367,7 +1367,7 @@ export default function DocumentManagementPage() {
                     type="text"
                     value={formData.submitted_by}
                     onChange={(e) => setFormData({ ...formData, submitted_by: e.target.value })}
-                    className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Employee name or ID"
                   />
                 </div>
@@ -1381,7 +1381,7 @@ export default function DocumentManagementPage() {
                   multiple
                   disabled={uploadingAttachments}
                   onChange={(e) => uploadDocumentAttachments(e.target.files)}
-                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
+                  className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium"
                 />
                 <p className="text-xs text-ink-muted mt-1">Supports multiple files. PDFs/images recommended.</p>
 
@@ -1397,7 +1397,7 @@ export default function DocumentManagementPage() {
                       </button>
                     </div>
                     {uploadedAttachments.map((attachment, index) => (
-                      <div key={`${attachment.url}-${index}`} className="flex items-center justify-between gap-2 p-2 border border-line rounded-lg">
+                      <div key={`${attachment.url}-${index}`} className="flex items-center justify-between gap-2 p-2 border border-ink/10 rounded-lg">
                         <a
                           href={attachment.url}
                           target="_blank"
@@ -1423,7 +1423,7 @@ export default function DocumentManagementPage() {
                     type="url"
                     value={formData.file_link}
                     onChange={(e) => setFormData({ ...formData, file_link: e.target.value })}
-                    className="mt-3 w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                    className="mt-3 w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                     placeholder="Fallback single link (optional)"
                   />
                 )}
@@ -1434,7 +1434,7 @@ export default function DocumentManagementPage() {
                 <textarea id="doc-notes"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
+                  className="w-full px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 text-ink font-medium placeholder:text-ink-muted/70"
                   placeholder="Additional notes"
                   rows={3}
                 />
@@ -1461,28 +1461,28 @@ export default function DocumentManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Document Name</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.document_name}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingDocument.document_name}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Category</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.document_category}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingDocument.document_category}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Document Label</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.document_label}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingDocument.document_label}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Status</label>
-                  <div className="px-4 py-3 bg-paper rounded-lg">
+                  <div className="px-4 py-3 bg-white/55 rounded-lg">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       viewingDocument.status === "approved"
                         ? "bg-brand-100 text-brand-900"
                         : viewingDocument.status === "pending"
                         ? "bg-yellow-100 text-yellow-800"
-                        : "bg-line text-ink-muted"
+                        : "bg-ink/10 text-ink-muted"
                     }`}>
                       {viewingDocument.status}
                     </span>
@@ -1493,24 +1493,24 @@ export default function DocumentManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Uploaded By</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.uploader_info.admin_name}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingDocument.uploader_info.admin_name}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Email</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{viewingDocument.uploader_info.admin_email}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{viewingDocument.uploader_info.admin_email}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Document Date</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">
                     {viewingDocument.document_date ? new Date(viewingDocument.document_date).toLocaleDateString() : "N/A"}
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Confidentiality</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">
                     {titleCase(viewingDocument.confidentiality_level || "internal")}
                   </div>
                 </div>
@@ -1519,11 +1519,11 @@ export default function DocumentManagementPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Created Date</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingDocument.created_at).toLocaleDateString()}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{new Date(viewingDocument.created_at).toLocaleDateString()}</div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Last Updated</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium">{new Date(viewingDocument.updated_at).toLocaleDateString()}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium">{new Date(viewingDocument.updated_at).toLocaleDateString()}</div>
                 </div>
               </div>
 
@@ -1549,7 +1549,7 @@ export default function DocumentManagementPage() {
               {viewingDocument.notes && (
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">Notes</label>
-                  <div className="px-4 py-3 rounded-lg border border-line bg-paper text-ink font-medium whitespace-pre-wrap">{viewingDocument.notes}</div>
+                  <div className="px-4 py-3 rounded-lg border border-ink/10 bg-white/55 text-ink font-medium whitespace-pre-wrap">{viewingDocument.notes}</div>
                 </div>
               )}
 

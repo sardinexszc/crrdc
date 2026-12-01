@@ -1541,7 +1541,7 @@ export default function FacultiesStaffPage() {
                             <p className="text-ink-muted">Update your personal information and account security settings.</p>
                         </div>
 
-                        <section className="rounded-xl border border-line bg-white p-6">
+                        <section className="rounded-[1.75rem] glass p-6">
                             <h2 className="text-lg font-semibold text-ink mb-4">Profile Information</h2>
                             <form onSubmit={handleSelfProfileSave} className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1552,7 +1552,7 @@ export default function FacultiesStaffPage() {
                                             required
                                             value={formData.full_name}
                                             onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                                            className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                            className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                         />
                                     </div>
                                     <div>
@@ -1561,7 +1561,7 @@ export default function FacultiesStaffPage() {
                                             type="text"
                                             value={formData.division || "Not assigned"}
                                             disabled
-                                            className="w-full px-4 py-2 border border-line bg-paper rounded-lg text-ink-muted"
+                                            className="w-full px-4 py-2 border border-ink/10 bg-white/55 rounded-lg text-ink-muted"
                                         />
                                     </div>
                                 </div>
@@ -1574,7 +1574,7 @@ export default function FacultiesStaffPage() {
                                             required
                                             value={formData.clsu_email}
                                             onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
-                                            className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                            className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                         />
                                     </div>
                                     <div>
@@ -1584,7 +1584,7 @@ export default function FacultiesStaffPage() {
                                             required
                                             value={formData.clsu2_email}
                                             onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
-                                            className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                            className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                         />
                                     </div>
                                 </div>
@@ -1595,7 +1595,7 @@ export default function FacultiesStaffPage() {
                                         type="tel"
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                        className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                     />
                                 </div>
 
@@ -1610,7 +1610,7 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("avatar", file);
                                             }}
-                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
@@ -1623,7 +1623,7 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("pds", file);
                                             }}
-                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
@@ -1639,7 +1639,7 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("cv", file);
                                             }}
-                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
@@ -1652,7 +1652,7 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("study_leave", file);
                                             }}
-                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
@@ -1668,7 +1668,7 @@ export default function FacultiesStaffPage() {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleDriveUpload("workload", file);
                                             }}
-                                            className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 )}
@@ -1676,14 +1676,14 @@ export default function FacultiesStaffPage() {
                                 <button
                                     type="submit"
                                     disabled={uploadingField !== null}
-                                    className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
+                                    className="inline-flex h-10 items-center justify-center rounded-full bg-brand-950 px-5 text-sm font-semibold text-white hover:bg-brand-900 disabled:opacity-60"
                                 >
                                     {uploadingField ? "Uploading..." : "Save Profile"}
                                 </button>
                             </form>
                         </section>
 
-                        <section className="rounded-xl border border-line bg-white p-6">
+                        <section className="rounded-[1.75rem] glass p-6">
                             <h2 className="text-lg font-semibold text-ink mb-4">Security Settings</h2>
                             <form onSubmit={handlePasswordChange} className="space-y-4 max-w-xl">
                                 <div>
@@ -1692,7 +1692,7 @@ export default function FacultiesStaffPage() {
                                         type="password"
                                         value={currentPassword}
                                         onChange={(e) => setCurrentPassword(e.target.value)}
-                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                        className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                     />
                                 </div>
                                 <div>
@@ -1701,7 +1701,7 @@ export default function FacultiesStaffPage() {
                                         type="password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                        className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                         placeholder="At least 8 characters"
                                     />
                                 </div>
@@ -1711,7 +1711,7 @@ export default function FacultiesStaffPage() {
                                         type="password"
                                         value={confirmNewPassword}
                                         onChange={(e) => setConfirmNewPassword(e.target.value)}
-                                        className="w-full px-4 py-2 border border-line rounded-lg text-ink"
+                                        className="w-full px-4 py-2 border border-ink/10 rounded-lg text-ink"
                                     />
                                 </div>
                                 <button
@@ -1769,12 +1769,12 @@ export default function FacultiesStaffPage() {
                                             Export
                                         </button>
                                         {showExportMenu && (
-                                            <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
-                                                <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                                            <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-3xl glass py-1">
+                                                <button type="button" role="menuitem" onClick={() => handleExport("excel")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-white/70">
                                                     <FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-ink-muted" />
                                                     Export as Excel
                                                 </button>
-                                                <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-brand-50">
+                                                <button type="button" role="menuitem" onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink hover:bg-white/70">
                                                     <FileText aria-hidden="true" className="h-4 w-4 text-ink-muted" />
                                                     Export as PDF
                                                 </button>
@@ -1791,9 +1791,9 @@ export default function FacultiesStaffPage() {
                     />
 
                     {/* Google Drive connection */}
-                    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mb-6 flex flex-col gap-3 rounded-[1.75rem] glass p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 items-center gap-3">
-                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${driveStatus?.connected ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800"}`}>
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${driveStatus?.connected ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800"}`}>
                                 <HardDrive aria-hidden="true" className="h-5 w-5" />
                             </span>
                             <div className="min-w-0">
@@ -1815,7 +1815,7 @@ export default function FacultiesStaffPage() {
                     </div>
 
                     {/* Tabs */}
-                    {hasSuperAccess && <div role="tablist" aria-label="Employee type" className="mb-4 flex w-full gap-1 rounded-xl border border-line bg-white p-1 sm:inline-flex sm:w-auto">
+                    {hasSuperAccess && <div role="tablist" aria-label="Employee type" className="mb-4 flex w-full gap-1 rounded-[1.75rem] glass p-1 sm:inline-flex sm:w-auto">
                         <button
                             type="button"
                             role="tab"
@@ -1825,8 +1825,8 @@ export default function FacultiesStaffPage() {
                                 setCurrentPage(1);
                             }}
                             className={`min-h-9 flex-1 rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors sm:flex-none ${activeTab === "academic"
-                                ? "bg-brand-700 text-white"
-                                : "text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                                ? "bg-brand-950 text-white shadow-sm"
+                                : "text-ink-muted hover:bg-white/70 hover:text-brand-800"
                                 }`}
                         >
                             Academic Employees
@@ -1840,8 +1840,8 @@ export default function FacultiesStaffPage() {
                                 setCurrentPage(1);
                             }}
                             className={`min-h-9 flex-1 rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors sm:flex-none ${activeTab === "non-academic"
-                                ? "bg-brand-700 text-white"
-                                : "text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                                ? "bg-brand-950 text-white shadow-sm"
+                                : "text-ink-muted hover:bg-white/70 hover:text-brand-800"
                                 }`}
                         >
                             Non-Academic Employees
@@ -1865,7 +1865,7 @@ export default function FacultiesStaffPage() {
                         )}
 
                     {/* Filters */}
-                    <div className="mb-6 rounded-xl border border-line bg-white p-4 sm:p-6">
+                    <div className="mb-6 rounded-[1.75rem] glass p-4 sm:p-6">
                         {duplicateCount > 0 && (
                             <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
                                 <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
@@ -1885,7 +1885,7 @@ export default function FacultiesStaffPage() {
                                     placeholder="Search by name, email, phone, division, program, or school..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="h-11 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                    className="h-11 w-full rounded-xl border border-ink/10 bg-white/75 pl-10 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 />
                             </div>
                         </div>
@@ -1896,7 +1896,7 @@ export default function FacultiesStaffPage() {
                                 <select id="ppl-division-2"
                                     value={divisionFilter}
                                     onChange={(e) => setDivisionFilter(e.target.value)}
-                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                    className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 >
                                     <option value="all">All divisions</option>
                                     {divisionOptions.map((division) => (
@@ -1909,7 +1909,7 @@ export default function FacultiesStaffPage() {
                                 <select id="ppl-status"
                                     value={statusFilter}
                                     onChange={(e) => setStatusFilter(e.target.value)}
-                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                    className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 >
                                     <option value="all">All statuses</option>
                                     <option value="active">Active</option>
@@ -1921,7 +1921,7 @@ export default function FacultiesStaffPage() {
                                 <select id="ppl-sort-by"
                                     value={sortKey}
                                     onChange={(e) => setSortKey(e.target.value as "name" | "division" | "status" | "created_at")}
-                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                    className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                 >
                                     <option value="created_at">Date added</option>
                                     <option value="name">Name</option>
@@ -1935,14 +1935,14 @@ export default function FacultiesStaffPage() {
                                     <button
                                         type="button"
                                         onClick={() => setViewType("grid")}
-                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "grid" ? "bg-brand-700 text-white" : "border border-line bg-white text-ink hover:border-brand-700"}`}
+                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "grid" ? "bg-brand-950 text-white shadow-sm" : "border border-ink/10 bg-white text-ink hover:border-brand-700"}`}
                                     >
                                         Grid
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setViewType("table")}
-                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "table" ? "bg-brand-700 text-white" : "border border-line bg-white text-ink hover:border-brand-700"}`}
+                                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${viewType === "table" ? "bg-brand-950 text-white shadow-sm" : "border border-ink/10 bg-white text-ink hover:border-brand-700"}`}
                                     >
                                         Table
                                     </button>
@@ -1954,7 +1954,7 @@ export default function FacultiesStaffPage() {
                             <button
                                 type="button"
                                 onClick={() => setSortDirection(sortDirection === "asc" ? "desc" : "asc")}
-                                className="inline-flex items-center gap-2 px-3 py-2 border border-line rounded-lg hover:bg-brand-50"
+                                className="inline-flex items-center gap-2 px-3 py-2 border border-ink/10 rounded-lg hover:bg-white/70"
                             >
                                 <ArrowUpDown className="w-4 h-4" />
                                 {sortDirection === "asc" ? "Ascending" : "Descending"}
@@ -1980,14 +1980,14 @@ export default function FacultiesStaffPage() {
                                 <button
                                     onClick={() => handleBulkStatus(true)}
                                     disabled={bulkUpdating}
-                                    className="h-9 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
+                                    className="h-9 rounded-full bg-brand-950 px-4 text-sm font-semibold text-white hover:bg-brand-900 disabled:opacity-50"
                                 >
                                     Set Active
                                 </button>
                                 <button
                                     onClick={() => handleBulkStatus(false)}
                                     disabled={bulkUpdating}
-                                    className="h-9 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-brand-700 disabled:opacity-50"
+                                    className="h-9 rounded-full border border-white/80 bg-white/70 px-4 text-sm font-semibold text-ink hover:bg-white disabled:opacity-50"
                                 >
                                     Set Inactive
                                 </button>
@@ -2006,7 +2006,7 @@ export default function FacultiesStaffPage() {
                             {getPaginatedMembers().map((member, index) => (
                                 <div
                                     key={member.id}
-                                    className="group rounded-xl border border-line bg-white p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
+                                    className="group rounded-[1.75rem] glass p-5 transition-shadow hover:border-brand-700/40 hover:shadow-md"
                                     style={{ animationDelay: `${index * 100}ms` }}
                                 >
                                     <div className="flex items-center gap-4 mb-4">
@@ -2072,7 +2072,7 @@ export default function FacultiesStaffPage() {
                                                 href={member.pds_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
+                                                className="rounded-md border border-ink/10 bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-white/70"
                                             >
                                                 PDS
                                             </a>
@@ -2082,7 +2082,7 @@ export default function FacultiesStaffPage() {
                                                 href={member.cv_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
+                                                className="rounded-md border border-ink/10 bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-white/70"
                                             >
                                                 CV
                                             </a>
@@ -2092,7 +2092,7 @@ export default function FacultiesStaffPage() {
                                                 href={(member as AcademicEmployee).faculty_workload_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
+                                                className="rounded-md border border-ink/10 bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-white/70"
                                             >
                                                 Workload
                                             </a>
@@ -2102,7 +2102,7 @@ export default function FacultiesStaffPage() {
                                                 href={member.study_leave_doc_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="rounded-md border border-line bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-brand-50"
+                                                className="rounded-md border border-ink/10 bg-white px-2 py-1 text-ink hover:border-brand-700 hover:bg-white/70"
                                             >
                                                 Study Leave Doc
                                             </a>
@@ -2113,7 +2113,7 @@ export default function FacultiesStaffPage() {
                                         <span
                                             className={`px-3 py-1 rounded-full text-xs font-medium ${member.is_active
                                                 ? "bg-brand-100 text-brand-900"
-                                                : "bg-line text-ink-muted"
+                                                : "bg-ink/10 text-ink-muted"
                                                 }`}
                                         >
                                             {member.is_active ? "Active" : "Inactive"}
@@ -2126,7 +2126,7 @@ export default function FacultiesStaffPage() {
                                         <div className="flex items-center gap-2">
                                             <button
                                                 onClick={() => openProfileModal(member)}
-                                                className="text-ink-muted hover:text-ink transition-colors p-1 hover:bg-brand-50 rounded"
+                                                className="text-ink-muted hover:text-ink transition-colors p-1 hover:bg-white/70 rounded"
                                             >
                                                 <Eye className="w-4 h-4" />
                                             </button>
@@ -2150,10 +2150,10 @@ export default function FacultiesStaffPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="rounded-xl border border-line bg-white overflow-hidden">
+                        <div className="rounded-[1.75rem] glass overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="min-w-full text-sm">
-                                    <thead className="bg-paper text-ink-muted">
+                                    <thead className="bg-white/55 text-ink-muted">
                                         <tr>
                                             {hasSuperAccess && <th className="px-4 py-3 w-8">
                                                 <input
@@ -2173,7 +2173,7 @@ export default function FacultiesStaffPage() {
                                     </thead>
                                     <tbody>
                                         {getPaginatedMembers().map((member) => (
-                                            <tr key={member.id} className="border-t border-line">
+                                            <tr key={member.id} className="border-t border-ink/10">
                                                 {hasSuperAccess && <td className="px-4 py-3 w-8">
                                                     <input
                                                         type="checkbox"
@@ -2188,7 +2188,7 @@ export default function FacultiesStaffPage() {
                                                     <span
                                                         className={`px-2 py-1 rounded-full text-xs font-medium ${member.is_active
                                                             ? "bg-brand-100 text-brand-900"
-                                                            : "bg-line text-ink-muted"
+                                                            : "bg-ink/10 text-ink-muted"
                                                             }`}
                                                     >
                                                         {member.is_active ? "Active" : "Inactive"}
@@ -2200,7 +2200,7 @@ export default function FacultiesStaffPage() {
                                                     <div className="flex items-center gap-2">
                                                         <button
                                                             onClick={() => openProfileModal(member)}
-                                                            className="text-ink-muted hover:text-ink transition-colors p-1 hover:bg-brand-50 rounded"
+                                                            className="text-ink-muted hover:text-ink transition-colors p-1 hover:bg-white/70 rounded"
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
@@ -2230,7 +2230,7 @@ export default function FacultiesStaffPage() {
 
                     {activeList.length === 0 && (
                         <div className="col-span-full text-center py-12 text-ink-muted">
-                            <div className="w-16 h-16 bg-paper rounded-full flex items-center justify-center mx-auto mb-4">
+                            <div className="w-16 h-16 bg-white/55 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <Search className="w-8 h-8 text-ink-muted" />
                             </div>
                             <p className="text-lg font-medium">No employees found</p>
@@ -2273,7 +2273,7 @@ export default function FacultiesStaffPage() {
                                         required
                                         value={formData.full_name}
                                         onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                 </div>
 
@@ -2286,7 +2286,7 @@ export default function FacultiesStaffPage() {
                                         value={formData.division}
                                         onChange={(e) => setFormData({ ...formData, division: e.target.value })}
                                         disabled={!hasSuperAccess}
-                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     >
                                         <option value="">Select division</option>
                                         {divisionOptions.map((division) => (
@@ -2308,7 +2308,7 @@ export default function FacultiesStaffPage() {
                                         required
                                         value={formData.clsu_email}
                                         onChange={(e) => setFormData({ ...formData, clsu_email: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-ink ${!isValidEmail(formData.clsu_email) && formData.clsu_email ? "border-red-400 focus:ring-red-400" : "border-line focus:ring-brand-700/30"}`}
+                                        className={`w-full px-4 py-2 border rounded-xl focus:outline-none focus:ring-2 text-ink ${!isValidEmail(formData.clsu_email) && formData.clsu_email ? "border-red-400 focus:ring-red-400" : "border-ink/10 focus:ring-brand-700/30"}`}
                                     />
                                     {!isValidEmail(formData.clsu_email) && formData.clsu_email && (
                                         <p className="text-xs text-red-500 mt-1">Enter a valid CLSU email.</p>
@@ -2324,7 +2324,7 @@ export default function FacultiesStaffPage() {
                                         required
                                         value={formData.clsu2_email}
                                         onChange={(e) => setFormData({ ...formData, clsu2_email: e.target.value })}
-                                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 text-ink ${!isValidEmail(formData.clsu2_email) && formData.clsu2_email ? "border-red-400 focus:ring-red-400" : "border-line focus:ring-brand-700/30"}`}
+                                        className={`w-full px-4 py-2 border rounded-xl focus:outline-none focus:ring-2 text-ink ${!isValidEmail(formData.clsu2_email) && formData.clsu2_email ? "border-red-400 focus:ring-red-400" : "border-ink/10 focus:ring-brand-700/30"}`}
                                     />
                                     {!isValidEmail(formData.clsu2_email) && formData.clsu2_email && (
                                         <p className="text-xs text-red-500 mt-1">Enter a valid CLSU2 email.</p>
@@ -2341,7 +2341,7 @@ export default function FacultiesStaffPage() {
                                         type="tel"
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                 </div>
 
@@ -2353,7 +2353,7 @@ export default function FacultiesStaffPage() {
                                         value={formData.is_active ? "active" : "inactive"}
                                         onChange={(e) => setFormData({ ...formData, is_active: e.target.value === "active" })}
                                         disabled={!hasSuperAccess}
-                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     >
                                         <option value="active">Active</option>
                                         <option value="inactive">Inactive (Study Leave)</option>
@@ -2376,7 +2376,7 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("avatar", file);
                                             }
                                         }}
-                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                     <p className="text-xs text-ink-muted mt-1">Images only, up to 5MB.</p>
                                     {formData.avatar_url && (
@@ -2404,7 +2404,7 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("pds", file);
                                             }
                                         }}
-                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                     <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.pds_url && (
@@ -2435,7 +2435,7 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("cv", file);
                                             }
                                         }}
-                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                     <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.cv_url && (
@@ -2463,7 +2463,7 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("study_leave", file);
                                             }
                                         }}
-                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                     <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.study_leave_doc_url && (
@@ -2494,7 +2494,7 @@ export default function FacultiesStaffPage() {
                                                 handleDriveUpload("workload", file);
                                             }
                                         }}
-                                        className="block w-full rounded-lg border border-line bg-white text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800 hover:file:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="block w-full rounded-xl border border-ink/10 bg-white/75 text-sm text-ink-muted file:mr-3 file:h-10 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-brand-950 file:px-4 file:font-semibold file:text-white hover:file:bg-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                     <p className="text-xs text-ink-muted mt-1">PDF only, up to 50MB.</p>
                                     {formData.faculty_workload_url && (
@@ -2510,7 +2510,7 @@ export default function FacultiesStaffPage() {
                                 </div>
                             )}
 
-                            <div className="border-t border-line pt-4">
+                            <div className="border-t border-ink/10 pt-4">
                                 <h4 className="text-sm font-semibold text-ink mb-3">Individual Development Plan (IDP)</h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
@@ -2521,7 +2521,7 @@ export default function FacultiesStaffPage() {
                                             type="text"
                                             value={formData.idp_program}
                                             onChange={(e) => setFormData({ ...formData, idp_program: e.target.value })}
-                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
@@ -2532,7 +2532,7 @@ export default function FacultiesStaffPage() {
                                             type="text"
                                             value={formData.idp_school}
                                             onChange={(e) => setFormData({ ...formData, idp_school: e.target.value })}
-                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
@@ -2546,7 +2546,7 @@ export default function FacultiesStaffPage() {
                                             type="date"
                                             value={formData.idp_start_date}
                                             onChange={(e) => setFormData({ ...formData, idp_start_date: e.target.value })}
-                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                     <div>
@@ -2557,7 +2557,7 @@ export default function FacultiesStaffPage() {
                                             type="date"
                                             value={formData.idp_end_date}
                                             onChange={(e) => setFormData({ ...formData, idp_end_date: e.target.value })}
-                                            className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                            className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                         />
                                     </div>
                                 </div>
@@ -2570,12 +2570,12 @@ export default function FacultiesStaffPage() {
                                         rows={3}
                                         value={formData.idp_remarks}
                                         onChange={(e) => setFormData({ ...formData, idp_remarks: e.target.value })}
-                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                                        className="h-10 w-full rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                                     />
                                 </div>
                             </div>
 
-                            <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:justify-end">
+                            <div className="flex flex-col-reverse gap-3 border-t border-ink/10 pt-4 sm:flex-row sm:justify-end">
                                 <button type="button" onClick={closeModal} className={ui.btnSecondary}>
                                     Cancel
                                 </button>
@@ -2698,7 +2698,7 @@ export default function FacultiesStaffPage() {
                                 )}
                             </div>
 
-                            <div className="border-t border-line pt-4">
+                            <div className="border-t border-ink/10 pt-4">
                                 <p className="text-xs text-ink-muted">IDP Program / School</p>
                                 <p className="font-medium">{profileMember.idp_program || "N/A"} {profileMember.idp_school ? `- ${profileMember.idp_school}` : ""}</p>
                                 <p className="text-xs text-ink-muted mt-2">IDP Dates</p>
@@ -2707,7 +2707,7 @@ export default function FacultiesStaffPage() {
                                 <p className="font-medium">{profileMember.idp_remarks || "N/A"}</p>
                             </div>
 
-                            <div className="border-t border-line pt-4 grid grid-cols-2 gap-4">
+                            <div className="border-t border-ink/10 pt-4 grid grid-cols-2 gap-4">
                                 <div>
                                     <p className="text-xs text-ink-muted">Created At</p>
                                     <p className="font-medium">{formatDate(profileMember.created_at)}</p>

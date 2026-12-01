@@ -22,31 +22,31 @@ export function Toast({ id, message, type, onClose }: ToastProps) {
   const config = {
     success: {
       icon: CheckCircle,
-      className: "bg-emerald-600",
+      className: "bg-brand-800/95",
     },
     error: {
       icon: XCircle,
-      className: "bg-red-600",
+      className: "bg-red-600/95",
     },
     info: {
       icon: Info,
-      className: "bg-[#1e6508]",
+      className: "bg-brand-950/95",
     },
     warning: {
       icon: AlertTriangle,
-      className: "bg-amber-500 text-gray-900",
+      className: "bg-gold-400/95 text-gray-900",
     },
   };
 
   const { icon: Icon, className } = config[type];
 
   return (
-    <div className={`${className} px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 min-w-[300px] border border-black/5 animate-[slideIn_0.3s_ease-out] ${type === "warning" ? "text-gray-900" : "text-white"}`}>
+    <div className={`${className} flex min-w-[300px] items-center gap-3 rounded-full border border-white/20 px-5 py-3 shadow-[0_18px_40px_-16px_rgb(11_42_18/0.55)] backdrop-blur-xl animate-[slideIn_0.3s_ease-out] ${type === "warning" ? "text-gray-900" : "text-white"}`}>
       <Icon className="w-5 h-5 flex-shrink-0" />
       <p className="flex-1 text-sm font-semibold">{message}</p>
       <button
         onClick={() => onClose(id)}
-        className="hover:bg-white/20 rounded-md p-1 transition-colors"
+        className="rounded-full p-1 transition-colors hover:bg-white/20"
       >
         <X className="w-4 h-4" />
       </button>

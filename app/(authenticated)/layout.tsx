@@ -11,10 +11,14 @@ import {
   isSuperUser,
   normalizeUserRole,
 } from "@/utils/auth/rbac";
-import { SidebarProvider } from "./contexts/SidebarContext";
+import { NavMenuProvider } from "./contexts/NavMenuContext";
 import { PortalSessionProvider, type PortalSession } from "./contexts/PortalSessionContext";
-import Sidebar from "./components/common/sidebar";
 import Header from "./components/common/header";
+import MobileNav from "./components/common/mobile-nav";
+
+// Pages render a scrolling <main>. The header and the mobile tab bar float over
+// it, so give that <main> room at the top and bottom.
+const MAIN_SPACING = "[&>main]:pt-20 sm:[&>main]:pt-24 [&>main]:pb-28 lg:[&>main]:pb-12";
 
 export default function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -96,19 +100,23 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
 
   if (isLoading) {
     return (
-      <div className="flex h-screen bg-paper" aria-busy="true">
-        <div className="hidden w-64 shrink-0 border-r border-line bg-brand-950 lg:block" />
-        <div className="flex flex-1 flex-col">
-          <div className="h-16 border-b border-line bg-white" />
-          <div className="space-y-4 p-6">
-            <div className="h-8 w-56 animate-pulse rounded-lg bg-line" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-28 animate-pulse rounded-xl bg-line/70" />
-              ))}
-            </div>
-            <div className="h-72 animate-pulse rounded-xl bg-line/60" />
+      <div className="portal-backdrop flex h-screen flex-col" aria-busy="true">
+        <div className="flex items-center justify-between px-3 pt-3 sm:px-5 lg:px-8 lg:pt-4">
+          <div className="h-11 w-11 rounded-full bg-brand-950/80" />
+          <div className="glass-bar hidden h-[3.25rem] w-[26rem] rounded-full lg:block" />
+          <div className="flex gap-2">
+            <div className="h-11 w-11 rounded-full bg-brand-950/80" />
+            <div className="h-11 w-11 rounded-full bg-brand-950/80" />
           </div>
+        </div>
+        <div className="mx-auto w-full max-w-[90rem] space-y-4 p-4 sm:p-6 lg:px-8">
+          <div className="h-10 w-56 animate-pulse rounded-full bg-white/60" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="glass h-32 animate-pulse rounded-[1.75rem]" />
+            ))}
+          </div>
+          <div className="glass h-72 animate-pulse rounded-[1.75rem]" />
         </div>
         <span className="sr-only">Loading portal…</span>
       </div>
@@ -121,15 +129,13 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
 
   return (
     <PortalSessionProvider value={session}>
-      <SidebarProvider>
-        <div className="flex h-screen bg-paper">
-          <Sidebar />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <Header />
-            {children}
-          </div>
+      <NavMenuProvider>
+        <div className="portal-backdrop relative flex h-screen flex-col overflow-hidden">
+          <Header />
+          <div className={`flex min-h-0 flex-1 flex-col ${MAIN_SPACING}`}>{children}</div>
+          <MobileNav />
         </div>
-      </SidebarProvider>
+      </NavMenuProvider>
     </PortalSessionProvider>
   );
 }

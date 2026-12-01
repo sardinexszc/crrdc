@@ -749,7 +749,7 @@ export default function ContentManagementPage() {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Section Navigation */}
             <div className="lg:col-span-1">
-              <div className="rounded-xl border border-line bg-white p-4">
+              <div className="rounded-[1.75rem] glass p-4">
                 <nav aria-label="Website sections" className="flex gap-1 overflow-x-auto lg:block lg:space-y-1">
                   {sections.map((section) => (
                     <button
@@ -758,8 +758,8 @@ export default function ContentManagementPage() {
                       onClick={() => setActiveSection(section.id)}
                       aria-current={activeSection === section.id ? "page" : undefined}
                       className={`flex shrink-0 items-center gap-3 rounded-lg px-4 py-2.5 text-sm transition-colors lg:w-full ${activeSection === section.id
-                        ? "bg-brand-700 text-white"
-                        : "text-ink hover:bg-brand-50 hover:text-brand-800"
+                        ? "bg-brand-950 text-white shadow-sm"
+                        : "text-ink hover:bg-white/70 hover:text-brand-800"
                         }`}
                     >
                       <section.icon aria-hidden="true" className="h-5 w-5 shrink-0" />
@@ -773,17 +773,17 @@ export default function ContentManagementPage() {
             {/* Section Editor */}
             <div className="lg:col-span-3">
               {loading ? (
-                <div aria-busy="true" className="space-y-4 rounded-xl border border-line bg-white p-6">
-                  <div className="h-6 w-48 animate-pulse rounded bg-line" />
-                  <div className="h-10 w-full animate-pulse rounded-lg bg-line/70" />
-                  <div className="h-24 w-full animate-pulse rounded-lg bg-line/70" />
-                  <div className="h-10 w-2/3 animate-pulse rounded-lg bg-line/70" />
+                <div aria-busy="true" className="space-y-4 rounded-[1.75rem] glass p-6">
+                  <div className="h-6 w-48 animate-pulse rounded bg-ink/10" />
+                  <div className="h-10 w-full animate-pulse rounded-lg bg-ink/[0.07]" />
+                  <div className="h-24 w-full animate-pulse rounded-lg bg-ink/[0.07]" />
+                  <div className="h-10 w-2/3 animate-pulse rounded-lg bg-ink/[0.07]" />
                   <span className="sr-only">Loading section…</span>
                 </div>
               ) : (
-                <div className="rounded-xl border border-line bg-white">
+                <div className="rounded-[1.75rem] glass">
                   {/* Section Header */}
-                  <div className="border-b border-line p-6">
+                  <div className="border-b border-ink/10 p-6">
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                       <div>
                         <h2 className="text-xl font-semibold text-ink">
@@ -811,7 +811,7 @@ export default function ContentManagementPage() {
                                 [activeSection]: e.target.value as EditorialStatus,
                               }))
                             }
-                            className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                            className="h-10 rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                           >
                             {(Object.keys(EDITORIAL_STATUS_LABELS) as EditorialStatus[]).map((status) => (
                               <option key={status} value={status}>
@@ -831,7 +831,7 @@ export default function ContentManagementPage() {
                                 [activeSection]: e.target.value,
                               }))
                             }
-                            className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
+                            className="h-10 rounded-xl border border-ink/10 bg-white/75 px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                             placeholder="Editorial note (optional)"
                           />
                         </div>
@@ -840,7 +840,7 @@ export default function ContentManagementPage() {
                           onClick={handleSave}
                           disabled={loading || saving}
                           aria-busy={saving}
-                          className="h-10 flex items-center gap-2 px-4 bg-brand-700 text-white text-sm font-semibold rounded-lg hover:bg-brand-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="h-10 flex items-center gap-2 px-4 bg-brand-950 text-white text-sm font-semibold rounded-full hover:bg-brand-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Save aria-hidden="true" className="w-4 h-4" />
                           {saving ? "Saving..." : "Save Changes"}
@@ -850,7 +850,7 @@ export default function ContentManagementPage() {
                           onClick={handleSaveVersion}
                           disabled={loading || saving || saveVersionLoading}
                           title="Save a snapshot of the current section content"
-                          className="h-10 flex items-center gap-2 px-3 border border-brand-700 text-brand-700 text-sm font-semibold rounded-lg hover:bg-brand-50 transition-all disabled:opacity-50"
+                          className="h-10 flex items-center gap-2 px-3 border border-brand-700 text-brand-700 text-sm font-semibold rounded-lg hover:bg-white/70 transition-all disabled:opacity-50"
                         >
                           <History className={`w-4 h-4 ${saveVersionLoading ? "animate-spin" : ""}`} />
                           {saveVersionLoading ? "Saving..." : "Save Version"}
@@ -864,7 +864,7 @@ export default function ContentManagementPage() {
                             setVersionPanelOpen(next);
                             if (next) fetchVersions(activeSection);
                           }}
-                          className="h-10 flex items-center gap-2 px-3 border border-line text-ink-muted text-sm font-semibold rounded-lg hover:bg-brand-50 transition-all"
+                          className="h-10 flex items-center gap-2 px-3 border border-ink/10 text-ink-muted text-sm font-semibold rounded-lg hover:bg-white/70 transition-all"
                         >
                           <RotateCcw className="w-4 h-4" />
                           History
@@ -882,7 +882,7 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Main Content Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Main Content
@@ -898,7 +898,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, main_heading: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Building a Sustainable Future Together"
                                   />
                                   <p className="text-xs text-ink-muted mt-1">
@@ -916,7 +916,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, subtitle: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
                                     placeholder="e.g., Dedicated to environmental conservation, community empowerment, and lasting positive change."
                                   />
                                 </div>
@@ -924,7 +924,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Primary Button Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Primary Button
@@ -940,7 +940,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, primary_button_text: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Our Mission"
                                   />
                                 </div>
@@ -954,7 +954,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, primary_button_link: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., #mission"
                                   />
                                 </div>
@@ -962,7 +962,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Secondary Button Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Secondary Button
@@ -978,7 +978,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, secondary_button_text: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Get Involved"
                                   />
                                 </div>
@@ -992,7 +992,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setHeroData({ ...heroData, secondary_button_link: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., #contact"
                                   />
                                 </div>
@@ -1000,7 +1000,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
@@ -1045,7 +1045,7 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Header Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Section Header
@@ -1061,7 +1061,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setAboutData({ ...aboutData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Who We Are"
                                   />
                                 </div>
@@ -1069,7 +1069,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Content Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Content
@@ -1085,7 +1085,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setAboutData({ ...aboutData, first_paragraph: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
                                     placeholder="Enter the first paragraph of your about section..."
                                   />
                                 </div>
@@ -1100,7 +1100,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setAboutData({ ...aboutData, second_paragraph: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink resize-vertical"
                                     placeholder="Enter the second paragraph of your about section..."
                                   />
                                 </div>
@@ -1108,14 +1108,14 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Statistics Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Statistics
                               </h3>
                               <div className="space-y-6">
                                 {/* Statistic 1 */}
-                                <div className="bg-white rounded-lg p-4 border border-line">
+                                <div className="glass rounded-2xl p-4">
                                   <h4 className="text-md font-medium text-ink mb-3">Statistic 1</h4>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -1128,7 +1128,7 @@ export default function ContentManagementPage() {
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat1_number: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                        className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., 25+"
                                       />
                                     </div>
@@ -1142,7 +1142,7 @@ export default function ContentManagementPage() {
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat1_label: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                        className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., Years of Excellence"
                                       />
                                     </div>
@@ -1150,7 +1150,7 @@ export default function ContentManagementPage() {
                                 </div>
 
                                 {/* Statistic 2 */}
-                                <div className="bg-white rounded-lg p-4 border border-line">
+                                <div className="glass rounded-2xl p-4">
                                   <h4 className="text-md font-medium text-ink mb-3">Statistic 2</h4>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -1163,7 +1163,7 @@ export default function ContentManagementPage() {
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat2_number: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                        className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., 150+"
                                       />
                                     </div>
@@ -1177,7 +1177,7 @@ export default function ContentManagementPage() {
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat2_label: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                        className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., Dedicated Staff"
                                       />
                                     </div>
@@ -1185,7 +1185,7 @@ export default function ContentManagementPage() {
                                 </div>
 
                                 {/* Statistic 3 */}
-                                <div className="bg-white rounded-lg p-4 border border-line">
+                                <div className="glass rounded-2xl p-4">
                                   <h4 className="text-md font-medium text-ink mb-3">Statistic 3</h4>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -1198,7 +1198,7 @@ export default function ContentManagementPage() {
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat3_number: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                        className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., 500+"
                                       />
                                     </div>
@@ -1212,7 +1212,7 @@ export default function ContentManagementPage() {
                                         onChange={(e) =>
                                           setAboutData({ ...aboutData, stat3_label: e.target.value })
                                         }
-                                        className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                        className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         placeholder="e.g., Projects Completed"
                                       />
                                     </div>
@@ -1222,7 +1222,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Logo Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Logo
@@ -1237,7 +1237,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setAboutData({ ...aboutData, logo_image_url: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., /images/logo.gif or https://example.com/logo.png"
                                 />
                                 {aboutData.logo_image_url && (
@@ -1245,7 +1245,7 @@ export default function ContentManagementPage() {
                                     <label htmlFor="cms-preview-preview-alt-logo-preview-classna" className="block text-sm font-medium text-ink mb-2">
                                       Preview
                                     </label>
-                                    <div className="border border-line rounded-lg p-4 bg-white">
+                                    <div className="rounded-2xl p-4 glass">
                                       <img
                                         src={aboutData.logo_image_url}
                                         alt="Logo Preview"
@@ -1262,12 +1262,12 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-paper rounded-lg border border-line p-8">
+                              <div className="bg-white/55 rounded-lg border border-ink/10 p-8">
                                 <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
                                   {/* Text Column */}
                                   <div className="md:w-1/2 space-y-6">
@@ -1291,19 +1291,19 @@ export default function ContentManagementPage() {
                                     {/* Stats Section */}
                                     <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4">
                                       <div className="bg-white rounded-lg p-3 text-center shadow-md hover:shadow-lg transition-all duration-300">
-                                        <h3 className="font-serif text-xl md:text-2xl font-semibold text-brand-800">
+                                        <h3 className="text-xl md:text-2xl font-semibold text-brand-800">
                                           {aboutData.stat1_number || "0"}
                                         </h3>
                                         <p className="text-ink-muted text-xs mt-1">{aboutData.stat1_label || "Label"}</p>
                                       </div>
                                       <div className="bg-white rounded-lg p-3 text-center shadow-md hover:shadow-lg transition-all duration-300">
-                                        <h3 className="font-serif text-xl md:text-2xl font-semibold text-brand-800">
+                                        <h3 className="text-xl md:text-2xl font-semibold text-brand-800">
                                           {aboutData.stat2_number || "0"}
                                         </h3>
                                         <p className="text-ink-muted text-xs mt-1">{aboutData.stat2_label || "Label"}</p>
                                       </div>
                                       <div className="bg-white rounded-lg p-3 text-center shadow-md hover:shadow-lg transition-all duration-300">
-                                        <h3 className="font-serif text-xl md:text-2xl font-semibold text-brand-800">
+                                        <h3 className="text-xl md:text-2xl font-semibold text-brand-800">
                                           {aboutData.stat3_number || "0"}
                                         </h3>
                                         <p className="text-ink-muted text-xs mt-1">{aboutData.stat3_label || "Label"}</p>
@@ -1324,7 +1324,7 @@ export default function ContentManagementPage() {
                                         }}
                                       />
                                     ) : (
-                                      <div className="w-full max-w-md h-64 bg-line rounded-lg flex items-center justify-center">
+                                      <div className="w-full max-w-md h-64 bg-ink/10 rounded-lg flex items-center justify-center">
                                         <p className="text-ink-muted text-sm">Logo preview will appear here</p>
                                       </div>
                                     )}
@@ -1342,7 +1342,7 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Section Header */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Section Header
@@ -1358,7 +1358,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setMissionData({ ...missionData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Program Components"
                                   />
                                 </div>
@@ -1366,7 +1366,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Mission & Vision */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Mission & Vision
@@ -1382,7 +1382,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setMissionData({ ...missionData, mission_statement: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Enter the mission statement..."
                                   />
                                 </div>
@@ -1397,7 +1397,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setMissionData({ ...missionData, vision_statement: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Enter the vision statement..."
                                   />
                                 </div>
@@ -1405,7 +1405,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Divisions */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 CRRDC Divisions
@@ -1421,7 +1421,7 @@ export default function ContentManagementPage() {
                                         newDivisions[index] = e.target.value;
                                         setMissionData({ ...missionData, divisions: newDivisions });
                                       }}
-                                      className="flex-1 px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="flex-1 px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder={`Division ${index + 1}`}
                                     />
                                     {missionData.divisions.length > 1 && (
@@ -1452,7 +1452,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* R&D Facilities */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 R&D Facilities
@@ -1468,7 +1468,7 @@ export default function ContentManagementPage() {
                                         newFacilities[index] = e.target.value;
                                         setMissionData({ ...missionData, rd_facilities: newFacilities });
                                       }}
-                                      className="flex-1 px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="flex-1 px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder={`Facility ${index + 1}`}
                                     />
                                     {missionData.rd_facilities.length > 1 && (
@@ -1500,7 +1500,7 @@ export default function ContentManagementPage() {
 
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
@@ -1515,9 +1515,9 @@ export default function ContentManagementPage() {
 
                                 <div className="grid md:grid-cols-2 gap-6">
                                   {/* Mission Card */}
-                                  <div className="bg-brand-50 border border-line p-6 rounded-xl">
+                                  <div className="bg-brand-50 border border-ink/10 p-6 rounded-xl">
                                     <div className="flex items-center mb-4">
-                                      <div className="w-10 h-10 flex items-center justify-center bg-brand-700 text-white rounded-full shadow-md">
+                                      <div className="w-10 h-10 flex items-center justify-center bg-brand-950 text-white rounded-full shadow-md">
                                         <i className="fas fa-bullseye text-lg"></i>
                                       </div>
                                       <h3 className="ml-3 text-lg font-bold text-brand-700">
@@ -1543,7 +1543,7 @@ export default function ContentManagementPage() {
                                   </div>
 
                                   {/* Divisions Card */}
-                                  <div className="bg-white border border-line p-6 rounded-xl shadow-sm">
+                                  <div className="glass p-6 rounded-[1.75rem]">
                                     <div className="flex items-center mb-4">
                                       <div className="w-10 h-10 flex items-center justify-center bg-brand-100 text-brand-800 rounded-xl">
                                         <i className="fas fa-hand-holding-heart text-lg"></i>
@@ -1565,7 +1565,7 @@ export default function ContentManagementPage() {
                                   </div>
 
                                   {/* R&D Facilities Card */}
-                                  <div className="bg-white border border-line p-6 rounded-xl shadow-sm">
+                                  <div className="glass p-6 rounded-[1.75rem]">
                                     <div className="flex items-center mb-4">
                                       <div className="w-10 h-10 flex items-center justify-center bg-brand-100 text-brand-800 rounded-xl">
                                         <i className="fas fa-flask text-lg"></i>
@@ -1596,7 +1596,7 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {/* Section Header */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Section Header
@@ -1612,7 +1612,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setImpactData({ ...impactData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="e.g., Our Impact"
                                   />
                                 </div>
@@ -1627,7 +1627,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setImpactData({ ...impactData, section_description: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Brief description of the impact section..."
                                   />
                                 </div>
@@ -1635,7 +1635,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Impact Cards */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
                                   <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
@@ -1655,7 +1655,7 @@ export default function ContentManagementPage() {
                                       impact_cards: [...impactData.impact_cards, newCard]
                                     });
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-all"
+                                  className="flex items-center gap-2 px-4 py-2 bg-brand-950 text-white rounded-full hover:bg-brand-900 transition-all"
                                 >
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1665,7 +1665,7 @@ export default function ContentManagementPage() {
                               </div>
                               <div className="space-y-4">
                                 {impactData.impact_cards.map((card, cardIndex) => (
-                                  <div key={cardIndex} className="border border-line rounded-lg p-4 bg-white">
+                                  <div key={cardIndex} className="rounded-2xl p-4 glass">
                                     <div className="flex justify-between items-center mb-4">
                                       <h4 className="text-lg font-medium text-ink">Card {cardIndex + 1}</h4>
                                       {impactData.impact_cards.length > 1 && (
@@ -1695,7 +1695,7 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].icon = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                          className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                           placeholder="e.g., tree, lightbulb, users"
                                         />
                                       </div>
@@ -1711,7 +1711,7 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].title = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                          className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         />
                                       </div>
                                       <div className="md:col-span-2">
@@ -1726,7 +1726,7 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].description = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                          className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                         />
                                       </div>
                                       <div>
@@ -1741,7 +1741,7 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].highlight = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                          className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                           placeholder="e.g., 650,000+, 85%, 92%"
                                         />
                                       </div>
@@ -1757,7 +1757,7 @@ export default function ContentManagementPage() {
                                             newCards[cardIndex].stat = e.target.value;
                                             setImpactData({ ...impactData, impact_cards: newCards });
                                           }}
-                                          className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                          className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                           placeholder="e.g., Trees Planted, Reduction in Kerosene Use"
                                         />
                                       </div>
@@ -1789,7 +1789,7 @@ export default function ContentManagementPage() {
                               <label htmlFor="cms-stats-section-stats-section-title" className="block text-sm font-medium text-ink mb-2">
                                 Stats Section
                               </label>
-                              <div className="border border-line rounded-lg p-4 space-y-4">
+                              <div className="border border-ink/10 rounded-lg p-4 space-y-4">
                                 <div>
                                   <label className="block text-sm font-medium text-ink mb-2">
                                     Stats Section Title
@@ -1803,7 +1803,7 @@ export default function ContentManagementPage() {
                                         stats_section: { ...impactData.stats_section, title: e.target.value }
                                       })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   />
                                 </div>
                                 <div>
@@ -1819,7 +1819,7 @@ export default function ContentManagementPage() {
                                         stats_section: { ...impactData.stats_section, description: e.target.value }
                                       })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1836,7 +1836,7 @@ export default function ContentManagementPage() {
                                           stats_section: { ...impactData.stats_section, button_text: e.target.value }
                                         })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     />
                                   </div>
                                   <div>
@@ -1852,7 +1852,7 @@ export default function ContentManagementPage() {
                                           stats_section: { ...impactData.stats_section, button_link: e.target.value }
                                         })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     />
                                   </div>
                                 </div>
@@ -1874,7 +1874,7 @@ export default function ContentManagementPage() {
                                               stats_section: { ...impactData.stats_section, stats: newStats }
                                             });
                                           }}
-                                          className="flex-1 px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                          className="flex-1 px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                           placeholder={`Stat ${statIndex + 1} value`}
                                         />
                                         <input
@@ -1888,7 +1888,7 @@ export default function ContentManagementPage() {
                                               stats_section: { ...impactData.stats_section, stats: newStats }
                                             });
                                           }}
-                                          className="flex-1 px-4 py-2 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                          className="flex-1 px-4 py-2 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                           placeholder={`Stat ${statIndex + 1} label`}
                                         />
                                         {impactData.stats_section.stats.length > 1 && (
@@ -1930,7 +1930,7 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
@@ -2020,7 +2020,7 @@ export default function ContentManagementPage() {
                                   activities: [...activitiesData.activities, newActivity]
                                 });
                               }}
-                              className="flex items-center gap-2 px-4 py-2 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-all"
+                              className="flex items-center gap-2 px-4 py-2 bg-brand-950 text-white rounded-full hover:bg-brand-900 transition-all"
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -2031,7 +2031,7 @@ export default function ContentManagementPage() {
 
                           <div className="space-y-8">
                             {activitiesData.activities.map((activity, index) => (
-                              <div key={activity.id} className="bg-paper rounded-lg p-6">
+                              <div key={activity.id} className="bg-white/55 rounded-lg p-6">
                                 <div className="flex items-center justify-between mb-4">
                                   <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
                                     <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
@@ -2066,7 +2066,7 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, category_tag: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="e.g., Research, Extension, Training"
                                     />
                                   </div>
@@ -2083,7 +2083,7 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, card_title: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="e.g., Sustainable Agriculture Research"
                                     />
                                   </div>
@@ -2101,7 +2101,7 @@ export default function ContentManagementPage() {
                                       updatedActivities[index] = { ...activity, description: e.target.value };
                                       setActivitiesData({ activities: updatedActivities });
                                     }}
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     placeholder="Describe the activity in detail..."
                                   />
                                 </div>
@@ -2119,7 +2119,7 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, image_url: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="https://example.com/image.jpg"
                                     />
                                   </div>
@@ -2136,7 +2136,7 @@ export default function ContentManagementPage() {
                                         updatedActivities[index] = { ...activity, learn_more_link: e.target.value };
                                         setActivitiesData({ activities: updatedActivities });
                                       }}
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                       placeholder="https://example.com/learn-more"
                                     />
                                   </div>
@@ -2154,7 +2154,7 @@ export default function ContentManagementPage() {
                                       updatedActivities[index] = { ...activity, display_order: parseInt(e.target.value) || 0 };
                                       setActivitiesData({ activities: updatedActivities });
                                     }}
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                     min="0"
                                     placeholder="0"
                                   />
@@ -2170,12 +2170,12 @@ export default function ContentManagementPage() {
                             )}
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-white rounded-lg border border-line p-6">
+                              <div className="glass rounded-2xl p-6">
                                 <div className="text-center mb-8">
                                   <h2 className="text-3xl font-extrabold mb-2 text-brand-700">
                                     Our Core Activities
@@ -2243,7 +2243,7 @@ export default function ContentManagementPage() {
                                 onChange={(e) =>
                                   setCtaData({ ...ctaData, main_heading: e.target.value })
                                 }
-                                className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                 placeholder="e.g., Join Our Mission"
                               />
                             </div>
@@ -2258,7 +2258,7 @@ export default function ContentManagementPage() {
                                 onChange={(e) =>
                                   setCtaData({ ...ctaData, description: e.target.value })
                                 }
-                                className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                 placeholder="Brief description of the call-to-action..."
                               />
                             </div>
@@ -2274,7 +2274,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button1_text: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., Get Started"
                                 />
                               </div>
@@ -2288,7 +2288,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button1_link: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="https://example.com"
                                 />
                               </div>
@@ -2305,7 +2305,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button2_text: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., Learn More"
                                 />
                               </div>
@@ -2319,7 +2319,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button2_link: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="https://example.com"
                                 />
                               </div>
@@ -2336,7 +2336,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button3_text: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="e.g., Contact Us"
                                 />
                               </div>
@@ -2350,7 +2350,7 @@ export default function ContentManagementPage() {
                                   onChange={(e) =>
                                     setCtaData({ ...ctaData, button3_link: e.target.value })
                                   }
-                                  className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                  className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                   placeholder="https://example.com"
                                 />
                               </div>
@@ -2366,13 +2366,13 @@ export default function ContentManagementPage() {
                                 onChange={(e) =>
                                   setCtaData({ ...ctaData, background_image_url: e.target.value })
                                 }
-                                className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
+                                className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
                                 placeholder="https://example.com/background.jpg"
                               />
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
@@ -2441,7 +2441,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setContactData({ ...contactData, section_title: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                     placeholder="e.g., Get In Touch"
                                   />
                                 </div>
@@ -2456,7 +2456,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setContactData({ ...contactData, description: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink resize-vertical"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink resize-vertical"
                                     placeholder="Brief description for the contact section..."
                                   />
                                 </div>
@@ -2482,7 +2482,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, address_title: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="e.g., Our Office"
                                     />
                                   </div>
@@ -2496,7 +2496,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, phone_label: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="e.g., Phone"
                                     />
                                   </div>
@@ -2512,7 +2512,7 @@ export default function ContentManagementPage() {
                                     onChange={(e) =>
                                       setContactData({ ...contactData, full_address: e.target.value })
                                     }
-                                    className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink resize-vertical"
+                                    className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink resize-vertical"
                                     placeholder="Complete address..."
                                   />
                                 </div>
@@ -2528,7 +2528,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, phone_number: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="+1 (555) 123-4567"
                                     />
                                   </div>
@@ -2542,7 +2542,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, email_address: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="contact@crrdc.edu"
                                     />
                                   </div>
@@ -2569,7 +2569,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, facebook_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://facebook.com/crrdc"
                                     />
                                   </div>
@@ -2583,7 +2583,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, twitter_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://twitter.com/crrdc"
                                     />
                                   </div>
@@ -2600,7 +2600,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, instagram_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://instagram.com/crrdc"
                                     />
                                   </div>
@@ -2614,7 +2614,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, linkedin_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://linkedin.com/company/crrdc"
                                     />
                                   </div>
@@ -2631,7 +2631,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, youtube_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://youtube.com/c/crrdc"
                                     />
                                   </div>
@@ -2645,7 +2645,7 @@ export default function ContentManagementPage() {
                                       onChange={(e) =>
                                         setContactData({ ...contactData, map_embed_url: e.target.value })
                                       }
-                                      className="w-full px-4 py-3 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
+                                      className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink"
                                       placeholder="https://maps.google.com/embed?..."
                                     />
                                   </div>
@@ -2654,12 +2654,12 @@ export default function ContentManagementPage() {
                             </div>
 
                             {/* Preview Section */}
-                            <div className="bg-paper rounded-lg p-6">
+                            <div className="bg-white/55 rounded-lg p-6">
                               <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
                                 <span className="w-2 h-2 bg-brand-700 rounded-full"></span>
                                 Preview
                               </h3>
-                              <div className="bg-white rounded-lg border border-line overflow-hidden">
+                              <div className="glass rounded-2xl overflow-hidden">
                                 {/* Contact Section Preview */}
                                 <section className="py-16 bg-white">
                                   <div className="container mx-auto px-6">
@@ -2787,7 +2787,7 @@ export default function ContentManagementPage() {
 
                                       {/* Right side - contact form */}
                                       <div className="md:w-1/2 mt-10 md:mt-0">
-                                        <form className="bg-[#ebeceb] p-8 rounded-2xl shadow-lg border border-line">
+                                        <form className="bg-[#ebeceb] p-8 rounded-2xl shadow-lg border border-ink/10">
                                           <h3 className="text-2xl font-bold text-brand-700 mb-8">
                                             Send Us a Message
                                           </h3>
@@ -2800,7 +2800,7 @@ export default function ContentManagementPage() {
                                               <input
                                                 type="text"
                                                 id="preview-name"
-                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
+                                                className="w-full px-4 py-3 rounded-xl border border-ink/10 focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white/75"
                                                 placeholder="Enter your name"
                                                 disabled
                                               />
@@ -2813,7 +2813,7 @@ export default function ContentManagementPage() {
                                               <input
                                                 type="email"
                                                 id="preview-email"
-                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
+                                                className="w-full px-4 py-3 rounded-xl border border-ink/10 focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white/75"
                                                 placeholder="Enter your email"
                                                 disabled
                                               />
@@ -2826,7 +2826,7 @@ export default function ContentManagementPage() {
                                               <input
                                                 type="text"
                                                 id="preview-subject"
-                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
+                                                className="w-full px-4 py-3 rounded-xl border border-ink/10 focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white/75"
                                                 placeholder="Enter subject"
                                                 disabled
                                               />
@@ -2839,7 +2839,7 @@ export default function ContentManagementPage() {
                                               <textarea
                                                 id="preview-message"
                                                 rows={5}
-                                                className="w-full px-4 py-3 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white"
+                                                className="w-full px-4 py-3 rounded-xl border border-ink/10 focus:outline-none focus:ring-2 focus:ring-brand-700/30 text-ink bg-white/75"
                                                 placeholder="Write your message here..."
                                                 disabled
                                               ></textarea>
@@ -2847,7 +2847,7 @@ export default function ContentManagementPage() {
 
                                             <button
                                               type="button"
-                                              className="w-full bg-brand-700 hover:bg-brand-800 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300"
+                                              className="w-full bg-brand-950 hover:bg-brand-900 text-white font-bold py-3 px-6 rounded-full shadow-md transition duration-300"
                                               disabled
                                             >
                                               Send Message
@@ -2877,7 +2877,7 @@ export default function ContentManagementPage() {
         <div className="fixed inset-y-0 right-0 z-40 flex">
           <div aria-hidden="true" className="fixed inset-0 bg-black/40" onClick={() => setVersionPanelOpen(false)} />
           <div role="dialog" aria-modal="true" aria-labelledby="version-history-title" className="relative ml-auto flex w-full max-w-[400px] flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-paper">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-ink/10 bg-white/55">
               <div className="flex items-center gap-2">
                 <History className="w-5 h-5 text-brand-700" />
                 <h3 id="version-history-title" className="font-semibold text-ink text-sm">Version History - {activeSection}</h3>
@@ -2886,7 +2886,7 @@ export default function ContentManagementPage() {
                 type="button"
                 onClick={() => setVersionPanelOpen(false)}
                 aria-label="Close version history"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-ink"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 hover:text-ink"
               >
                 <X aria-hidden="true" className="h-5 w-5" />
               </button>
@@ -2902,14 +2902,14 @@ export default function ContentManagementPage() {
                 </div>
               )}
               {!versionsLoading && !versionsError && versions.length === 0 && (
-                <div className="p-4 rounded-lg border border-dashed border-line bg-paper text-center">
+                <div className="p-4 rounded-lg border border-dashed border-ink/10 bg-white/55 text-center">
                   <p className="text-sm text-ink-muted italic">No saved versions yet.</p>
                   <p className="text-xs text-ink-muted mt-1">Click Save Version to create your first snapshot.</p>
                 </div>
               )}
               <div className="space-y-3">
                 {versions.map((v) => (
-                  <div key={v.id} className="p-3 border border-line rounded-lg bg-paper">
+                  <div key={v.id} className="p-3 border border-ink/10 rounded-lg bg-white/55">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-semibold text-ink">{new Date(v.created_at).toLocaleString()}</span>
                       <button

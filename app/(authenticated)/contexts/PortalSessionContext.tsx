@@ -15,7 +15,7 @@ export type PortalSession = {
 const PortalSessionContext = createContext<PortalSession | null>(null);
 
 // The portal layout loads the signed-in user once and shares it here, so the
-// sidebar and header don't each query Supabase again.
+// header, navigation and pages don't each query Supabase again.
 export function PortalSessionProvider({ value, children }: { value: PortalSession; children: ReactNode }) {
   return <PortalSessionContext.Provider value={value}>{children}</PortalSessionContext.Provider>;
 }

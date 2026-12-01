@@ -61,7 +61,7 @@ export function Dialog({ open, onClose, title, description, children, size = "md
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand-950/35 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
         ref={panelRef}
         role="dialog"
@@ -69,9 +69,9 @@ export function Dialog({ open, onClose, title, description, children, size = "md
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         onClick={(event) => event.stopPropagation()}
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${size === "xl" ? "sm:max-w-4xl" : size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[2rem] border border-white/70 bg-[#f7f8f4]/90 shadow-[0_30px_60px_-20px_rgb(11_42_18/0.45)] backdrop-blur-2xl sm:rounded-[2rem] ${size === "xl" ? "sm:max-w-4xl" : size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line p-5 sm:p-6">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-ink/[0.06] p-5 sm:p-6">
           <div>
             <h2 id={titleId} className="text-lg font-semibold text-ink">{title}</h2>
             {description && <p id={descId} className="mt-0.5 text-sm text-ink-muted">{description}</p>}
@@ -80,14 +80,14 @@ export function Dialog({ open, onClose, title, description, children, size = "md
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-ink"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-ink-muted hover:bg-white hover:text-ink"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">{children}</div>
         {footer && (
-          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-line bg-paper px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-ink/[0.06] bg-white/50 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             {footer}
           </div>
         )}
