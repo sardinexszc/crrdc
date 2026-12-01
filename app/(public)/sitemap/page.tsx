@@ -29,13 +29,13 @@ export default function SitemapPage() {
 
       <section className="flex-1 py-12 md:py-16">
         <div className="mx-auto max-w-3xl px-5 lg:px-8">
-          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+          <div className="rounded-[1.75rem] glass p-6 sm:p-8">
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {siteSections.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="flex items-center justify-between rounded-lg border border-line px-4 py-3 font-semibold text-brand-800 transition-colors hover:border-brand-700 hover:bg-brand-50"
+                    className="flex items-center justify-between rounded-lg border border-moss-950/10 px-4 py-3 font-semibold text-moss-900 transition-colors hover:border-moss-950/30 hover:bg-white"
                   >
                     {item.label}
                   </Link>

@@ -95,9 +95,9 @@ export default function ServicesPage() {
                   href={service.form_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
+                  className="group flex flex-col overflow-hidden rounded-[1.75rem] glass transition-transform duration-300 hover:-translate-y-0.5"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-brand-800">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-moss-900">
                     {service.image_url ? (
                       <img
                         src={service.image_url}
@@ -107,27 +107,27 @@ export default function ServicesPage() {
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center">
-                        <span aria-hidden="true" className="font-serif text-6xl font-semibold text-white/25">
+                        <span aria-hidden="true" className="text-6xl font-semibold tracking-tight text-white/25">
                           {service.title.charAt(0).toUpperCase()}
                         </span>
                       </div>
                     )}
                     {service.category && (
-                      <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
+                      <span className="absolute left-4 top-4 rounded-full border border-white/40 bg-white/25 backdrop-blur-md px-3 py-1 text-xs font-medium text-white">
                         {service.category}
                       </span>
                     )}
                   </div>
 
                   <div className="flex flex-1 flex-col p-6">
-                    <h2 className="font-serif text-xl font-semibold text-brand-900">{service.title}</h2>
-                    <p className="mt-3 line-clamp-3 flex-1 text-ink-muted">{service.description}</p>
-                    <span className="mt-5 flex items-center justify-between font-semibold text-brand-700">
-                      <span className="inline-flex items-center gap-1.5 group-hover:text-brand-900">
+                    <h2 className="text-xl font-semibold tracking-tight text-moss-950">{service.title}</h2>
+                    <p className="mt-3 line-clamp-3 flex-1 text-moss-700">{service.description}</p>
+                    <span className="mt-5 flex items-center justify-between font-semibold text-moss-700">
+                      <span className="inline-flex items-center gap-1.5 group-hover:text-moss-950">
                         Apply Now
                         <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                       </span>
-                      <ExternalLink aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+                      <ExternalLink aria-hidden="true" className="h-4 w-4 text-moss-700" />
                       <span className="sr-only">(opens in a new tab)</span>
                     </span>
                   </div>

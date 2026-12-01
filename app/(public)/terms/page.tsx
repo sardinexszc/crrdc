@@ -15,48 +15,48 @@ export default function TermsPage() {
 
       <section className="flex-1 py-12 md:py-16">
         <div className="mx-auto max-w-3xl px-5 lg:px-8">
-          <div className="space-y-10 rounded-2xl border border-line bg-white p-6 sm:p-10">
-            <div className="rounded-lg border border-line bg-brand-50 px-4 py-3">
-              <p className="text-sm text-ink-muted">
-                <span className="font-semibold text-brand-800">Last updated:</span> {LEGAL_LAST_UPDATED}
+          <div className="space-y-10 rounded-[1.75rem] glass p-6 sm:p-10">
+            <div className="rounded-lg border border-moss-950/10 bg-sage-100 px-4 py-3">
+              <p className="text-sm text-moss-700">
+                <span className="font-semibold text-moss-900">Last updated:</span> {LEGAL_LAST_UPDATED}
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 font-serif text-2xl font-semibold text-brand-900">Acceptable Use</h2>
-              <p className="leading-relaxed text-ink-muted">
+              <h2 className="mb-3 text-2xl font-semibold tracking-tight text-moss-950">Acceptable Use</h2>
+              <p className="leading-relaxed text-moss-700">
                 You agree to use this website lawfully and not attempt to disrupt, compromise, or
                 misuse CRRDC online services, forms, records, or public content.
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 font-serif text-2xl font-semibold text-brand-900">Content and Accuracy</h2>
-              <p className="leading-relaxed text-ink-muted">
+              <h2 className="mb-3 text-2xl font-semibold tracking-tight text-moss-950">Content and Accuracy</h2>
+              <p className="leading-relaxed text-moss-700">
                 CRRDC, under CLSU, strives to keep information accurate and up to date, but website
                 content may be updated, revised, archived, or removed without prior notice.
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 font-serif text-2xl font-semibold text-brand-900">External Links</h2>
-              <p className="leading-relaxed text-ink-muted">
+              <h2 className="mb-3 text-2xl font-semibold tracking-tight text-moss-950">External Links</h2>
+              <p className="leading-relaxed text-moss-700">
                 This site may include links to external websites. CRRDC is not responsible for the
                 availability, content, or policies of third-party resources.
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 font-serif text-2xl font-semibold text-brand-900">Governing Law</h2>
-              <p className="leading-relaxed text-ink-muted">
+              <h2 className="mb-3 text-2xl font-semibold tracking-tight text-moss-950">Governing Law</h2>
+              <p className="leading-relaxed text-moss-700">
                 These terms are governed by the laws and regulations of the Republic of the Philippines,
                 together with applicable policies of Central Luzon State University.
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 font-serif text-2xl font-semibold text-brand-900">Updates to Terms</h2>
-              <p className="leading-relaxed text-ink-muted">
+              <h2 className="mb-3 text-2xl font-semibold tracking-tight text-moss-950">Updates to Terms</h2>
+              <p className="leading-relaxed text-moss-700">
                 These terms may be updated as operational, legal, or policy requirements evolve.
                 Continued use of this website indicates acceptance of the latest published version.
               </p>

@@ -164,7 +164,7 @@ export default function ExtensionActivitiesPublicPage() {
   const linkProps = (link: string) =>
     link.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const selectClass =
-    "h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30";
+    "h-10 rounded-full border border-moss-950/10 bg-white/70 px-3 text-sm text-moss-950 focus:border-moss-700 focus:outline-none focus:ring-2 focus:ring-moss-700/20";
 
   return (
     <main className="flex min-h-screen flex-col bg-canvas">
@@ -212,34 +212,34 @@ export default function ExtensionActivitiesPublicPage() {
           ) : (
             <>
               {featuredActivity && (
-                <article className="mb-10 overflow-hidden rounded-2xl border border-line bg-white">
+                <article className="mb-10 overflow-hidden rounded-[1.75rem] glass">
                   <div className="grid grid-cols-1 md:grid-cols-2">
-                    <div className="aspect-[16/10] bg-brand-800 md:aspect-auto md:min-h-72">
+                    <div className="aspect-[16/10] bg-moss-900 md:aspect-auto md:min-h-72">
                       {featuredActivity.image_url && (
                         <img src={featuredActivity.image_url} alt="" className="h-full w-full object-cover" />
                       )}
                     </div>
                     <div className="flex flex-col p-8 md:p-10">
-                      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-brand-950">
+                      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-moss-950">
                         <Star aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
                         Featured Extension Activity
                       </span>
-                      <h2 className="mt-4 font-serif text-2xl font-semibold text-brand-900 md:text-3xl">{featuredActivity.title}</h2>
-                      <p className="mt-3 leading-relaxed text-ink-muted">{featuredActivity.summary}</p>
-                      <ul className="mt-5 space-y-2 text-sm text-ink-muted">
+                      <h2 className="mt-4 text-2xl font-semibold tracking-tight text-moss-950 md:text-3xl">{featuredActivity.title}</h2>
+                      <p className="mt-3 leading-relaxed text-moss-700">{featuredActivity.summary}</p>
+                      <ul className="mt-5 space-y-2 text-sm text-moss-700">
                         <li className="flex items-center gap-2">
-                          <Calendar aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                          <Calendar aria-hidden="true" className="h-4 w-4 text-moss-700" />
                           {formatDate(featuredActivity.activity_date)}
                         </li>
                         {featuredActivity.location && (
                           <li className="flex items-center gap-2">
-                            <MapPin aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                            <MapPin aria-hidden="true" className="h-4 w-4 text-moss-700" />
                             {featuredActivity.location}
                           </li>
                         )}
                         {featuredActivity.partner && (
                           <li className="flex items-center gap-2">
-                            <Handshake aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                            <Handshake aria-hidden="true" className="h-4 w-4 text-moss-700" />
                             Partner: {featuredActivity.partner}
                           </li>
                         )}
@@ -257,7 +257,7 @@ export default function ExtensionActivitiesPublicPage() {
                               metadata: { target: featuredActivity.cta_link, title: featuredActivity.title },
                             })
                           }
-                          className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-lg bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800"
+                          className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-full bg-moss-950 px-5 font-medium text-white hover:bg-moss-900"
                         >
                           Learn More
                           <span className="sr-only">about {featuredActivity.title}</span>
@@ -276,9 +276,9 @@ export default function ExtensionActivitiesPublicPage() {
                   {regularActivities.map((activity) => (
                     <article
                       key={activity.id}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-lg"
+                      className="group flex flex-col overflow-hidden rounded-[1.75rem] glass transition-transform duration-300 hover:-translate-y-0.5"
                     >
-                      <div className="relative aspect-[16/10] overflow-hidden bg-brand-800">
+                      <div className="relative aspect-[16/10] overflow-hidden bg-moss-900">
                         {activity.image_url ? (
                           <img
                             src={activity.image_url}
@@ -288,36 +288,36 @@ export default function ExtensionActivitiesPublicPage() {
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
-                            <span aria-hidden="true" className="font-serif text-6xl font-semibold text-white/25">
+                            <span aria-hidden="true" className="text-6xl font-semibold tracking-tight text-white/25">
                               {activity.title.charAt(0).toUpperCase()}
                             </span>
                           </div>
                         )}
                         {activity.category && (
-                          <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">
+                          <span className="absolute left-4 top-4 rounded-full border border-white/40 bg-white/25 backdrop-blur-md px-3 py-1 text-xs font-medium text-white">
                             {activity.category}
                           </span>
                         )}
                       </div>
 
                       <div className="flex flex-1 flex-col p-6">
-                        <h2 className="font-serif text-xl font-semibold text-brand-900">{activity.title}</h2>
-                        <p className="mt-3 line-clamp-3 text-ink-muted">{activity.summary}</p>
+                        <h2 className="text-xl font-semibold tracking-tight text-moss-950">{activity.title}</h2>
+                        <p className="mt-3 line-clamp-3 text-moss-700">{activity.summary}</p>
 
-                        <ul className="mt-4 flex-1 space-y-1.5 text-sm text-ink-muted">
+                        <ul className="mt-4 flex-1 space-y-1.5 text-sm text-moss-700">
                           <li className="flex items-center gap-2">
-                            <Calendar aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                            <Calendar aria-hidden="true" className="h-4 w-4 text-moss-700" />
                             {formatDate(activity.activity_date)}
                           </li>
                           {activity.location && (
                             <li className="flex items-center gap-2">
-                              <MapPin aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                              <MapPin aria-hidden="true" className="h-4 w-4 text-moss-700" />
                               {activity.location}
                             </li>
                           )}
                           {activity.partner && (
                             <li className="flex items-center gap-2">
-                              <Handshake aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                              <Handshake aria-hidden="true" className="h-4 w-4 text-moss-700" />
                               Partner: {activity.partner}
                             </li>
                           )}
@@ -326,7 +326,7 @@ export default function ExtensionActivitiesPublicPage() {
                         {activity.tags && activity.tags.length > 0 && (
                           <ul className="mt-4 flex flex-wrap gap-2">
                             {activity.tags.slice(0, 3).map((tag) => (
-                              <li key={tag} className="rounded-full bg-brand-50 px-2.5 py-1 text-xs text-brand-800">#{tag}</li>
+                              <li key={tag} className="rounded-full bg-sage-100 px-2.5 py-1 text-xs text-moss-900">#{tag}</li>
                             ))}
                           </ul>
                         )}
@@ -344,7 +344,7 @@ export default function ExtensionActivitiesPublicPage() {
                                 metadata: { target: activity.cta_link, title: activity.title },
                               })
                             }
-                            className="mt-5 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900"
+                            className="mt-5 inline-flex items-center gap-1.5 font-semibold text-moss-700 hover:text-moss-950"
                           >
                             Learn More
                             <span className="sr-only">about {activity.title}</span>
