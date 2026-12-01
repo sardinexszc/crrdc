@@ -139,13 +139,13 @@ function LoginPage() {
     const styles = {
       warning: { box: "border-amber-200 bg-amber-50 text-amber-900", Icon: AlertTriangle, icon: "text-amber-600" },
       error: { box: "border-red-200 bg-red-50 text-red-800", Icon: XCircle, icon: "text-red-600" },
-      success: { box: "border-brand-100 bg-brand-50 text-brand-900", Icon: CheckCircle2, icon: "text-brand-700" },
+      success: { box: "border-moss-500/20 bg-sage-100/80 text-moss-950", Icon: CheckCircle2, icon: "text-moss-700" },
     }[tone];
     const { Icon } = styles;
     return (
       <div
         role={tone === "error" ? "alert" : "status"}
-        className={`mb-6 flex items-start gap-3 rounded-lg border p-4 text-sm ${styles.box}`}
+        className={`mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm ${styles.box}`}
       >
         <Icon aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${styles.icon}`} />
         <p>{text}</p>
@@ -154,43 +154,57 @@ function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen bg-paper lg:grid-cols-[1.05fr_1fr]">
-      {/* Brand panel */}
-      <aside className="relative isolate hidden overflow-hidden bg-brand-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 opacity-[0.07] [background-image:repeating-linear-gradient(115deg,#fff_0_1px,transparent_1px_28px)]"
-        />
-        <div aria-hidden="true" className="absolute -bottom-40 -left-40 -z-10 h-[30rem] w-[30rem] rounded-full bg-brand-600/30 blur-3xl" />
-        <Link href="/" className="flex w-fit items-center gap-3 rounded-md">
-          <img src="/images/crrdc.png" alt="" className="h-11 w-11" />
-          <span className="font-serif text-xl font-semibold tracking-wide">CRRDC</span>
-        </Link>
-        <div className="max-w-md">
-          <span aria-hidden="true" className="mb-6 block h-1 w-14 rounded-full bg-gold-400" />
-          <p className="font-serif text-4xl font-semibold leading-tight">
-            Crops and Resources Research and Development Center
-          </p>
-          <p className="mt-4 text-lg text-white/75">Central Luzon State University</p>
-        </div>
-        <p className="text-sm text-white/60">Staff portal</p>
-      </aside>
+    <div className="studio-backdrop relative isolate min-h-screen overflow-hidden p-3 sm:p-5">
+      <div aria-hidden="true" className="studio-grid absolute inset-0 -z-10" />
 
-      {/* Sign-in form */}
-      <main className="flex flex-col px-5 py-8 sm:px-10">
-        <Link
-          href="/"
-          className="inline-flex w-fit items-center gap-2 rounded-md text-sm font-medium text-ink-muted hover:text-brand-800"
-        >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          Back to website
-        </Link>
+      <div className="grid min-h-[calc(100vh-1.5rem)] gap-3 sm:min-h-[calc(100vh-2.5rem)] lg:grid-cols-[1.05fr_1fr] lg:gap-5">
+        {/* Brand panel */}
+        <aside className="relative isolate hidden flex-col justify-between overflow-hidden rounded-[2.5rem] bg-moss-950 p-12 text-white lg:flex">
+          <div aria-hidden="true" className="absolute -left-32 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-moss-500/30 blur-3xl" />
+          <div aria-hidden="true" className="absolute -bottom-40 right-0 -z-10 h-96 w-96 rounded-full bg-gold-400/10 blur-3xl" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 opacity-40 [background-image:linear-gradient(to_right,rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.04)_1px,transparent_1px)] [background-size:64px_64px]" />
 
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <img src="/images/crrdc.png" alt="CRRDC Logo" className="mb-8 h-14 w-14 lg:hidden" />
+          <Link href="/" className="flex w-fit items-center gap-3 rounded-full">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 backdrop-blur">
+              <img src="/images/crrdc.png" alt="" className="h-9 w-9" />
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight">CRRDC</span>
+          </Link>
 
-          <h1 className="font-serif text-3xl font-semibold text-brand-900">Sign In</h1>
-          <p className="mt-2 mb-8 text-ink-muted">Sign in using your official CLSU account.</p>
+          <div className="max-w-lg">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[0.6875rem] font-medium uppercase tracking-wider text-white/70">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gold-400" />
+              Staff portal
+            </span>
+            <p className="font-display text-5xl font-semibold leading-[1.05] tracking-tight">
+              Crops and Resources Research and <span className="text-moss-500">Development Center</span>
+            </p>
+            <p className="mt-5 text-lg text-white/60">Central Luzon State University</p>
+          </div>
+
+          <p className="font-mono text-[0.6875rem] uppercase tracking-wider text-white/40">Science City of Muñoz, Nueva Ecija</p>
+        </aside>
+
+        {/* Sign-in form */}
+        <main className="flex flex-col">
+          <Link
+            href="/"
+            className="inline-flex h-11 w-fit items-center gap-2 rounded-full border border-moss-950/10 bg-white/60 px-4 text-sm font-medium text-moss-950 backdrop-blur transition-colors hover:bg-white"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to website
+          </Link>
+
+          <div className="flex flex-1 items-center justify-center py-10">
+            <div className="glass w-full max-w-md rounded-[2rem] p-7 sm:p-10">
+              <span className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-moss-950 shadow-[0_14px_28px_-14px_rgb(18_24_18/0.7)] lg:hidden">
+                <img src="/images/crrdc.png" alt="CRRDC Logo" className="h-10 w-10" />
+              </span>
+
+              <h1 className="font-display text-4xl font-semibold tracking-tight text-moss-950">
+                Sign <span className="text-moss-500">In</span>
+              </h1>
+              <p className="mb-8 mt-2 text-moss-700">Sign in using your official CLSU account.</p>
 
           {pendingNotice && notice("warning", pendingNotice)}
           {error && notice("error", error)}
@@ -199,11 +213,11 @@ function LoginPage() {
           {magicLinkEnabled && (
             <form onSubmit={handleMagicLinkSignIn} className="space-y-4" noValidate>
               <div>
-                <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink">
+                <label htmlFor="email" className="mb-2 block text-sm font-medium text-moss-950">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
+                  <Mail aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-moss-700" />
                   <input
                     type="email"
                     id="email"
@@ -213,7 +227,7 @@ function LoginPage() {
                     placeholder="name@clsu.edu.ph"
                     disabled={isLoading || !!successMessage}
                     aria-invalid={!!error || undefined}
-                    className="h-12 w-full rounded-lg border border-line bg-white pl-11 pr-4 text-ink placeholder:text-ink-muted/70 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30 disabled:cursor-not-allowed disabled:bg-brand-50"
+                    className="h-13 w-full rounded-full border border-moss-950/10 bg-white/75 pl-12 pr-5 text-moss-950 placeholder:text-moss-700/60 focus:border-moss-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-moss-700/20 disabled:cursor-not-allowed disabled:bg-sage-100"
                   />
                 </div>
               </div>
@@ -222,7 +236,7 @@ function LoginPage() {
                 type="submit"
                 disabled={isLoading || !!successMessage}
                 aria-busy={isLoading}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-700 font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-moss-950 font-medium text-white transition-colors hover:bg-moss-900 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                 {isLoading ? "Sending..." : "Send Sign-In Link"}
@@ -233,10 +247,10 @@ function LoginPage() {
           {googleEnabled && (
             <>
               {magicLinkEnabled && (
-                <div className="my-6 flex items-center gap-4 text-sm text-ink-muted">
-                  <span className="h-px flex-1 bg-line" />
+                <div className="my-6 flex items-center gap-4 font-mono text-[0.6875rem] uppercase tracking-wider text-moss-700">
+                  <span className="h-px flex-1 bg-moss-950/10" />
                   or
-                  <span className="h-px flex-1 bg-line" />
+                  <span className="h-px flex-1 bg-moss-950/10" />
                 </div>
               )}
 
@@ -244,7 +258,7 @@ function LoginPage() {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={isLoading}
-                className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-line bg-white font-semibold text-ink transition-colors hover:border-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-13 w-full items-center justify-center gap-3 rounded-full border border-moss-950/10 bg-white/75 font-medium text-moss-950 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z" />
@@ -255,16 +269,18 @@ function LoginPage() {
           )}
 
           {!magicLinkEnabled && !googleEnabled && (
-            <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               All sign-in providers are currently disabled. Please contact the administrator.
             </div>
           )}
 
-          <p className="mt-8 text-center text-xs text-ink-muted">
-            Only @clsu.edu.ph accounts registered by the administrator can sign in.
-          </p>
-        </div>
-      </main>
+              <p className="mt-8 text-center text-xs text-moss-700">
+                Only @clsu.edu.ph accounts registered by the administrator can sign in.
+              </p>
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
