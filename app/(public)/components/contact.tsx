@@ -247,7 +247,7 @@ export default function Contact({ content }: ContactProps) {
                 aria-labelledby="contact-form-title"
               >
                 <h3 id="contact-form-title" className="mb-8 text-3xl font-semibold tracking-tight text-moss-950">
-                  Send Us a <span className="font-serif font-normal italic">Message</span>
+                  Send Us a <span className="text-moss-500">Message</span>
                 </h3>
 
                 <div className="space-y-5">

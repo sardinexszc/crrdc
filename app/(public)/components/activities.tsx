@@ -145,7 +145,7 @@ export default function Activities({ content }: ActivitiesProps) {
                 <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-moss-950/60 via-transparent to-transparent" />
 
                 {activity.category_tag && (
-                  <span className="absolute left-4 top-4 rounded-full border border-white/40 bg-white/25 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
+                  <span className="absolute left-4 top-4 rounded-full border border-white/40 bg-white/25 px-3 py-1 font-mono text-[0.6875rem] uppercase tracking-wider text-white backdrop-blur-md">
                     {activity.category_tag}
                   </span>
                 )}

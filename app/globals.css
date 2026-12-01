@@ -26,6 +26,8 @@
 	--color-ring: var(--ring);
 	--font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 	--font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
+	--font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+	--font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @theme {
@@ -455,4 +457,9 @@ body {
 
 .studio-float {
 	animation: studio-float 7s ease-in-out infinite;
+}
+
+/* Public site: headings and stat figures always use the display face. */
+.public-layout :is(h1, h2, h3, h4, dd) {
+	font-family: var(--font-display);
 }

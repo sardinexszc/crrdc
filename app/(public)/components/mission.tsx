@@ -42,7 +42,7 @@ export default function Mission({ content }: MissionProps) {
               <Target aria-hidden="true" className="h-5 w-5" />
             </span>
             <h3 className={`mt-8 ${cardTitle} text-moss-950`}>
-              Our <span className="font-serif font-normal italic">Mission</span>
+              Our <span className="text-moss-500">Mission</span>
             </h3>
             <p className="mt-4 text-lg leading-relaxed text-moss-700">{missionContent.mission_statement}</p>
           </article>
@@ -53,7 +53,7 @@ export default function Mission({ content }: MissionProps) {
               <Eye aria-hidden="true" className="h-5 w-5" />
             </span>
             <h3 className={`mt-8 ${cardTitle}`}>
-              Our <span className="font-serif font-normal italic">Goal</span>
+              Our <span className="text-white/50">Goal</span>
             </h3>
             <p className="mt-4 leading-relaxed text-white/70">{missionContent.vision_statement}</p>
           </article>
@@ -66,7 +66,7 @@ export default function Mission({ content }: MissionProps) {
             <ol className="mt-6 divide-y divide-moss-950/10">
               {missionContent.divisions?.map((division, index) => (
                 <li key={index} className="flex items-baseline gap-4 py-3.5 text-moss-950">
-                  <span className="w-6 shrink-0 text-xs tabular-nums text-moss-500">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-moss-500">{String(index + 1).padStart(2, "0")}</span>
                   <span>{division}</span>
                 </li>
               ))}

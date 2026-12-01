@@ -16,7 +16,7 @@ export default function PageHero({ title, description, children }: PageHeroProps
       <div aria-hidden="true" className="studio-grid absolute inset-0 -z-10" />
       <div className="mx-auto max-w-6xl px-5 pb-14 pt-12 md:pb-20 md:pt-16 lg:px-8">
         <div className="max-w-3xl">
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight text-moss-950 md:text-6xl [&_span]:font-serif [&_span]:font-normal [&_span]:italic [&_span]:text-moss-700">
+          <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight text-moss-950 md:text-6xl [&_span]:text-moss-500">
             {typeof title === "string" ? <AccentTitle text={title} /> : title}
           </h1>
           {description && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-moss-700">{description}</p>}

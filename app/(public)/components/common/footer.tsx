@@ -12,7 +12,7 @@ const QUICK_LINKS = [
 ];
 
 const linkClass = "text-white/60 transition-colors hover:text-white";
-const headingClass = "text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/40";
+const headingClass = "font-mono text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/40";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -99,7 +99,7 @@ export default function Footer() {
           {/* Oversized wordmark */}
           <p
             aria-hidden="true"
-            className="pointer-events-none mt-14 select-none bg-gradient-to-b from-white/25 to-white/0 bg-clip-text text-center text-[22vw] font-semibold leading-[0.8] tracking-tighter text-transparent lg:text-[15rem]"
+            className="pointer-events-none mt-14 select-none font-display bg-gradient-to-b from-white/25 to-white/0 bg-clip-text text-center text-[22vw] font-semibold leading-[0.8] tracking-tighter text-transparent lg:text-[15rem]"
           >
             CRRDC
           </p>

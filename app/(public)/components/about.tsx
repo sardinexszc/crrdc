@@ -73,7 +73,7 @@ export default function About({ content }: AboutProps) {
             <div key={i} className="flex flex-col gap-2 bg-canvas p-7 sm:p-8">
               <dt className="flex items-center justify-between text-sm text-moss-700">
                 {stat.label}
-                <span aria-hidden="true" className="text-xs tabular-nums text-moss-500">{String(i + 1).padStart(2, "0")}</span>
+                <span aria-hidden="true" className="font-mono text-xs tabular-nums text-moss-500">{String(i + 1).padStart(2, "0")}</span>
               </dt>
               <dd className="order-first text-5xl font-semibold tracking-tight text-moss-950 md:text-6xl">{stat.value}</dd>
             </div>
