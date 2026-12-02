@@ -315,7 +315,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:col-span-7">
             <section className="glass-dark portal-rise relative flex min-h-36 flex-col justify-between overflow-hidden rounded-[1.75rem] p-4 sm:p-5">
               <CardLabel icon={FileText} dark>Total Documents</CardLabel>
-              <p className="mt-3 flex-1 text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">{documentStats.totalDocuments}</p>
+              <p className="font-display mt-3 flex-1 text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">{documentStats.totalDocuments}</p>
               <p className="mt-2 text-xs text-white/65">
                 {documentStats.approvedDocuments} approved · {documentStats.pendingDocuments} pending
               </p>
@@ -386,7 +386,7 @@ export default function DashboardPage() {
                         {topItem.hint}
                       </p>
                     </div>
-                    <p className="text-4xl font-semibold tabular-nums tracking-tight">{topItem.value}</p>
+                    <p className="font-display text-4xl font-semibold tabular-nums tracking-tight">{topItem.value}</p>
                   </div>
                   {can(topItem.href) && (
                     <div className="mt-4 flex justify-end">
@@ -546,7 +546,7 @@ export default function DashboardPage() {
           <section aria-labelledby="project-progress" className="glass portal-rise flex flex-col rounded-[1.75rem] p-4 sm:p-6 xl:col-span-4" style={{ animationDelay: "240ms" }}>
             <h2 id="project-progress" className="text-base font-semibold tracking-tight text-ink">Project Progress</h2>
             <p className="text-xs text-ink-muted">Completed share of all projects</p>
-            <p className="mt-4 text-5xl font-semibold tabular-nums tracking-tight text-ink">
+            <p className="font-display mt-4 text-5xl font-semibold tabular-nums tracking-tight text-ink">
               {completionRate.toFixed(1)}
               <span className="ml-0.5 text-xl text-ink-muted">%</span>
             </p>
@@ -622,7 +622,7 @@ export default function DashboardPage() {
                 ].map((card) => (
                   <div key={card.label} className="flex flex-col rounded-2xl bg-white/65 p-4">
                     <dt className="text-xs font-medium text-ink-muted">{card.label}</dt>
-                    <dd className="order-first text-2xl font-semibold tabular-nums tracking-tight text-ink">{card.value}</dd>
+                    <dd className="font-display order-first text-2xl font-semibold tabular-nums tracking-tight text-ink">{card.value}</dd>
                     <dd className="text-xs text-ink-muted">{card.sub}</dd>
                   </div>
                 ))}
@@ -672,7 +672,7 @@ function KpiCard({
     <section className="glass portal-rise relative flex min-h-36 flex-col justify-between rounded-[1.75rem] p-4 sm:p-5" style={{ animationDelay: `${delay}ms` }}>
       {highlight && <span aria-hidden="true" className="absolute right-4 top-4 h-2.5 w-2.5 rounded-full bg-gold-400 shadow-[0_0_0_4px_rgb(251_213_2/0.25)] sm:right-5 sm:top-5" />}
       <CardLabel icon={icon}>{title}</CardLabel>
-      <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-ink sm:text-4xl">
+      <p className="font-display mt-3 text-3xl font-semibold tabular-nums tracking-tight text-ink sm:text-4xl">
         {value}
         {total !== undefined && <span className="text-lg font-medium text-ink-muted sm:text-xl"> / {total}</span>}
       </p>
@@ -701,7 +701,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-2xl bg-white/65 p-4">
       <p className="text-xs font-medium text-ink-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</p>
+      <p className="font-display mt-1 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</p>
     </div>
   );
 }
@@ -756,7 +756,7 @@ function Donut({ title, segments }: { title: string; segments: Array<{ label: st
         style={{ background: `conic-gradient(${gradient})` }}
       >
         <div className="absolute inset-3.5 flex flex-col items-center justify-center rounded-full bg-[#f7f8f4] shadow-[inset_0_2px_6px_rgb(11_42_18/0.08)]">
-          <span className="text-2xl font-semibold tabular-nums tracking-tight text-ink">{sum}</span>
+          <span className="font-display text-2xl font-semibold tabular-nums tracking-tight text-ink">{sum}</span>
           <span className="text-[0.6875rem] text-ink-muted">total</span>
         </div>
       </div>
