@@ -463,3 +463,9 @@ body {
 .public-layout :is(h1, h2, h3, h4, dd) {
 	font-family: var(--font-display);
 }
+
+/* Staff portal: page, card and dialog headings use the display face (Manrope),
+   like the public site; body text, tables and forms stay in Inter. */
+.portal-shell :is(h1, h2, h3, h4) {
+	font-family: var(--font-display);
+}
