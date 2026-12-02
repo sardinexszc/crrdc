@@ -8,9 +8,9 @@ const sourceSerif = Source_Serif_4({
     subsets: ["latin"],
     display: "swap",
 });
-// Manrope: all text on the public site and in the staff portal.
+// Manrope: all text on the public site, the login page and the staff portal.
 // JetBrains Mono: small labels and numbering on the public site.
-// Inter: login page body text and the fallback face.
+// Inter: fallback face (all current pages use Manrope).
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], display: "swap" });
 
