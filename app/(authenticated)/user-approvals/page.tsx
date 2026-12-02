@@ -10,6 +10,7 @@ import Pagination from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/Dialog";
 import { ui } from "@/components/ui/styles";
 import PageHeader from "../components/common/page-header";
+import { ActiveSwitch } from "../components/common/list-parts";
 
 type WhitelistEntry = {
   id: string;
@@ -305,22 +306,13 @@ export default function WhitelistPage() {
     </span>
   );
   const StatusSwitch = ({ entry }: { entry: WhitelistEntry }) => (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={entry.is_active}
-      aria-label={`${entry.is_active ? "Disable" : "Enable"} sign-in for ${entry.full_name || entry.email}`}
-      onClick={() => handleToggle(entry)}
+    <ActiveSwitch
+      active={entry.is_active}
+      onToggle={() => handleToggle(entry)}
+      label={entry.full_name || entry.email}
+      ariaLabel={`${entry.is_active ? "Disable" : "Enable"} sign-in for ${entry.full_name || entry.email}`}
       disabled={togglingId === entry.id}
-      className="inline-flex items-center gap-2 disabled:opacity-60"
-    >
-      <span className={`relative h-5 w-9 rounded-full transition-colors ${entry.is_active ? "bg-brand-700" : "bg-line"}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${entry.is_active ? "translate-x-4" : "translate-x-0.5"}`} />
-      </span>
-      <span className={`text-xs font-medium ${entry.is_active ? "text-brand-800" : "text-ink-muted"}`}>
-        {entry.is_active ? "Active" : "Inactive"}
-      </span>
-    </button>
+    />
   );
 
   return (

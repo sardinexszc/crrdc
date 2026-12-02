@@ -19,11 +19,14 @@ export function ActiveSwitch({
   active,
   onToggle,
   label,
+  ariaLabel,
   disabled,
 }: {
   active: boolean;
   onToggle: () => void;
   label: string;
+  /** Overrides the default "Activate/Deactivate {label}" name. */
+  ariaLabel?: string;
   disabled?: boolean;
 }) {
   return (
@@ -31,13 +34,23 @@ export function ActiveSwitch({
       type="button"
       role="switch"
       aria-checked={active}
-      aria-label={`${active ? "Deactivate" : "Activate"} ${label}`}
+      aria-label={ariaLabel ?? `${active ? "Deactivate" : "Activate"} ${label}`}
       onClick={onToggle}
       disabled={disabled}
-      className="inline-flex items-center gap-2 disabled:opacity-60"
+      className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full disabled:opacity-60"
     >
-      <span className={`relative h-5 w-9 rounded-full transition-colors ${active ? "bg-brand-950" : "bg-ink/15"}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${active ? "translate-x-4" : "translate-x-0.5"}`} />
+      {/* Track must be a block box: an inline span ignores width/height and the knob spills over the label. */}
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+          active ? "bg-brand-950" : "bg-ink/15"
+        }`}
+      >
+        <span
+          className={`h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform duration-200 ${
+            active ? "translate-x-5" : "translate-x-0"
+          }`}
+        />
       </span>
       <span className={`text-xs font-medium ${active ? "text-brand-800" : "text-ink-muted"}`}>{active ? "Active" : "Inactive"}</span>
     </button>
