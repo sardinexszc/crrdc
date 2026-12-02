@@ -8,8 +8,9 @@ const sourceSerif = Source_Serif_4({
     subsets: ["latin"],
     display: "swap",
 });
-// Public site type system: Manrope for headings and figures, Inter for body
-// text, JetBrains Mono for small labels and numbering.
+// Manrope: all text on the public site and in the staff portal.
+// JetBrains Mono: small labels and numbering on the public site.
+// Inter: login page body text and the fallback face.
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], display: "swap" });
 

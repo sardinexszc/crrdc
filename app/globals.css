@@ -459,8 +459,9 @@ body {
 	animation: studio-float 7s ease-in-out infinite;
 }
 
-/* Public site: headings and stat figures always use the display face. */
-.public-layout :is(h1, h2, h3, h4, dd) {
+/* Public site: Manrope for all text (headings, figures and body copy).
+   Small labels keep JetBrains Mono through their own font-mono class. */
+.public-layout {
 	font-family: var(--font-display);
 }
 
