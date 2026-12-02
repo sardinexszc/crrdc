@@ -644,16 +644,17 @@ export default function SettingsPage() {
                             Receive {key.toLowerCase()} notifications
                           </p>
                         </div>
-                        <label htmlFor="set-setnotifications-classname-sr-only-peer-" className="relative inline-flex items-center cursor-pointer">
+                        <label className="relative inline-flex shrink-0 cursor-pointer items-center">
                           <input
                             type="checkbox"
+                            aria-label={`${key.replace(/([A-Z])/g, " $1").trim()} notifications`}
                             checked={value}
                             onChange={(e) =>
                               setNotifications({ ...notifications, [key]: e.target.checked })
                             }
                             className="sr-only peer"
                           />
-                          <div className="w-11 h-6 bg-ink/10 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-700/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-700"></div>
+                          <div className="w-11 h-6 bg-ink/10 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-700/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-ink/10 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-950"></div>
                         </label>
                       </div>
                     ))}

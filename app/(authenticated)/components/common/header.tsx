@@ -203,7 +203,7 @@ export default function Header() {
                 <img src="/images/crrdc.png" alt="" className="h-7 w-7" />
               </span>
               <span className="hidden min-w-0 leading-tight sm:block">
-                <span className="block text-[0.95rem] font-semibold tracking-tight text-ink">CRRDC</span>
+                <span className="block font-display text-[0.95rem] font-bold tracking-tight text-ink">CRRDC</span>
                 <span className="block truncate text-xs text-ink-muted lg:hidden">{pageTitle}</span>
                 <span className="hidden text-xs text-ink-muted lg:block">Staff Portal</span>
               </span>
