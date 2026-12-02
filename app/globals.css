@@ -464,8 +464,9 @@ body {
 	font-family: var(--font-display);
 }
 
-/* Staff portal: page, card and dialog headings use the display face (Manrope),
-   like the public site; body text, tables and forms stay in Inter. */
-.portal-shell :is(h1, h2, h3, h4) {
+/* Staff portal: everything uses Manrope, the display face, including
+   navigation labels, body text, tables, forms and dialogs (they render inside
+   the shell). Form controls inherit it through Tailwind's preflight. */
+.portal-shell {
 	font-family: var(--font-display);
 }
