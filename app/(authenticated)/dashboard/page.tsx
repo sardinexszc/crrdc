@@ -280,7 +280,7 @@ export default function DashboardPage() {
         {/* Title row */}
         <div className="portal-rise mb-6 flex flex-col gap-5 sm:mb-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Dashboard</h1>
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Dashboard</h1>
             <p className="mt-2 text-sm text-ink-muted sm:text-base">
               {today.toLocaleDateString("en-PH", { weekday: "long", day: "numeric", month: "long" })}
               <span aria-hidden="true"> · </span>
