@@ -321,7 +321,7 @@ export default function WhitelistPage() {
         <div className="mx-auto max-w-7xl">
           <PageHeader
             title="Portal Access - Email Whitelist"
-            description="Only employees listed here can sign in with Google. Add entries manually or upload a CSV."
+            description="Only employees listed here can sign in with an email link. Add entries manually or upload a CSV."
             actions={
               <>
                 <button type="button" onClick={downloadTemplate} className={ui.btnSecondary}>
@@ -503,7 +503,7 @@ export default function WhitelistPage() {
         open={showModal}
         onClose={() => setShowModal(false)}
         title="Add Employee"
-        description="This email will be allowed to sign in with Google."
+        description="This email will be allowed to sign in with an email link."
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
