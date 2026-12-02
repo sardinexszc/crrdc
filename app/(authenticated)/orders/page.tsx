@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, Eye, Download } from "lucide-react";
+import { Search, Eye, Download, Mail, Phone } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 
 import Pagination from "@/components/ui/Pagination";
+import { Dialog } from "@/components/ui/Dialog";
 import { ui } from "@/components/ui/styles";
 import PageHeader from "../components/common/page-header";
 import { EmptyTable, TableSkeleton, chipClass, tdClass, thClass } from "../components/common/list-parts";
@@ -29,6 +30,7 @@ export default function OrdersPage() {
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [viewOrder, setViewOrder] = useState<Order | null>(null);
 
   const statuses = ["all", "pending", "processing", "shipped", "completed", "cancelled"];
 
@@ -89,26 +91,35 @@ export default function OrdersPage() {
 
   const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
 
+  // Same badge palette as the other portal pages.
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case "completed":
-        return "bg-green-100 text-green-700";
+        return "bg-brand-100 text-brand-900";
       case "pending":
-        return "bg-yellow-100 text-yellow-700";
+        return "bg-amber-100 text-amber-900";
       case "processing":
-        return "bg-blue-100 text-blue-700";
+        return "bg-sky-100 text-sky-900";
       case "shipped":
-        return "bg-purple-100 text-purple-700";
+        return "bg-violet-100 text-violet-900";
       case "cancelled":
-        return "bg-red-100 text-red-700";
+        return "bg-red-100 text-red-800";
       default:
         return "bg-ink/10 text-ink-muted";
     }
   };
 
+  // Quote every field (names can contain commas) and prefix values that a
+  // spreadsheet would run as a formula.
+  const csvCell = (value: unknown) => {
+    let text = String(value ?? "");
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+
   const handleExport = () => {
     const csv = [
-      ["Order Number", "Customer", "Email", "Total", "Status", "Date"].join(","),
+      ["Order Number", "Customer", "Email", "Total", "Status", "Date"].map(csvCell).join(","),
       ...filteredOrders.map((order) =>
         [
           order.order_number,
@@ -117,7 +128,9 @@ export default function OrdersPage() {
           order.total_amount,
           order.status,
           new Date(order.created_at).toLocaleDateString(),
-        ].join(",")
+        ]
+          .map(csvCell)
+          .join(",")
       ),
     ].join("\n");
 
@@ -127,6 +140,7 @@ export default function OrdersPage() {
     a.href = url;
     a.download = `orders-${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (loading) {
@@ -212,7 +226,38 @@ export default function OrdersPage() {
         </div>
 
         {/* Orders table */}
-        <div className="glass overflow-x-auto rounded-[1.75rem]">
+        {/* Small screens: one card per order */}
+        <ul className="space-y-3 md:hidden">
+          {getPaginatedOrders().map((order) => (
+            <li key={order.id}>
+              <button
+                type="button"
+                onClick={() => setViewOrder(order)}
+                className="glass flex w-full flex-col gap-3 rounded-[1.5rem] p-4 text-left transition-colors hover:bg-white/80"
+              >
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-ink">{order.order_number}</span>
+                    <span className="block truncate text-sm text-ink-muted">{order.customer_name}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${getStatusColor(order.status)}`}>{order.status}</span>
+                </span>
+                <span className="flex items-center justify-between text-sm">
+                  <span className="font-display text-lg font-semibold tabular-nums text-ink">₱{Number(order.total_amount).toLocaleString()}</span>
+                  <span className="text-ink-muted">{new Date(order.created_at).toLocaleDateString()}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+          {filteredOrders.length === 0 && (
+            <li className="glass rounded-[1.5rem]">
+              <EmptyTable>No orders found</EmptyTable>
+            </li>
+          )}
+        </ul>
+
+        {/* Medium screens and up: table */}
+        <div className="glass hidden overflow-x-auto rounded-[1.75rem] md:block">
           <table className="w-full min-w-[48rem] text-sm">
             <thead className="border-b border-ink/10 bg-white/40">
               <tr>
@@ -236,13 +281,15 @@ export default function OrdersPage() {
                   </td>
                   <td className={`${tdClass} font-semibold tabular-nums text-ink`}>₱{Number(order.total_amount).toLocaleString()}</td>
                   <td className={tdClass}>
-                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>{order.status}</span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${getStatusColor(order.status)}`}>{order.status}</span>
                   </td>
                   <td className={`${tdClass} text-ink-muted`}>{new Date(order.created_at).toLocaleDateString()}</td>
                   <td className={`${tdClass} text-right`}>
                     <button
                       type="button"
+                      onClick={() => setViewOrder(order)}
                       aria-label={`View order ${order.order_number}`}
+                      title="View order"
                       className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white hover:text-brand-800"
                     >
                       <Eye aria-hidden="true" className="h-4 w-4" />
@@ -266,6 +313,60 @@ export default function OrdersPage() {
           />
         )}
       </div>
+
+      <Dialog
+        open={!!viewOrder}
+        onClose={() => setViewOrder(null)}
+        title={viewOrder ? `Order ${viewOrder.order_number}` : "Order"}
+        description={viewOrder ? new Date(viewOrder.created_at).toLocaleString() : undefined}
+      >
+        {viewOrder && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between rounded-2xl bg-white/60 p-4">
+              <span>
+                <span className="block text-xs text-ink-muted">Total</span>
+                <span className="font-display text-2xl font-semibold tabular-nums text-ink">₱{Number(viewOrder.total_amount).toLocaleString()}</span>
+              </span>
+              <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${getStatusColor(viewOrder.status)}`}>{viewOrder.status}</span>
+            </div>
+
+            <dl className="space-y-3 text-sm">
+              <div>
+                <dt className="text-xs text-ink-muted">Customer</dt>
+                <dd className="font-medium text-ink">{viewOrder.customer_name}</dd>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-3">
+                {viewOrder.customer_email && (
+                  <div>
+                    <dt className="text-xs text-ink-muted">Email</dt>
+                    <dd>
+                      <a href={`mailto:${viewOrder.customer_email}`} className="inline-flex items-center gap-1.5 text-brand-800 hover:underline">
+                        <Mail aria-hidden="true" className="h-3.5 w-3.5" />
+                        {viewOrder.customer_email}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {viewOrder.customer_phone && (
+                  <div>
+                    <dt className="text-xs text-ink-muted">Phone</dt>
+                    <dd>
+                      <a href={`tel:${viewOrder.customer_phone.replace(/[^+\d]/g, "")}`} className="inline-flex items-center gap-1.5 text-brand-800 hover:underline">
+                        <Phone aria-hidden="true" className="h-3.5 w-3.5" />
+                        {viewOrder.customer_phone}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Notes</dt>
+                <dd className="whitespace-pre-line text-ink">{viewOrder.notes || "No notes"}</dd>
+              </div>
+            </dl>
+          </div>
+        )}
+      </Dialog>
     </main>
   );
 }
