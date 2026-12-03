@@ -25,7 +25,6 @@
 	--color-border: var(--border);
 	--color-ring: var(--ring);
 	--font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-	--font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
 	--font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
 	--font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
