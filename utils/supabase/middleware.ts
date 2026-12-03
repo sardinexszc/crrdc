@@ -24,6 +24,14 @@ function isPublicRoute(pathname: string) {
 }
 
 export async function updateSession(request: NextRequest) {
+  // Sign-in links can land on the home page with ?code=...; hand them to the
+  // auth callback here so the home page itself can stay statically rendered.
+  if (request.nextUrl.pathname === '/' && request.nextUrl.searchParams.has('code')) {
+    const callback = request.nextUrl.clone()
+    callback.pathname = '/auth/callback'
+    return NextResponse.redirect(callback)
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   })
