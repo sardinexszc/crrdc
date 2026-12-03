@@ -18,6 +18,7 @@ function isPublicRoute(pathname: string) {
   if (pathname.startsWith('/privacy')) return true
   if (pathname.startsWith('/terms')) return true
   if (pathname.startsWith('/sitemap')) return true
+  if (pathname === '/robots.txt') return true
 
   return false
 }

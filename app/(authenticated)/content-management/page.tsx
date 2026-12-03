@@ -1238,7 +1238,7 @@ export default function ContentManagementPage() {
                                     setAboutData({ ...aboutData, logo_image_url: e.target.value })
                                   }
                                   className="w-full px-4 py-3 border border-ink/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-transparent text-ink"
-                                  placeholder="e.g., /images/logo.gif or https://example.com/logo.png"
+                                  placeholder="Leave empty to show the animated CRRDC logo, or paste an image URL"
                                 />
                                 {aboutData.logo_image_url && (
                                   <div className="mt-3">

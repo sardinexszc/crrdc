@@ -66,7 +66,7 @@ export default function Mission({ content }: MissionProps) {
             <ol className="mt-6 divide-y divide-moss-950/10">
               {missionContent.divisions?.map((division, index) => (
                 <li key={index} className="flex items-baseline gap-4 py-3.5 text-moss-950">
-                  <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-moss-500">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-moss-700">{String(index + 1).padStart(2, "0")}</span>
                   <span>{division}</span>
                 </li>
               ))}

@@ -12,7 +12,7 @@ const QUICK_LINKS = [
 ];
 
 const linkClass = "text-white/60 transition-colors hover:text-white";
-const headingClass = "font-mono text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/40";
+const headingClass = "font-mono text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/60";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();

@@ -126,7 +126,7 @@ export default function Header() {
                   aria-current={isActive(link.href) ? "page" : undefined}
                   className="flex items-baseline gap-4 rounded-2xl px-3 py-3 font-display text-3xl font-semibold tracking-tight text-moss-950 hover:bg-white/70"
                 >
-                  <span className="w-6 font-mono text-xs font-medium tabular-nums text-moss-500">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="w-6 font-mono text-xs font-medium tabular-nums text-moss-700">{String(index + 1).padStart(2, "0")}</span>
                   {link.label}
                 </Link>
               </li>
