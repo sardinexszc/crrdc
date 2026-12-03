@@ -5,7 +5,7 @@ import { Search, ArrowUpDown, ShoppingCart, Star, Package, Wheat, Sprout, Ticket
 import { CardGridSkeleton, EmptyState, ErrorState } from "../common/states";
 import { supabase } from "@/utils/supabase/client";
 
-interface Product {
+export interface Product {
     id: string;
     name: string;
     description: string;
@@ -19,6 +19,9 @@ interface Product {
 
 interface ProductsProps {
     selectedCategory: string;
+    /** First list from the server page, so products are in the initial HTML. */
+    initialProducts?: Product[];
+    initialError?: boolean;
 }
 
 const categories = [
@@ -34,11 +37,16 @@ const productsCache = {
     ttl: 5 * 60 * 1000,
 };
 
-export default function Products({ selectedCategory }: ProductsProps) {
-    const [products, setProducts] = useState<Product[]>([]);
-    const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState(false);
+export default function Products({ selectedCategory, initialProducts, initialError = false }: ProductsProps) {
+    const hasInitial = initialProducts !== undefined;
+    const [products, setProducts] = useState<Product[]>(initialProducts ?? []);
+    // Same default view as filterProducts (all categories, sorted by name), so the
+    // server HTML and the first browser render match.
+    const [filteredProducts, setFilteredProducts] = useState<Product[]>(() =>
+        [...(initialProducts ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+    );
+    const [loading, setLoading] = useState(!hasInitial);
+    const [loadError, setLoadError] = useState(initialError);
     const [searchTerm, setSearchTerm] = useState("");
     const [sortBy, setSortBy] = useState("name");
     const [currentPage, setCurrentPage] = useState(1);
@@ -100,7 +108,16 @@ export default function Products({ selectedCategory }: ProductsProps) {
     }, []);
 
     useEffect(() => {
+        if (hasInitial) {
+            if (!initialError) {
+                productsCache.data = initialProducts ?? [];
+                productsCache.timestamp = Date.now();
+            }
+            return;
+        }
         fetchProducts();
+        // Runs once on mount; later loads come from the retry button.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -298,7 +315,7 @@ export default function Products({ selectedCategory }: ProductsProps) {
 
                                             <div className="mt-3 flex items-center justify-between">
                                                 <span className="text-xl font-semibold tracking-tight text-moss-900">
-                                                    ₱{product.price.toLocaleString()}
+                                                    ₱{product.price.toLocaleString("en-PH")}
                                                 </span>
                                                 <span className="flex text-moss-700" aria-hidden="true">
                                                     {Array.from({ length: 5 }).map((_, i) => (
