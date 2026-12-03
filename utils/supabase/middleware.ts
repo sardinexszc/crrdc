@@ -20,6 +20,8 @@ function isPublicRoute(pathname: string) {
   if (pathname.startsWith('/terms')) return true
   if (pathname.startsWith('/sitemap')) return true
   if (pathname === '/robots.txt') return true
+  // Google Search Console ownership file (public/google<token>.html).
+  if (/^\/google[0-9a-f]+\.html$/.test(pathname)) return true
 
   return false
 }
