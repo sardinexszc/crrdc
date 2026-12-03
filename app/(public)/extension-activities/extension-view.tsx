@@ -54,14 +54,22 @@ export default function ExtensionActivitiesView({
     }
   ) => {
     try {
-      await supabase.from("extension_activity_events").insert({
-        activity_id: payload?.activityId || null,
-        event_type: eventType,
-        category: payload?.category || null,
-        filter_year: payload?.filterYear || null,
-        filter_month: payload?.filterMonth || null,
-        session_id: sessionId || null,
-        metadata: payload?.metadata || {},
+      // Sent through the server (validated and rate limited) rather than written
+      // to the database from the browser. keepalive lets CTA clicks finish while
+      // the visitor leaves the page.
+      await fetch("/api/public/extension-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          eventType,
+          activityId: payload?.activityId || null,
+          category: payload?.category || null,
+          filterYear: payload?.filterYear || null,
+          filterMonth: payload?.filterMonth || null,
+          sessionId: sessionId || null,
+          metadata: payload?.metadata || {},
+        }),
       });
     } catch {
       // No-op to avoid interrupting public UX if analytics write fails.

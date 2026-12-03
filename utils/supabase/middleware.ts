@@ -9,6 +9,7 @@ function isPublicRoute(pathname: string) {
   if (pathname.startsWith('/auth')) return true
   if (pathname.startsWith('/error')) return true
   if (pathname.startsWith('/api/auth')) return true
+  if (pathname.startsWith('/api/public/')) return true
 
   // Public-facing website pages (no login required)
   if (pathname === '/') return true

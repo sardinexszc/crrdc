@@ -39,6 +39,10 @@ accounts on the `email_whitelist` can log in. The SQL also has `is_crrdc_super_a
 ## Security rules (follow these in every change)
 
 - Every API route must start with `requireModuleAccess(<page route>)` or `requireSuperAdmin(...)`.
+  Exceptions are the sign-in steps under `app/api/auth/*` and anonymous endpoints under
+  `app/api/public/*` (for example visitor statistics). Public endpoints must validate every field,
+  cap the body size, rate limit per IP (`utils/auth/rate-limit.ts`) and write through `supabaseAdmin`
+  instead of opening a table to `anon` in RLS.
   The guard denies by default: no session, no `users` row, inactive or pending all get 401/403.
   Never authorize on a client-supplied id, role or email.
 - `supabaseAdmin` (service role) bypasses RLS. Use it only in server code, only after the guard,
